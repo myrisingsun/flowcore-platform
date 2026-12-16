@@ -1,0 +1,360 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 2fr) minmax(360px, 3fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.single {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.treeCard,
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  max-height: 68vh;
+  overflow: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 32px;
+  padding: 2px 0;
+}
+
+.sub {
+  padding-left: var(--sp-5);
+}
+
+.leaf {
+  padding-left: var(--sp-6);
+}
+
+.toggle,
+.posButton {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 4px var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-table);
+  cursor: pointer;
+}
+
+.toggle:hover,
+.posButton:hover {
+  background: var(--grey-200);
+}
+
+.bu {
+  font-weight: var(--fw-semibold);
+}
+
+.selected {
+  background: var(--sky-300);
+}
+
+.inactive {
+  color: var(--grey-500);
+}
+
+.fact {
+  font-variant-numeric: tabular-nums;
+  color: var(--grey-500);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.cardTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.meta,
+.empty {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.text {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--graphite-700);
+  white-space: pre-wrap;
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.readonly {
+  padding: 10px 0;
+  font-size: var(--fs-body);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+}
+
+.fieldLabel {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Многострочное поле в стиле Input дизайн-кода */
+.textarea {
+  padding: 10px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  outline: 0;
+  background: var(--grey-200);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+.textarea:focus {
+  background: var(--white);
+  border-color: var(--sand-400);
+}
+
+.textarea::placeholder {
+  color: var(--grey-400);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: 72px 72px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.num,
+.code {
+  font-variant-numeric: tabular-nums;
+  color: var(--grey-500);
+}
+
+.link {
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+
+/* S37: название процесса и роль должности в нём — подписью под названием */
+.linkText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roleCaption {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* S38: маркер вида и название контрольной точки в строке */
+.pointName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+/* S24: < 1024 — одна панель (дерево или карточка), дерево без своей прокрутки — прокручивается
+   страница; < 768 — дерево списком: строки крупнее под касание, отступы уровней меньше */
+.cardStack[hidden] {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .tree {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 767px) {
+  .row {
+    min-height: var(--control-height-lg);
+  }
+
+  .sub {
+    padding-left: var(--sp-3);
+  }
+
+  .leaf {
+    padding-left: var(--sp-5);
+  }
+
+  .toggle,
+  .posButton {
+    min-height: var(--control-height);
+    overflow-wrap: anywhere;
+  }
+
+  .subhead {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 479px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .linkRow {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .linkRow > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* S27: роли должности в риске, ссылка-кнопка на окно должности */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-900);
+}
+
+.dialogStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* Раздел «Подчинение» окна должности */
+.subordination {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.subRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.subRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.subTerm {
+  flex: 0 0 160px;
+  color: var(--grey-500);
+}
+
+.subValue {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  color: var(--graphite-700);
+}
+
+.subItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

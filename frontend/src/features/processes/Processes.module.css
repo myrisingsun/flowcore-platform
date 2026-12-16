@@ -1,0 +1,1230 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+/* строка действий (кнопки и «Формат», у которого ошибок нет): по низу, как было */
+.rowActions {
+  align-items: flex-end;
+}
+
+.grow {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.select {
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.selectNarrow {
+  min-width: 120px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--control-height);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.check input {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+.muted {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-body);
+  color: var(--error-600);
+}
+
+/* Перечень */
+.tableWrap {
+  max-height: 70vh;
+  overflow: auto;
+  /* широкая таблица на телефоне: браузер не увеличивает текст отдельных ячеек (размеры — токены) */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.table {
+  min-width: 1600px;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: var(--sp-2);
+  background: var(--white);
+}
+
+.cell {
+  min-width: 120px;
+  vertical-align: top;
+}
+
+/* Все ячейки строки — по верхнему краю: разворот, номер, «+» и название — на первой строке текста */
+.table tbody td {
+  vertical-align: top;
+}
+
+/* Кнопки 22 px центрированы по строке текста (--lh-table): полосой той же высоты, что строка */
+.numCell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block: calc((var(--lh-table) - 22px) / 2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Чипы зрелости и ИТ в перечне — кнопка без оформления, по центру первой строки текста, как
+   разворот и «+» */
+.levelButton {
+  display: flex;
+  align-items: center;
+  height: var(--lh-table);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* «Входы» и «Выходы» (спринт 50): до трёх названий, «ещё N» */
+.ioCell {
+  min-width: 180px;
+}
+
+.ioList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.toggle,
+.toggleStub {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--grey-400);
+  border-radius: var(--radius-small);
+  background: var(--white);
+  font-size: var(--fs-body);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.toggle:disabled {
+  cursor: default;
+  color: var(--grey-400);
+}
+
+.toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* свёрнуто — шеврон вправо, как в меню и дереве должностей */
+.toggleClosed svg {
+  transform: rotate(-90deg);
+}
+
+/* «+» в строке перечня (спринт 34): у правого края ячейки «№» */
+.addRow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--grey-500);
+  cursor: pointer;
+}
+
+.addRow:hover {
+  background: var(--grey-100);
+  color: var(--ink-900);
+}
+
+.typeRow td {
+  background: var(--grey-200);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  font-size: var(--fs-caption);
+}
+
+.levelRow td {
+  font-weight: var(--fw-semibold);
+}
+
+.hitRow td {
+  background: var(--grey-100);
+}
+
+/* Пометки заказчика «[уточнить]», «[разрыв…]», «[расхождение…]» — предупреждение */
+.flag {
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--sand-400);
+  border-radius: var(--radius-small);
+  background: var(--sand-100);
+  color: var(--ink-900);
+  font-weight: var(--fw-semibold);
+}
+
+.hit {
+  padding: 0;
+  border-radius: 2px;
+  background: var(--sky-300);
+  color: var(--ink-900);
+}
+
+/* Название процесса в перечне — открывает карточку (как ссылка) */
+.nameButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nameButton:hover {
+  color: var(--ink-900);
+}
+
+.clarifyTag {
+  display: inline-flex;
+  margin-left: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--sand-400);
+  border-radius: var(--radius-pill);
+  background: var(--sand-100);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  white-space: nowrap;
+}
+
+/* Карта */
+.canvas {
+  position: relative;
+  height: max(560px, calc(100vh - 330px));
+  padding: 0;
+  overflow: hidden;
+  background: var(--grey-canvas);
+}
+
+.state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-body);
+  color: var(--graphite-700);
+}
+
+.clarify {
+  align-self: flex-start;
+  padding: 2px var(--sp-3);
+  border: 1px solid var(--sand-400);
+  border-radius: var(--radius-pill);
+  background: var(--sand-100);
+  font-size: var(--fs-caption);
+}
+
+/* «Основное» карточки (спринт 51): блоки «Общие сведения», «Роли» с подблоком ФМ */
+.mainBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* первый блок — сразу под вкладками: без разделителя */
+.mainBlock:first-child > .panelSubtitle {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mainSub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* подзаголовок и пояснение — одной строкой (на узком экране пояснение переносится) */
+.mainSubHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+}
+
+.mainSubTitle {
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+}
+
+/* служебные сведения — внизу, мелким приглушённым текстом */
+.serviceNote {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* «Основное» карточки (спринт 34): сетка 3 колонки, на планшете — 2, на телефоне — 1 */
+.mainGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+/* Должности: владельцы и участники рядом */
+.posGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .mainGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .mainGrid,
+  .posGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  white-space: pre-wrap;
+}
+
+.panelSubtitle {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+.posList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.posLink {
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+
+/* Подробный режим карты: плавная перекладка и раскрытие (при reduced-motion токены = 0) */
+.moving {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.stretch {
+  transition: height var(--motion-base) var(--ease-out);
+}
+
+.reveal {
+  animation: reveal var(--motion-base) var(--ease-out) backwards;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+.chevron {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* Фильтры: на широком экране — в той же строке, что поиск */
+.more {
+  display: contents;
+}
+
+/* флажки фильтров — своя линия во всю ширину строки, без отступа под подпись поля */
+.filterChecks {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.searchRow {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.searchRow > :first-child {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 767px) {
+  .grow,
+  .select {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .check {
+    height: auto;
+    min-height: var(--control-height);
+  }
+
+  /* холст — почти на высоту экрана: над ним остаётся полоса для прокрутки страницы пальцем */
+  .canvas {
+    height: max(360px, calc(100dvh - var(--topbar-height) - var(--sp-8) - var(--sp-6)));
+  }
+}
+
+/* Карточка процесса (модальное окно) */
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.cardTabs {
+  margin-top: var(--sp-4);
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.result {
+  /* в прокручиваемом списке строка не сжимается ниже своего текста (иначе наезжает на соседнюю) */
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font: inherit;
+  font-size: var(--fs-table);
+  color: var(--ink-900);
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.resultActive {
+  border-color: var(--graphite-700);
+}
+
+.resultActive {
+  background: var(--grey-100);
+}
+
+/*
+ * Выбор из справочника (DictionaryPicker): список поверх формы, а не в потоке — при уходе из поля
+ * содержимое не сдвигается и клик по соседнему элементу не промахивается
+ */
+.dictionaryPicker {
+  position: relative;
+}
+
+.dictionaryResults {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: var(--sp-1);
+  background: var(--white);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Выбор процесса (ProcessPicker): отступ подпроцесса по уровню */
+.resultIndent {
+  padding-left: calc(var(--sp-3) + var(--indent, 0) * var(--sp-4));
+}
+
+.editList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editItem {
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.editHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.editField {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+.editValues {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  white-space: pre-wrap;
+}
+
+/* Роли процесса: просмотр и правка (выбор из структуры, ADR-15) */
+.roleNote {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.roleChips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-left: var(--sp-2);
+  vertical-align: middle;
+}
+
+.roleEdit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+/* Подпись роли и «Выбрать» в одной строке */
+.roleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.roleLabel {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Компактная кнопка в строке подписи (селектор сильнее базового .button) */
+.roleHead > .roleChoose {
+  height: var(--sp-6);
+  padding: 0 var(--sp-3);
+}
+
+.roleValue {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+/* Окно выбора должности: дерево «департамент → блок → должность» */
+.posTree {
+  display: flex;
+  flex-direction: column;
+  max-height: min(420px, 50dvh);
+  overflow-y: auto;
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.posTreeItem {
+  /* в прокручиваемой колонке строка не сжимается ниже своего текста (иначе наезжает на соседнюю) */
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-height: var(--control-height);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.posTreeItem:last-child {
+  border-bottom: 0;
+}
+
+.posTreeItem:hover {
+  background: var(--grey-100);
+}
+
+.posTreeItem:focus-visible {
+  outline: 2px solid var(--graphite-700);
+  outline-offset: -2px;
+}
+
+.posTreeLevel1 {
+  font-weight: var(--fw-semibold);
+}
+
+.posTreeLevel2 {
+  padding-left: var(--sp-5);
+}
+
+.posTreeLevel3 {
+  padding-left: var(--sp-7);
+}
+
+.posTreeSelected {
+  background: var(--sky-300);
+}
+
+.posTreeSelected:hover {
+  background: var(--sky-300);
+}
+
+.posTreeChevron {
+  display: flex;
+  flex: none;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.posTreeChevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.posTreeChevronClosed {
+  transform: rotate(-90deg);
+}
+
+.pickSummary {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}
+
+/* Документы и схемы процесса (спринт 34 — компактно: группы рядом, ссылка — одна строка) */
+.linkGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.linkKinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-5);
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.linkText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* «Удалить» — компактная текстовая кнопка в строке ссылки */
+.linkItem > .linkDelete {
+  flex: none;
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+.linkForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+/* Форма ссылки — одной строкой: вид, название, адрес, кнопка */
+.linkFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 1023px) {
+  .linkFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .linkKinds,
+  .linkFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Связи процесса (спринт 35): входы и выходы в две колонки, на телефоне — столбцом. Промежуток
+   колонок — --sp-4 (спринт 51): в окне 880 px шапка «Входы · NN» с двумя кнопками — одной строкой */
+.flowColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.flowColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+/* Шапка колонки и блока (спринт 51): заголовок со счётчиком слева, кнопки справа в той же
+   строке; на телефоне кнопки — под заголовком */
+.flowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-2);
+  min-height: var(--sp-6);
+}
+
+/* заголовок шапки — подзаголовок панели без своего разделителя (он у блока) и без полей h4:
+   кнопки шапки на телефоне — сразу под ним */
+.flowHead > .panelSubtitle {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Элемент колонки: связь (источник, под ним выходы) или выход (название, под ним получатели);
+   строка действий — последней */
+.ioItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+/* Строка действий: текстовые кнопки в одну линию с переносом, текст первой — вровень с текстом
+   элемента (отступ кнопки уходит влево) */
+.ioActions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--sp-2));
+}
+
+.ioActions > .flowButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+.flowItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.flowMain {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flowTitle,
+.flowSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.flowName {
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+/* Подписи «внешняя сторона» и «не указан» в главной строке — обычным начертанием */
+.flowName .muted {
+  font-weight: var(--fw-regular);
+}
+
+/* Текст кнопок — вровень с краями строки: и справа от связи, и под ней (перенос) */
+.flowActions {
+  display: flex;
+  flex: none;
+  margin: 0 calc(-1 * var(--sp-2));
+}
+
+/* Компактные кнопки в строке (селектор сильнее базового .button) */
+.flowActions > .flowButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+.flowForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 767px) {
+  .flowColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flowHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ---------- спринт 43 (ADR-33): выходы процесса, наборы связей, распределение ---------- */
+
+/* Кнопки шапки колонки и блока — в ряд с переносом, одного размера; компактные (--fs-table),
+   чтобы в колонке окна 880 px встать в строку заголовка */
+.flowHeadActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.flowHeadActions > .flowButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-table);
+}
+
+/* Получатели выхода и входы от источника — строками под названием */
+.recipients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipient {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Чип получателя переносит длинное название, а не обрезает его */
+.recipients .recipientChip {
+  height: auto;
+  min-height: var(--sp-5);
+  max-width: 100%;
+  padding: 2px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Неизменяемые поля окна: что передаётся, источник или получатель */
+.flowFacts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.flowFacts dd {
+  margin: 0;
+  color: var(--ink-900);
+}
+
+/* Галочки выходов и получателей — столбцом */
+.checkList {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.checkList .check {
+  height: auto;
+  min-height: var(--sp-6);
+  font-size: var(--fs-table);
+  overflow-wrap: anywhere;
+}
+
+/* «Новый выход» и «Добавить выход» в одной строке; на телефоне — столбцом */
+.addField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-2);
+}
+
+.addField > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* Распределение выходов: под колонками, отделено линией */
+.matrixSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.matrix th,
+.matrix td {
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.matrix thead th {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}
+
+.matrix tbody th {
+  font-weight: var(--fw-regular);
+  overflow-wrap: anywhere;
+}
+
+.matrix .matrixCell {
+  width: var(--sp-8);
+  text-align: center;
+}
+
+.matrix input,
+.matrixList input {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+.matrixList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matrixItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+/* Контрольные точки процесса (спринт 38): раздел под входами и выходами, строка правки */
+.pointsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+.pointEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.pointActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pointSpacer {
+  flex: 1 1 auto;
+}
+
+/* Форма процесса (спринт 34): строки сетки в 3 колонки, на планшете — 2, на телефоне — 1 */
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.formSpan2 {
+  grid-column: span 2;
+}
+
+/* Пояснение о родителе и номере — в свободной ячейке строки номера */
+.formNote {
+  align-self: center;
+}
+
+@media (max-width: 1023px) {
+  .formGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formNote {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formSpan2 {
+    grid-column: auto;
+  }
+}
+
+/* Окно удаления ветки: числа связанных записей */
+.impactList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-body);
+}
+
+/* ---------- спринт 39 (ADR-29): условия применимости ---------- */
+
+/* Значение условия в справочнике: название и где используется, справа — кнопки */
+.valueItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) 0;
+  border-top: 1px solid var(--grey-200);
+}
+
+/* Условие в справочнике: название и значения, кнопки условия — своей строкой под ними
+   (рядом со значениями кнопки строки значения и условия заходили друг на друга) */
+.conditionItem {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.conditionItem > .flowMain {
+  flex: none;
+}
+
+/* Поле «Условия»: по условию — группа отметок значений */
+.conditionsField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.conditionsField > legend {
+  padding: 0;
+  margin-bottom: var(--sp-1);
+}
+
+.conditionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+}
+
+.conditionGroup > legend {
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+.conditionGroup .check {
+  height: auto;
+  min-height: var(--sp-6);
+  font-size: var(--fs-table);
+  overflow-wrap: anywhere;
+}

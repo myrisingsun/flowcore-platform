@@ -1,0 +1,120 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--scrim);
+  overscroll-behavior: contain;
+  animation: scrim-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.dialog {
+  width: 480px;
+  max-width: calc(100vw - var(--sp-6));
+  max-height: calc(100dvh - var(--sp-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-6);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  animation: dialog-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.dialog:focus {
+  outline: 0;
+}
+
+.title {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.titlePrefix {
+  color: var(--grey-500);
+}
+
+.body {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--graphite-700);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.wide {
+  width: 880px;
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    padding: var(--sp-5);
+  }
+}
+
+/* Узкий телефон: окно — полноэкранный лист, кнопки на всю ширину */
+@media (max-width: 479px) {
+  .scrim {
+    align-items: stretch;
+  }
+
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    height: 100%;
+    padding: var(--sp-4);
+    border-radius: 0;
+    animation-name: sheet-in;
+  }
+
+  .body {
+    flex: 1 0 auto;
+  }
+
+  .actions {
+    position: sticky;
+    bottom: calc(-1 * var(--sp-4));
+    margin: var(--sp-5) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    border-top: 1px solid var(--grey-200);
+    background: var(--white);
+  }
+
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

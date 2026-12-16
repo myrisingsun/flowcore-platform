@@ -1,0 +1,93 @@
+# === Секреты (только локально / GitHub Secrets) ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_ed25519
+id_ed25519_*
+*credentials*
+*-service-account.json
+.claude/credentials/
+
+# === Персональные данные (ФИО из оргструктуры) ===
+# Исходные Office-файлы заказчика: оргструктура содержит ФИО, в git не кладём
+docs/reference/*.xlsx
+docs/reference/*.docx
+docs/reference/*.xls
+docs/reference/*.doc
+# Логотипы прежнего заказчика — только локально
+docs/reference/*.png
+# Файл связки (оргструктура и штатное расписание юрлиц) и скачанные ДИ (спринт 29):
+# legal_import.TEMPLATE_NAME, ДИ_<юрлицо>_….docx|pdf, ДИ_пакет_<дата>.zip
+Шаблон_связки*.xlsx
+ДИ_*.docx
+ДИ_*.pdf
+ДИ_*.zip
+# Скачанные шаблон оргструктуры (спринт 30: ФИО, почта, телефон; org_template._file_name —
+# Оргструктура.xlsx, Оргструктура-<ддммгггг>.xlsx) и PDF органиграммы с ФИО
+# (pdf/pages.ts pdfFileName — Оргструктура_<дд.мм.гггг|без_даты>_<Расчёт|Факт>.pdf)
+Оргструктура*.xlsx
+Оргструктура_*.pdf
+# Скачанные PDF карты процессов (processes/pdf/pages.ts) и процессной модели
+# (process-model/pdf/sheet.ts): владельцы и связи могут содержать ФИО
+Карта_ключевых_бизнес-процессов_*.pdf
+Процессная_модель-*.pdf
+# Скачанные шаблоны справочников процессов (спринт 46): записи могут содержать ФИО
+Документы и информация*.xlsx
+Внешние стороны*.xlsx
+Контрольные точки*.xlsx
+Условия*.xlsx
+# Локальные дампы БД и бэкапы
+*.dump
+*.sql.gz
+backups/
+
+# === Локальное состояние Claude / инструментов ===
+.claude/settings.local.json
+.claude/file-history/
+.claude/plugins/marketplaces/*/
+graphify-out/
+
+# === Python ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# === Node / frontend ===
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+playwright-report/
+test-results/
+
+# === Docker / infra локально ===
+infra/.env
+infra/*.local.yml
+
+# === Шум ===
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.json
+*.swp
+*.log
+
+# Временные файлы Playwright MCP
+.playwright-mcp/
+
+# Временные рабочие копии агентов
+.claude/worktrees/
+
+# артефакты инкрементальной сборки TypeScript
+*.tsbuildinfo

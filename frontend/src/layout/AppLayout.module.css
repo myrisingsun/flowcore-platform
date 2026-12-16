@@ -1,0 +1,48 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.body {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 0 auto;
+}
+
+.content {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--content-padding-y) var(--content-padding-x);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Обёртка страницы: те же правила раскладки, что раньше у <main>, плюс появление (только
+   прозрачность: transform сделал бы обёртку контейнером для fixed-потомков) */
+.page,
+.pageOdd {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: var(--sp-5);
+  min-width: 0;
+  animation: page-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.pageOdd {
+  animation-name: page-in-alt;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in-alt {
+  from {
+    opacity: 0;
+  }
+}

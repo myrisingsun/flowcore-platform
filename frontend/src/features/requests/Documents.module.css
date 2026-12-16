@@ -1,0 +1,91 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-5);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  list-style: none;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--graphite-700);
+}
+
+.single {
+  width: 100%;
+  padding: 0 0 0 var(--sp-5);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-caption);
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.preview {
+  margin-top: var(--sp-3);
+}
+
+.previewHead {
+  margin-bottom: var(--sp-3);
+}
+
+.scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.totals {
+  margin-top: var(--sp-3);
+  font-weight: var(--fw-semibold);
+}
+
+.muted {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.error {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.hint {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Телефон: предпросмотр и состав пакета — друг под другом */
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scroll {
+    max-height: none;
+  }
+}

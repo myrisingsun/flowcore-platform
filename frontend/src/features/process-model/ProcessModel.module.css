@@ -1,0 +1,659 @@
+/* Раздел «Процессная модель» (спринт 36, ADR-26): панель с поиском, холст схемы, легенда */
+.search {
+  flex: 1 1 240px;
+  max-width: 320px;
+  min-width: 220px;
+}
+
+.status {
+  align-self: center;
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+/* Легенда — образцы под холстом (спринт 37: рядом с поиском — управление схемой),
+   переносится по словам */
+.legendCard {
+  padding: var(--sp-3) var(--sp-5);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legendItem svg {
+  flex: none;
+}
+
+/* Подсказка: связей ещё нет */
+.hint {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--ink-900);
+}
+
+/* Сообщение, которое можно закрыть */
+.canvas {
+  position: relative;
+  height: max(520px, calc(100vh - 380px));
+  padding: 0;
+  overflow: hidden;
+  background: var(--grey-canvas);
+}
+
+/* Фокус с клавиатуры на узле: сплошная рамка, видна и у узла, приглушённого поиском */
+.canvas [data-process]:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+/* Фокус на стрелке (возвращается при закрытии её панели): подсвечена сама линия (рамка по прямоугольнику ломаной
+   закрыла бы соседние узлы) */
+.canvas [data-edge-hit]:focus-visible {
+  outline: none;
+  stroke: var(--sky-300);
+  stroke-opacity: 0.6;
+}
+
+@media (max-width: 767px) {
+  .search {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .canvas {
+    height: max(360px, calc(100dvh - var(--topbar-height) - var(--sp-8) - var(--sp-6)));
+  }
+}
+
+/* ---------- спринт 37 (ADR-27): управление, боковая панель ---------- */
+
+/* «Подсветка», значение, «Сбросить» и переключатели — в строке поиска, переносятся вместе
+   с ним: обёртка в раскладке не участвует */
+.controls {
+  display: contents;
+}
+
+.mode {
+  flex: 0 1 170px;
+  min-width: 150px;
+}
+
+.value {
+  flex: 1 1 240px;
+  min-width: 200px;
+  max-width: 360px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields legend {
+  padding: 0;
+}
+
+/* Переключатель вида «Сжатый» / «Расширенный» (спринт 44) */
+.viewKind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+}
+
+/* Холст и панель: панель справа от холста, в узком окне — под ним; список «Не связаны» (спринт 42)
+   — слева от холста от 1280 px, уже — блоком над холстом во всю ширину */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.withPanel {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.withList > .unlinked {
+  grid-column: 1 / -1;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  max-height: max(520px, calc(100vh - 380px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.panelTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.panelTitle h3 {
+  margin: 0;
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--graphite-700);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--grey-200);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ink-900);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.owner {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* списки — на всю ширину панели: «В обе стороны» и «Вся цепочка» не обрезаются */
+.trace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--grey-100);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.io,
+.rowButton,
+.ownerRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+.rowButton {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rowButton:disabled {
+  cursor: default;
+}
+
+.rowButton:not(:disabled):hover {
+  border-color: var(--grey-400);
+  background: var(--grey-100);
+}
+
+.rowButton:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+.ownerRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.rowCode {
+  font-variant-numeric: tabular-nums;
+  color: var(--grey-500);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ioName {
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+/* Связь без названия (ADR-31): «Без названия» — приглушённо */
+.ioNameEmpty {
+  font-weight: var(--fw-regular);
+  color: var(--grey-500);
+}
+
+.ioSide {
+  font-size: var(--fs-caption);
+  color: var(--graphite-700);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: 2px;
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.panelError {
+  margin: 0;
+  font-size: var(--fs-table);
+  color: var(--error-600);
+}
+
+/* ---------- спринт 38 (ADR-28): контрольные точки в панелях ---------- */
+
+/* маркер вида и название точки в одной строке */
+.pointTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pointHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+/* компактная текстовая кнопка в заголовке точки (селектор сильнее базового .button) */
+.pointHead > .pointButton {
+  flex: none;
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+/* ---------- спринт 39 (ADR-29): сценарий ---------- */
+
+/* состояние выбора и узла при выбранных условиях */
+.scenarioState {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--ink-900);
+}
+
+/* сохранённый сценарий: кнопка применения, под ней — «Изменить» и «Удалить» */
+.scenarioRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.scenarioRow .pointButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+/* применённый сценарий */
+.rowCurrent,
+.rowCurrent:not(:disabled):hover {
+  border-color: var(--ink-900);
+  background: var(--sky-300);
+}
+
+/* ---------- спринт 40 (ADR-30): проверка модели, окно PDF ---------- */
+
+/* заголовок вида замечаний в панели «Проверка модели» */
+.checkTitle {
+  margin: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+/* состав PDF: флажки столбиком */
+.pdfParts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pdfParts legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+}
+
+/* ---------- спринт 42 (ADR-31): список «Не связаны» ---------- */
+
+.unlinked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  max-height: 280px;
+  padding: var(--sp-4);
+}
+
+/* заголовок «Не связаны · N» — кнопка раскрытия во всю ширину */
+.unlinkedHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-family: inherit;
+  color: var(--ink-900);
+  text-align: left;
+  cursor: pointer;
+}
+
+.unlinkedHead:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--graphite-700);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.chevronClosed {
+  transform: rotate(-90deg);
+}
+
+.unlinkedBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.unlinkedList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+/* процесс без связей: код и название в строке */
+.unlinkedRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+/* маркеры контрольных точек строки — после названия, как в узле схемы */
+.rowMarkers {
+  display: inline-flex;
+  gap: var(--sp-2);
+  margin-left: var(--sp-2);
+  vertical-align: middle;
+}
+
+.rowMarker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* тип и предок, который сам на схеме, — контекст дерева */
+.unlinkedContext {
+  padding-top: var(--sp-1);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-400);
+  overflow-wrap: anywhere;
+}
+
+.unlinkedContext .rowCode {
+  color: var(--grey-400);
+}
+
+/* подсветка схемы (владелец, точка): остальные строки — светлыми цветами, как узлы */
+.unlinkedDim,
+.unlinkedDim .rowCode,
+.unlinkedDim .ioName {
+  color: var(--grey-400);
+}
+
+@media (min-width: 1280px) {
+  .withList {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .withList.withPanel {
+    grid-template-columns: 280px minmax(0, 1fr) 360px;
+  }
+
+  .withList > .unlinked {
+    grid-column: auto;
+    max-height: max(520px, calc(100vh - 380px));
+  }
+}
+
+@media (max-width: 1023px) {
+  .withPanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    max-height: none;
+    /* прокрутка к панели при открытии: не под верхнюю панель страницы */
+    scroll-margin: calc(var(--topbar-height) + var(--sp-3)) 0 var(--sp-3);
+  }
+}
+
+@media (max-width: 767px) {
+  .mode,
+  .value {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ---------- спринт 43 (ADR-33): выходы процесса ---------- */
+
+/* получатель выхода в панели узла: «кому: …» и пометки в одной строке */
+.recipient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* «Передать…» под получателями выхода (селектор сильнее базового .button) */
+.rowActions {
+  display: flex;
+  margin-top: 2px;
+}
+
+.rowActions > .pointButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+/* маркер «⚠ N» неиспользуемых выходов в строке списка «Не связаны» — число цветом метки */
+.rowUnused {
+  color: var(--error-600);
+}
+
+/* группа «Неиспользуемые выходы» в «Проверке модели»: заголовок и «Подсветить» в строке */
+.checkHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.checkHead > .pointButton {
+  flex: none;
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+/* ---------- спринт 44: режим «Во весь экран» ---------- */
+
+/* Слой поверх страницы: выше бокового меню (95), ниже окон (100) и уведомлений (200) */
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: 97;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--grey-100);
+}
+
+/* Малая панель: «Вид» и «Выйти» справа сверху, над схемой — зум холста внизу слева не перекрывает */
+.fullBar {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.viewPopover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  max-width: 100%;
+  margin-top: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  box-shadow: var(--shadow-toast);
+}
+
+.stageFull {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.stageFull > .canvas,
+.stageFull > .panel {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
+@media (max-width: 1023px) {
+  .stageFull.withPanel {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 45%);
+  }
+}

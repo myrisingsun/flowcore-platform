@@ -1,0 +1,383 @@
+name: CI
+
+# PR в main — только задачи затронутых частей (фильтр путей в job `changes`);
+# push в main, еженедельный прогон (воскресенье) и ручной запуск — полный набор, включая load и excel-formulas.
+# Обязательные проверки `backend`, `frontend`, `e2e` — итоговые задачи, завершаются всегда;
+# `backend` включает сканер публичного дерева `public-tree` (без фильтра путей, ADR-42).
+# Раннер — переменная репозитория CI_RUNS_ON (JSON): пусто — ubuntu-latest; с 08.12.2026
+# ["self-hosted","mac-mini"] — раннер на Mac mini разработчика (GitHub Actions не оплачиваются).
+# PostgreSQL для тестов — scripts/ci-postgres.sh (services: на macOS-раннерах нет).
+# PR из форков на self-hosted раннер не попадают никогда (ubuntu-latest): раннер постоянный,
+# работает под пользователем разработчика — чужой код на нём недопустим.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * 0" # раз в неделю, воскресенье 02:00 UTC — полный набор, включая load и excel-formulas
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# PR: новый коммит отменяет прежний прогон. main/schedule/dispatch: своя группа на каждый
+# прогон — ничего не отменяется и не вытесняется из очереди.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Фильтр путей без сторонних action: в PR checkout — merge-коммит refs/pull/N/merge,
+  # его первый родитель — текущий main, поэтому `git diff HEAD^1 HEAD` = изменения PR.
+  # Вне PR (push main, schedule, dispatch) — полный набор.
+  # backend: код, а также docs/seed и docs/tests (seed и golden-эталоны читают тесты).
+  # frontend: e2e идут на моках (tests/e2e/support/mockApi.ts + tests/fixtures), backend
+  # не запускают и backend/openapi.json не читают — изменения backend на e2e не влияют.
+  changes:
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    outputs:
+      backend: ${{ steps.f.outputs.backend }}
+      frontend: ${{ steps.f.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: f
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "Событие $EVENT: полный набор"
+            { echo "backend=true"; echo "frontend=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$RUNNER_TEMP/changed.txt"
+          git diff --name-only HEAD^1 HEAD > "$changed"
+          echo "Изменённые файлы:"; cat "$changed"
+          match() { if grep -qE "$1" "$changed"; then echo true; else echo false; fi; }
+          be=$(match '^(backend/|docs/seed/|docs/tests/|infra/docker/api\.Dockerfile$|infra/docker/worker\.Dockerfile$|\.github/workflows/ci\.yml$)')
+          fe=$(match '^(frontend/|infra/docker/web\.Dockerfile$|\.github/workflows/ci\.yml$)')
+          echo "backend=$be, frontend=$fe"
+          { echo "backend=$be"; echo "frontend=$fe"; } >> "$GITHUB_OUTPUT"
+
+  # Публичное дерево (ADR-42): сканер tools/public_scan.py по всем файлам git, кроме исключённых
+  # из выгрузки, — на каждом PR и push, без фильтра путей (правка только документов тоже проверяется).
+  # Только stdlib + Pillow (метаданные картинок); значения находок не печатаются.
+  public-tree:
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: "3.12"
+      - name: Python 3.12 (venv на self-hosted раннере)
+        if: runner.environment == 'self-hosted'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Pillow
+        run: pip install "pillow>=10.3"
+      - name: сканер публичного дерева
+        run: python tools/public_scan.py . --git-ls
+
+  backend-lint:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # self-hosted macOS: setup-python ставит Python только в каталог пользователя раннера — берём python3.12
+      # из Homebrew и отдельный venv на задачу (кэш pip — локальный)
+      - name: Python 3.12 (venv на self-hosted раннере)
+        if: runner.environment == 'self-hosted'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Установка зависимостей
+        run: pip install -e ".[dev]"
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format
+        run: ruff format --check .
+      - name: mypy (расчётное ядро)
+        run: mypy app/domain
+      # сбор тестов БД не требует: объединение четырёх шардов = полный набор, без дублей
+      - name: шарды pytest покрывают весь набор
+        run: |
+          pytest --collect-only -q -p no:cacheprovider | grep '::' | sort > "$RUNNER_TEMP/all.txt"
+          for k in 1 2 3 4; do
+            pytest --collect-only -q -p no:cacheprovider --shard=$k/4 | grep '::'
+          done | sort > "$RUNNER_TEMP/shards.txt"
+          test -s "$RUNNER_TEMP/all.txt"
+          diff "$RUNNER_TEMP/all.txt" "$RUNNER_TEMP/shards.txt"
+
+  # pytest разбит на шарды: round-robin по отсортированному nodeid (`--shard=i/n`
+  # в tests/conftest.py); объединение шардов = полный набор, включая golden.
+  # 4 шарда, а не 3: установка ~1,5 мин на шард; 3 шарда сэкономят ~1,5 мин раннера
+  # (≈2–3 %), но удлинят ожидание на ~4–5 мин (см. ARCHITECTURE.md §11).
+  backend-tests:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+      ENV: local
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # self-hosted macOS: setup-python ставит Python только в каталог пользователя раннера — берём python3.12
+      # из Homebrew и отдельный venv на задачу (кэш pip — локальный)
+      - name: Python 3.12 (venv на self-hosted раннере)
+        if: runner.environment == 'self-hosted'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Установка зависимостей
+        run: pip install -e ".[dev]"
+      - name: PostgreSQL 16 (временный контейнер, случайный порт)
+        run: ../scripts/ci-postgres.sh start "ci-pg-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}"
+      - name: pytest (unit + golden + api), шард ${{ matrix.shard }}/4
+        run: pytest --shard=${{ matrix.shard }}/4
+      - name: Удаление PostgreSQL
+        if: always()
+        run: ../scripts/ci-postgres.sh stop "${PG_CONTAINER:-none}"
+
+  # FR-E-04 (ADR-09): выгрузка «v3+» синтетической книги пересчитывается headless
+  # LibreOffice — 0 ошибок формул на всех листах, N/O/P и сводка листа 4 = сервису.
+  # Спринт 29: здесь же ДИ конвертируется в PDF (Writer) — test_jobs.py::test_pdf_real.
+  # LibreOffice — только здесь (не в образе api); в шардах тест пропускается без soffice.
+  # apt не кэшируется: libreoffice-calc с зависимостями — сотни МБ .deb, восстановление
+  # кэша сопоставимо по времени с установкой, а сторонний action для apt-кэша нежелателен;
+  # job идёт только при изменениях backend и ночью.
+  excel-formulas:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+      ENV: local
+      REQUIRE_SOFFICE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # self-hosted macOS: setup-python ставит Python только в каталог пользователя раннера — берём python3.12
+      # из Homebrew и отдельный venv на задачу (кэш pip — локальный)
+      - name: Python 3.12 (venv на self-hosted раннере)
+        if: runner.environment == 'self-hosted'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: LibreOffice Calc и Writer (headless)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-writer
+          soffice --version
+      # self-hosted macOS (Mac mini): LibreOffice ставится один раз — brew install --cask libreoffice
+      - name: LibreOffice на раннере macOS
+        if: runner.os == 'macOS'
+        run: soffice --version
+      - name: Установка зависимостей
+        run: pip install -e ".[dev]"
+      - name: PostgreSQL 16 (временный контейнер, случайный порт)
+        run: ../scripts/ci-postgres.sh start "ci-pg-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}"
+      - name: пересчёт выгрузки «v3+» и PDF ДИ в LibreOffice
+        run: pytest -m excel_formulas -p no:cacheprovider
+      - name: Удаление PostgreSQL
+        if: always()
+        run: ../scripts/ci-postgres.sh stop "${PG_CONTAINER:-none}"
+
+  # НФТ модуля рисков (спринт 22): 1 000 рисков и 20 000 мероприятий — реестры, карта,
+  # сводная, дашборд ≤ 1 с, книга «v3+» ≤ 5 с, пакет к комитету ≤ 10 с. Информационный:
+  # в итоговую проверку backend не входит (время зависит от раннера); таблица времени — в логе.
+  load:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+      ENV: local
+      RISK_LOAD: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.environment == 'github-hosted'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # self-hosted macOS: setup-python ставит Python только в каталог пользователя раннера — берём python3.12
+      # из Homebrew и отдельный venv на задачу (кэш pip — локальный)
+      - name: Python 3.12 (venv на self-hosted раннере)
+        if: runner.environment == 'self-hosted'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Установка зависимостей
+        run: pip install -e ".[dev]"
+      - name: PostgreSQL 16 (временный контейнер, случайный порт)
+        run: ../scripts/ci-postgres.sh start "ci-pg-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}"
+      - name: нагрузка модуля рисков (1 000 рисков, 20 000 мероприятий)
+        run: pytest -m load -s -p no:cacheprovider
+      - name: Удаление PostgreSQL
+        if: always()
+        run: ../scripts/ci-postgres.sh stop "${PG_CONTAINER:-none}"
+
+  frontend-checks:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: eslint
+        run: npm run lint
+      - name: tsc
+        run: npm run typecheck
+      - name: vitest
+        run: npx vitest run
+      - name: vite build
+        run: npm run build
+
+  e2e-tests:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Браузер кэшируется по версии playwright-core из package-lock.json (она задаёт
+      # ревизию Chromium); системные библиотеки (apt) в кэш не входят — install-deps.
+      - name: Версия Playwright
+        id: pw
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+      - name: Кэш браузеров Playwright
+        id: pw-cache
+        # self-hosted: браузер остаётся на машине между прогонами, кэш GitHub не нужен
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Chromium для Playwright
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - name: Системные зависимости Chromium (браузер из кэша)
+        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
+        run: npx playwright install-deps chromium
+      # все проекты playwright.config.ts: desktop chromium + устройства (375, iPhone 390, 768,
+      # iPad 810, 1024) — автотест коллизий; движок у всех Chromium. Экраны S24 (@s24) не валят job.
+      - name: e2e (Playwright, desktop и устройства)
+        run: npm run test:e2e
+
+  # Итоговые проверки (required checks `backend`, `frontend`, `e2e`): завершаются всегда.
+  # Зелёные, если `changes` успешен и рабочие задачи успешны либо пропущены фильтром путей
+  # (часть не затронута). Красные, если `changes` не прошёл или рабочая задача, которая
+  # должна была идти, упала, отменена или пропущена.
+  backend:
+    if: always()
+    needs: [changes, public-tree, backend-lint, backend-tests, excel-formulas]
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - name: Результат сканера дерева, линтеров, шардов и формул
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.backend }}
+          LINT: ${{ needs.backend-lint.result }}
+          TESTS: ${{ needs.backend-tests.result }}
+          FORMULAS: ${{ needs.excel-formulas.result }}
+          PUBLIC_TREE: ${{ needs.public-tree.result }}
+        run: |
+          echo "changes: $CHANGES, backend затронут: $RUN, public-tree: $PUBLIC_TREE"
+          echo "backend-lint: $LINT, backend-tests: $TESTS, excel-formulas: $FORMULAS"
+          [ "$CHANGES" = "success" ] || exit 1
+          # сканер публичного дерева (ADR-42) — на каждом прогоне, без фильтра путей
+          [ "$PUBLIC_TREE" = "success" ] || exit 1
+          if [ "$RUN" = "true" ]; then
+            [ "$LINT" = "success" ] && [ "$TESTS" = "success" ] && [ "$FORMULAS" = "success" ]
+          else
+            echo "backend не затронут — задачи пропущены фильтром путей"
+            [ "$LINT" = "skipped" ] && [ "$TESTS" = "skipped" ] && [ "$FORMULAS" = "skipped" ]
+          fi
+
+  frontend:
+    if: always()
+    needs: [changes, frontend-checks]
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - name: Результат eslint, tsc, vitest, build
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.frontend }}
+          CHECKS: ${{ needs.frontend-checks.result }}
+        run: |
+          echo "changes: $CHANGES, frontend затронут: $RUN, frontend-checks: $CHECKS"
+          [ "$CHANGES" = "success" ] || exit 1
+          if [ "$RUN" = "true" ]; then [ "$CHECKS" = "success" ]; else [ "$CHECKS" = "skipped" ]; fi
+
+  e2e:
+    if: always()
+    needs: [changes, e2e-tests]
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - name: Результат Playwright
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.frontend }}
+          TESTS: ${{ needs.e2e-tests.result }}
+        run: |
+          echo "changes: $CHANGES, frontend затронут: $RUN, e2e-tests: $TESTS"
+          [ "$CHANGES" = "success" ] || exit 1
+          if [ "$RUN" = "true" ]; then [ "$TESTS" = "success" ]; else [ "$TESTS" = "skipped" ]; fi

@@ -1,0 +1,197 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+}
+
+/* Сцена: квадрат до 760 px по центру карточки; подсказка позиционируется внутри */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axis {
+  outline: none;
+}
+
+.axis:focus-visible text {
+  text-decoration: underline;
+}
+
+.axis:focus-visible rect {
+  stroke: var(--graphite-700);
+  stroke-width: 1.5px;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.empty {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-5);
+}
+
+.legendItems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-5);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+}
+
+.legendItem,
+.zoneItem,
+.hollowItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legendItem::before {
+  content: '';
+  width: var(--sp-4);
+  height: var(--sp-3);
+  border: 2px solid var(--graphite-700);
+  border-radius: 3px;
+  background: var(--sand-400);
+}
+
+.legendItem[data-tone='1']::before {
+  border: 2px dashed var(--sky-300);
+  background: var(--white);
+}
+
+.zoneItem::before {
+  content: '';
+  width: var(--sp-4);
+  height: var(--sp-3);
+  border: 1px solid var(--swatch-stroke);
+  border-radius: 3px;
+  background: var(--swatch-fill);
+}
+
+.hollowItem::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1.25px solid var(--grey-500);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+/* Подсказка у подписи оси: снаружи диаграммы, не выходит за края сцены */
+.tooltipAnchor {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 300px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--grey-300);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  box-shadow: var(--shadow-toast);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+  transform: translateX(var(--shift));
+}
+
+.tooltipAnchor[data-side='top'] .tooltip {
+  bottom: 18px;
+}
+
+.tooltipAnchor[data-side='bottom'] .tooltip {
+  top: 18px;
+}
+
+.tooltipTitle {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+.tooltipRow b {
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+.tooltipNote {
+  color: var(--grey-500);
+}
+
+/* Телефон: расшифровка кодов осей списком под паутинкой */
+.axisList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+}
+
+.axisList li {
+  display: grid;
+  grid-template-columns: minmax(var(--sp-7), max-content) minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: 2px var(--sp-1);
+  border-radius: var(--radius-small);
+}
+
+.axisList li[data-active] {
+  background: var(--sand-100);
+}
+
+.axisCode {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+
+/* Таблица значений только для скринридера */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

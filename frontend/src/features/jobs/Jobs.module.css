@@ -1,0 +1,182 @@
+/* Очередь заданий (спринт 29): окно формирования ДИ, страница «Задания», колокольчик */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.hint,
+.meta {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+/* Ячейка из нескольких строк: статус и пояснение, дата и срок хранения */
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}
+
+.errorText {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--error-600);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Прогресс задания: полоса и «N из M» */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  width: 100%;
+  max-width: 240px;
+}
+
+.track {
+  flex: 1 1 auto;
+  min-width: var(--sp-8);
+  height: 6px;
+  border-radius: var(--radius-small);
+  background: var(--grey-200);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--sand-400);
+  transition: width var(--motion-base) var(--ease-out);
+}
+
+.progressText {
+  flex: none;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite-700);
+  white-space: nowrap;
+}
+
+/* Окно «Сформировать ДИ» */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.scopeLabel {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--control-height);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.radio input {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+/* Колокольчик: часть «Задания» и часть модуля рисков в одной ленте */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.part + .part {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}

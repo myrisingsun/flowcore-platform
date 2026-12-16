@@ -1,0 +1,181 @@
+/* Увязка рисков (S19): поиск должностей, группы досопоставления, деревья срезов и процессов. */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font: inherit;
+  font-size: var(--fs-table);
+  color: var(--ink-900);
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible {
+  border-color: var(--graphite-700);
+}
+
+.position {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.place {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chosenItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--grey-100);
+  font-size: var(--fs-table);
+}
+
+.warning {
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 3px solid var(--error-600);
+  border-radius: var(--radius-small);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+  color: var(--ink-900);
+}
+
+.zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+}
+
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.groupText {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+.candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+
+@media (min-width: 1200px) {
+  .withPanel {
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  }
+}
+
+.indent1 {
+  padding-left: var(--sp-4);
+}
+
+.indent2 {
+  padding-left: var(--sp-6);
+}
+
+.indent3 {
+  padding-left: var(--sp-8);
+}
+
+.rowButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink-900);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rowButton[aria-pressed='true'] {
+  font-weight: var(--fw-semibold);
+}
+
+.total {
+  font-weight: var(--fw-semibold);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--sp-4);
+}
+
+/* Телефон: показатели — по два в ряд */
+@media (max-width: 767px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

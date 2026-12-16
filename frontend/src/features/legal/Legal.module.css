@@ -1,0 +1,300 @@
+/* «Организация → Юридические должности» (спринт 29) */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.sectionTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.subTitle {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+.hint,
+.muted {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.status {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+/* Фильтры штатного расписания */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.filter {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+/* кнопки — своя линия под фильтрами: ширина кнопки отбора меняется, перенос рядом с полями
+   оставлял бы пустую полосу под подпись */
+.toolbarEnd {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.rowAction {
+  white-space: nowrap;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-900);
+}
+
+/* Управленческая должность: название, «департамент · блок», пометка */
+.management {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}
+
+/* Отчёт загрузки файла связки */
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--grey-200);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-4);
+}
+
+.rowLists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.rowListHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.rowListTitle {
+  font-weight: var(--fw-semibold);
+}
+
+.rows {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Карточка должности */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+}
+
+.fields dd {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.grow {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.narrow {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.actionsEnd {
+  margin-left: auto;
+}
+
+/* Форма ДИ: метки и версии */
+.marks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markItem {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.markItem:last-child {
+  border-bottom: 0;
+}
+
+.mark {
+  justify-self: start;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-small);
+  background: var(--grey-100);
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+}
+
+.markText {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--graphite-700);
+}
+
+@media (max-width: 479px) {
+  .markItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.versions {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.version:last-child {
+  border-bottom: 0;
+}
+
+.versionNumber {
+  font-weight: var(--fw-semibold);
+}

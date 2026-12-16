@@ -1,0 +1,231 @@
+{
+ "version": "0.9",
+ "note": "KM = 2 если P02>=G07 или P01>=G08, иначе 1; KC = коэффициент класса по P10 (G04 премиум, G05 бизнес, G06 комфорт, иначе 1); K = коэффициент одновременности (по умолчанию 1); F1..F5 — фазы 0/1. base_value — калибровочное значение драйвера на дату факта (S0). D20 base = сумма факта должностей верхнего блока.",
+ "drivers": [
+  {
+   "code": "D01",
+   "name": "Объекты в портфеле (учтённые в сценарии)",
+   "unit": "шт",
+   "logic": "Σ объектов со статусом сценария",
+   "object_contribution": "1",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D02",
+   "name": "Объекты в стадии ИРД и проектирования",
+   "unit": "шт",
+   "logic": "Σ Фаза «Проектирование»",
+   "object_contribution": "F1",
+   "base_value": 16,
+   "base_value_source": "Интервью с отделом проектирования: ~16 проектов в работе"
+  },
+  {
+   "code": "D03",
+   "name": "Приведённые проекты в проектировании (для ГИП)",
+   "unit": "прив. пр.",
+   "logic": "Σ Фаза «Проектирование» × Кмасштаба × Ккласса",
+   "object_contribution": "F1*KM*KC",
+   "base_value": 16,
+   "base_value_source": "Оценка: 8 ГИП × норматив 2 (интервью: 2–3 проекта на ГИП) [уточнить по таблице обеспеченности]"
+  },
+  {
+   "code": "D04",
+   "name": "Приведённые корпуса в проектировании (для ГАП)",
+   "unit": "прив. корп.",
+   "logic": "Σ Фаза «Проектирование» × MIN(P01; 3)",
+   "object_contribution": "F1*MIN(P01,3)",
+   "base_value": 18,
+   "base_value_source": "Оценка: 6 ГАП × норматив 3 (интервью: ~3 проекта на ГАП) [уточнить]"
+  },
+  {
+   "code": "D05",
+   "name": "Площадь в проектировании",
+   "unit": "тыс. м²",
+   "logic": "Σ Фаза «Проектирование» × P02 / 1000",
+   "object_contribution": "F1*P02/1000",
+   "base_value": null,
+   "base_value_source": "Метрика у руководителя отдела проектирования [к получению]"
+  },
+  {
+   "code": "D06",
+   "name": "Корпуса в стадии СМР",
+   "unit": "шт",
+   "logic": "Σ Фаза «СМР» × P01",
+   "object_contribution": "F2*P01",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D07",
+   "name": "Объём СМР в пиковый месяц",
+   "unit": "млн ₽/мес",
+   "logic": "Σ Фаза «СМР» × P21 × Кодновр.",
+   "object_contribution": "F2*P21*K",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D08",
+   "name": "Договоры подряда и поставки в работе",
+   "unit": "шт",
+   "logic": "Σ (Фаза «Проектирование» или «СМР») × P23",
+   "object_contribution": "IF(F1=1 OR F2=1, P23, 0)",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D09",
+   "name": "Объекты в стадии продаж",
+   "unit": "шт",
+   "logic": "Σ Фаза «Продажи»",
+   "object_contribution": "F3",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D10",
+   "name": "Лоты в продаже",
+   "unit": "шт",
+   "logic": "Σ Фаза «Продажи» × P06",
+   "object_contribution": "F3*P06",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D11",
+   "name": "Темп продаж",
+   "unit": "лотов/мес",
+   "logic": "Σ Фаза «Продажи» × P17 × Кодновр.",
+   "object_contribution": "F3*P17*K",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D12",
+   "name": "Коммерческие лоты в продаже",
+   "unit": "шт",
+   "logic": "Σ Фаза «Продажи» × P08",
+   "object_contribution": "F3*P08",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D13",
+   "name": "Пиковый темп передачи лотов",
+   "unit": "лотов/мес",
+   "logic": "Σ Фаза «Передача» × P19 × Кодновр.",
+   "object_contribution": "F4*P19*K",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D14",
+   "name": "Объекты на гарантийном сопровождении",
+   "unit": "шт",
+   "logic": "Σ Фаза «Гарантия»",
+   "object_contribution": "F5",
+   "base_value": 2,
+   "base_value_source": "Интервью гарантийного отдела: 2 объекта"
+  },
+  {
+   "code": "D15",
+   "name": "Лоты на гарантийном сопровождении",
+   "unit": "шт",
+   "logic": "Σ Фаза «Гарантия» × P06",
+   "object_contribution": "F5*P06",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D16",
+   "name": "Объекты аренды (до сноса)",
+   "unit": "шт",
+   "logic": "Σ P26",
+   "object_contribution": "P26",
+   "base_value": 8,
+   "base_value_source": "Интервью отдела аренды: 8 объектов"
+  },
+  {
+   "code": "D17",
+   "name": "Юридические лица группы",
+   "unit": "шт",
+   "logic": "Базовое кол-во (G02) + Σ P24 = «да»",
+   "object_contribution": "IF(P24='да',1,0)  # база: G02, если калибровочное значение не задано",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D18",
+   "name": "Объекты с проектным финансированием",
+   "unit": "шт",
+   "logic": "Σ P25 = «да»",
+   "object_contribution": "IF(P25='да',1,0)",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D19",
+   "name": "Площадки в проработке (pipeline)",
+   "unit": "шт",
+   "logic": "G01 (портфельный параметр)",
+   "object_contribution": "0  # портфельный: S0=S1=G01",
+   "base_value": 16,
+   "base_value_source": "Интервью блока продукта: 16 площадок в активной проработке"
+  },
+  {
+   "code": "D20",
+   "name": "Численность, не зависящая от численности (база для HR и сервисных функций)",
+   "unit": "чел",
+   "logic": "Σ расчётной численности должностей верхнего блока листа «Расчёт»",
+   "object_contribution": "SUM(units of positions where driver!=D20)  # второй проход",
+   "base_value": null,
+   "base_value_source": "Рассчитывается автоматически"
+  },
+  {
+   "code": "D21",
+   "name": "Строительные площадки (объекты в СМР)",
+   "unit": "шт",
+   "logic": "Σ Фаза «СМР»",
+   "object_contribution": "F2",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D22",
+   "name": "Проекты в активной реализации",
+   "unit": "шт",
+   "logic": "Σ объектов с любой активной фазой (Проектирование–Передача)",
+   "object_contribution": "IF(F1+F2+F3+F4>0,1,0)",
+   "base_value": 16,
+   "base_value_source": "Интервью: порядка 16 проектов"
+  },
+  {
+   "code": "D23",
+   "name": "Обращения собственников",
+   "unit": "обращ./мес",
+   "logic": "D15 × G03 (обращений на лот в месяц)",
+   "object_contribution": "(D15 contribution)*G03",
+   "base_value": 500,
+   "base_value_source": "Интервью ККПО: ~500 обращений в ежемесячном анализе"
+  },
+  {
+   "code": "D24",
+   "name": "Объекты в передаче и на гарантии (стык с УК)",
+   "unit": "шт",
+   "logic": "Σ Фаза «Передача» или «Гарантия»",
+   "object_contribution": "IF(F4+F5>0,1,0)",
+   "base_value": null,
+   "base_value_source": null
+  },
+  {
+   "code": "D25",
+   "name": "Проверяемые контрагенты и площадки",
+   "unit": "шт",
+   "logic": "D08 + D21",
+   "object_contribution": "contrib(D08)+contrib(D21)",
+   "base_value": null,
+   "base_value_source": null
+  }
+ ]
+}

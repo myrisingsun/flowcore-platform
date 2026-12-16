@@ -1,0 +1,94 @@
+/* Страница «Владельцы процессов» (спринт 48): только токены дизайн-кода */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.summary {
+  color: var(--graphite-700);
+  font-size: var(--fs-body);
+}
+
+.note {
+  margin: 0;
+  color: var(--graphite-700);
+  font-size: var(--fs-body);
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.vacancy {
+  color: var(--graphite-700);
+  font-style: italic;
+}
+
+.processes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.processes li {
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--graphite-700);
+}
+
+.link:hover {
+  color: var(--ink-900);
+}
+
+.groupTitle {
+  font-weight: var(--fw-semibold);
+}
+
+.groupNote {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-table);
+  color: var(--graphite-700);
+  overflow-wrap: anywhere;
+}
+
+/* Ячейки — по верхнему краю строки (длинный список процессов не уводит ФИО в середину) */
+.top {
+  vertical-align: top;
+}
+
+/* ФИО не переносится по инициалам при длинном списке процессов в соседнем столбце */
+.fio {
+  min-width: 160px;
+}
+
+/* Карточка «Не сопоставлены с оргструктурой»: заголовок блока и таблица */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}

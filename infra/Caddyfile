@@ -1,0 +1,99 @@
+# Переменные (передаются контейнером web из compose):
+#   SITE_ADDRESS - IP или домен, по которому открывают сервис (из DOMAIN)
+#   TLS_MODE     - режим сертификата (сниппет tls_<режим> ниже):
+#                  internal     - внутренний CA Caddy (браузер предупреждает; локально и для отката)
+#                  acme_ip      - доверенный сертификат Let's Encrypt на IP (профиль shortlived, ~6 дней,
+#                                 продлевается автоматически; нужны открытые 80 и 443)
+#                  acme_ip_test - то же на тестовом CA Let's Encrypt (проверка без лимитов; браузер не доверяет)
+#                  acme         - обычный сертификат Let's Encrypt для домена (в т.ч. <ip-через-дефисы>.sslip.io)
+#   HSTS_VALUE   - значение Strict-Transport-Security; пусто при internal и acme_ip
+#   HTTPS_PORT_SUFFIX - внешний порт HTTPS для редиректа с http://, если он не 443 (например ":8443");
+#                       пусто — стандартный 443
+{
+	# Автоматический редирект Caddy ведёт на внутренний порт 443; внешние порты окружений могут
+	# отличаться, поэтому редирект задан явно блоком http:// ниже (с учётом HTTPS_PORT_SUFFIX).
+	# Проверки ACME HTTP-01 Caddy обслуживает и при явном блоке http://.
+	auto_https disable_redirects
+	# Заход по IP: браузер не шлёт SNI, без default_sni Caddy обрывает рукопожатие
+	default_sni {$SITE_ADDRESS}
+}
+
+(tls_internal) {
+	tls internal
+}
+
+(tls_acme_ip) {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+}
+
+(tls_acme_ip_test) {
+	tls {
+		issuer acme {
+			dir https://acme-staging-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+}
+
+(tls_acme) {
+	tls {
+		issuer acme
+	}
+}
+
+{$SITE_ADDRESS} {
+	import tls_{$TLS_MODE}
+	encode gzip zstd
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	@hsts expression `"{$HSTS_VALUE}" != ""`
+	header @hsts Strict-Transport-Security "{$HSTS_VALUE}"
+
+	handle /api/* {
+		# доказательства исполнения мероприятий рисков — файлы до 20 МБ; 22MB — запас на multipart
+		@risk_evidence path_regexp ^/api/v1/risk/actions/[^/]+/evidence$
+		request_body @risk_evidence {
+			max_size 22MB
+		}
+		# изображения настроек (S47): логотипы до 1 МБ, фото до 10 МБ; 12MB — запас на multipart
+		@admin_settings path /api/v1/admin/settings/*
+		request_body @admin_settings {
+			max_size 12MB
+		}
+		# прочие загрузки .xlsx/.docx/.pdf в API — не больше 10 МБ (MAX_UPLOAD_BYTES); 12MB — запас на multipart
+		@api_other {
+			not path_regexp ^/api/v1/risk/actions/[^/]+/evidence$
+			not path /api/v1/admin/settings/*
+		}
+		request_body @api_other {
+			max_size 12MB
+		}
+		reverse_proxy api:8000
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# http:// -> https:// (постоянный редирект с сохранением пути и параметров)
+http://{$SITE_ADDRESS} {
+	redir https://{host}{$HTTPS_PORT_SUFFIX:}{uri} permanent
+}

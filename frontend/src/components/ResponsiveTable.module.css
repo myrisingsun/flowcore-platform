@@ -1,0 +1,202 @@
+/* Таблица → карточки на телефоне (< 768): ResponsiveTable, CardList */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.selected {
+  border-color: var(--sand-400);
+  background: var(--sand-100);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--graphite-700);
+}
+
+.lead {
+  flex: none;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.titlePart:first-child {
+  font-weight: var(--fw-semibold);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(88px, 38%) minmax(0, 1fr);
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+
+.field dt {
+  color: var(--grey-500);
+}
+
+.field dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.more {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.action {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.empty {
+  padding: var(--sp-4) 0;
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+/* Строка-группа или итог */
+.group {
+  border-color: transparent;
+  background: var(--sand-100);
+}
+
+/* Полная карточка (summary: 'all'): компактная сетка полей, подпись — метка */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cell dd {
+  margin: 0;
+  color: var(--ink-900);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.term {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.footEnd {
+  justify-content: flex-end;
+}
+
+/* Кнопка строки в поле карточки — по левому краю, без высоты контрола */
+.field dd > button,
+.field dd > span > button {
+  height: auto;
+  min-height: 32px;
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.checkTarget {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Сенсорный экран: цели касания не меньше 44 × 44 px (зона больше видимого элемента) */
+@media (pointer: coarse) {
+  .checkTarget {
+    width: 44px;
+    height: 44px;
+    margin: -12px 0 -12px -12px;
+  }
+
+  .more,
+  .action button,
+  .action a,
+  .field dd > button,
+  .field dd > span > button {
+    min-height: 44px;
+  }
+}

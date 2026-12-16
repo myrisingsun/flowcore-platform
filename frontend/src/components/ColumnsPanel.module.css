@@ -1,0 +1,248 @@
+/* Кнопка «Столбцы» и панель выбора видимых столбцов (спринт 25) */
+
+.button {
+  flex: none;
+  padding: 0 var(--sp-4);
+}
+
+.count {
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-pill);
+  background: var(--sand-100);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-regular);
+  color: var(--ink-900);
+}
+
+/* Подложка: на ≥ 768 — прозрачная (щелчок мимо панели закрывает её), на телефоне — затемнение */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overscroll-behavior: contain;
+}
+
+.sheetScrim {
+  display: flex;
+  align-items: flex-end;
+  background: var(--scrim);
+  animation: scrim-in var(--motion-slow) var(--ease-out) backwards;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.panel:focus {
+  outline: 0;
+}
+
+.popover {
+  position: fixed;
+  width: 320px;
+  max-width: calc(100vw - var(--sp-6));
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  animation: popover-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.sheet {
+  width: 100%;
+  max-height: 85dvh;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: sheet-in var(--motion-slow) var(--ease-out) backwards;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-2) var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.title {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+
+.sheet .title {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+}
+
+.meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--graphite-700);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--grey-200);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ink-900);
+}
+
+.search {
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--grey-100);
+}
+
+.option:focus-within {
+  background: var(--sand-100);
+}
+
+.check {
+  flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  margin: 0;
+  accent-color: var(--graphite-700);
+}
+
+.check:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.required {
+  color: var(--grey-500);
+  cursor: default;
+}
+
+.required:hover {
+  background: none;
+}
+
+.tag {
+  flex: none;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}
+
+.empty,
+.hint {
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.empty {
+  padding-bottom: var(--sp-2);
+}
+
+.hint {
+  padding-bottom: var(--sp-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--grey-200);
+}
+
+.sheet .actions > * {
+  flex: 1 1 120px;
+}
+
+/* Неактивная кнопка без потери фокуса (aria-disabled) */
+.inactive,
+.inactive:hover {
+  color: var(--grey-400);
+  border-color: var(--grey-200);
+  cursor: default;
+}
+
+/* Сенсорный экран: строки и кнопки — цели касания не меньше 44 px */
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

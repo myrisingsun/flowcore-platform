@@ -1,0 +1,182 @@
+"""Демо УК: оргструктура, перечень процессов и книга рисков v3 — через обычные загрузки
+(для УК они же досопоставляют должности и процессы рисков)."""
+
+import random
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.contours import MC
+from app.db.models import User
+from app.demo import SEED
+from app.demo.common import check
+from app.demo.names import Person, people
+from app.demo.org import org_xlsx
+from app.demo.risk_book import BookOptions, build_book, risk_set
+from app.demo.xlsx import book_bytes
+from app.domain.reference import normalize_position, position_label
+from app.services import org_import, process_import, risk_import
+
+ORG_FILE = "Оргструктура-УК-01122026.xlsx"
+PROCESSES_FILE = "Бизнес-процессы-УК-01122026.xlsx"
+BOOK_FILE = "Матрица рисков — демо.xlsx"
+BOOK_ORIGIN = "Демонстрационные данные"
+ENTITY = "ООО «Демо Сервис»"
+FIRST_PERSON = 201  # сквозной номер почты и телефона: после сотрудников Застройщика
+
+DIRECTION = "Дирекция"
+OPERATION = "Служба эксплуатации"
+DISPATCH = "Диспетчерская служба"
+FINANCE = "Финансовая служба"
+LEGAL = "Юридическая служба"
+SAFETY = "Служба охраны труда"
+
+# (департамент, блок, должность, сотрудников); первая строка департамента — его руководитель.
+# Названия, на которые ссылается книга рисков, встречаются ровно один раз.
+STAFF: list[tuple[str, str | None, str, int]] = [
+    (DIRECTION, None, "Генеральный директор", 1),
+    (DIRECTION, None, "Директор по развитию", 1),
+    (DIRECTION, None, "Руководитель клиентского сервиса", 1),
+    (DIRECTION, "Качество", "Служба качества", 1),
+    (DIRECTION, "Качество", "Отдел качества", 1),
+    (DIRECTION, None, "Внутренний аудит", 1),
+    (OPERATION, None, "Главный инженер", 1),
+    (OPERATION, None, "Заместитель главного инженера", 1),
+    (OPERATION, "Инженерные системы", "Инженер-теплотехник", 2),
+    (OPERATION, "Инженерные системы", "Инженер-электрик", 2),
+    (OPERATION, "Участки", "Электромонтёр", 3),
+    (OPERATION, "Участки", "Сантехник", 3),
+    (OPERATION, "Участки", "Техник-смотритель", 2),
+    (OPERATION, "Участки", "Мастер участка", 2),
+    (DISPATCH, None, "Начальник диспетчерской службы", 1),
+    (DISPATCH, None, "Диспетчер", 3),
+    (FINANCE, None, "Финансовый директор", 1),
+    (FINANCE, None, "Главный бухгалтер", 1),
+    (FINANCE, "Бухгалтерия", "Бухгалтер", 3),
+    (FINANCE, "Экономика", "Экономист", 2),
+    (FINANCE, "Расчёты", "Специалист по расчётам с собственниками", 2),
+    (LEGAL, None, "Начальник юридической службы", 1),
+    (LEGAL, None, "Юрист", 2),
+    (LEGAL, None, "Специалист по претензионной работе", 1),
+    (SAFETY, None, "Начальник службы охраны труда", 1),
+    (SAFETY, "Охрана труда", "Инженер по охране труда", 1),
+    (SAFETY, "Пожарная безопасность", "Специалист по пожарной безопасности", 1),
+]
+VACANT = ("Участки", "Электромонтёр")  # одна вакансия сверх занятых мест
+
+PROCESS_KINDS = ("Основные бизнес-процессы", "Обеспечивающие бизнес-процессы")
+# (номер, название, тип, подразделение, должность владельца)
+PROCESSES: list[tuple[str, str, int, str, str]] = [
+    ("1", "Эксплуатация и обслуживание домов", 0, OPERATION, "Главный инженер"),
+    ("1.1", "Плановое обслуживание", 0, OPERATION, "Главный инженер"),
+    ("1.1.1", "Плановые осмотры инженерных систем", 0, OPERATION, "Главный инженер"),
+    ("1.1.2", "Подготовка домов к отопительному сезону", 0, OPERATION, "Главный инженер"),
+    ("1.2", "Аварийное обслуживание", 0, DISPATCH, "Начальник диспетчерской службы"),
+    ("1.2.1", "Приём и обработка аварийных заявок", 0, DISPATCH, "Начальник диспетчерской службы"),
+    ("2", "Финансы и расчёты с собственниками", 1, FINANCE, "Финансовый директор"),
+    ("2.1", "Начисление платы", 1, FINANCE, "Главный бухгалтер"),
+    ("2.1.1", "Формирование платёжных документов", 1, FINANCE, "Главный бухгалтер"),
+    ("2.2", "Работа с задолженностью", 1, FINANCE, "Финансовый директор"),
+    ("2.2.1", "Контроль сроков оплаты", 1, FINANCE, "Финансовый директор"),
+    ("2.2.4", "Претензионная работа с должниками", 1, LEGAL, "Начальник юридической службы"),
+    ("3", "Охрана труда и безопасность", 1, SAFETY, "Начальник службы охраны труда"),
+    ("3.1", "Охрана труда", 1, SAFETY, "Начальник службы охраны труда"),
+    ("3.1.1", "Обучение и допуск персонала", 1, SAFETY, "Инженер по охране труда"),
+    ("3.1.2", "Обходы по пожарной безопасности", 1, SAFETY, "Специалист по пожарной безопасности"),
+    ("4", "Работа с обращениями собственников", 0, DIRECTION, "Руководитель клиентского сервиса"),
+    ("4.1", "Рассмотрение обращений", 0, DIRECTION, "Руководитель клиентского сервиса"),
+]
+BUSINESS_UNIT = "Управляющая компания"
+POSITION_DEPARTMENT = {position: dept for dept, _, position, _ in STAFF}
+POSITION_BLOCK = {position: block for _, block, position, _ in STAFF}
+
+
+def mc_org_xlsx(rng: random.Random) -> bytes:
+    """Книга оргструктуры УК: руководитель службы — первая должность департамента, сотрудники
+    службы подчиняются ему, руководители служб и дирекция — генеральному директору (у него
+    поле пусто)."""
+    slots: list[tuple[str, str | None, str, bool]] = []
+    for dept, block, position, count in STAFF:
+        slots += [(dept, block, position, True)] * count
+        if (block, position) == VACANT:
+            slots.append((dept, block, position, False))
+    staff = iter(people(rng, sum(s[3] for s in slots), start=FIRST_PERSON))
+    persons = [next(staff) if s[3] else None for s in slots]
+    head: dict[str, Person | None] = {}
+    for (dept, *_), person in zip(slots, persons, strict=True):
+        head.setdefault(dept, person)
+    chief = head[DIRECTION]
+    rows = []
+    for (dept, block, position, _), person in zip(slots, persons, strict=True):
+        boss = chief if dept == DIRECTION or person is head[dept] else head[dept]
+        rows.append(
+            [
+                1 if person is chief else 2,
+                dept,
+                person.fio if person else None,
+                position,
+                block,
+                None if person is chief else boss.fio if boss else None,
+                None,
+                ENTITY,
+                None,
+                person.email if person else None,
+                person.phone if person else None,
+            ]
+        )
+    return org_xlsx(rows)
+
+
+def mc_processes_xlsx() -> bytes:
+    """Книга процессов УК: лист «Бизнес-процессы»; владелец — подпись должности оргструктуры."""
+    titles = process_import.TITLES
+    rows: list[list[object]] = [list(titles.values())]
+    for number, name, kind, dept, owner in PROCESSES:
+        label = position_label(
+            POSITION_DEPARTMENT[owner], POSITION_BLOCK[owner], normalize_position(owner)
+        )
+        values = {
+            "number": number + ".",
+            "name": name,
+            "kind": PROCESS_KINDS[kind],
+            "business_unit": BUSINESS_UNIT,
+            "responsible_unit": dept,
+            "owner": label,
+        }
+        rows.append([values.get(f) for f in titles])
+    return book_bytes({process_import.SHEET: rows})
+
+
+async def fill_mc(session: AsyncSession, user: User) -> None:
+    """Заполняет контур УК: оргструктура, процессы, затем книга рисков (51 риск)."""
+    imp = await org_import.import_org(
+        session,
+        MC,
+        ORG_FILE,
+        mc_org_xlsx(random.Random(SEED + 1)),  # noqa: S311 — демо, не криптография
+        user.id,
+    )
+    # новые должности при первой загрузке контура ожидаемы; ошибки — только в почте и матрице
+    check(
+        "mc_org",
+        invalid_emails=imp.report["invalid_emails"],
+        matrix=len(imp.report["matrix_not_found"]) + len(imp.report["matrix_ambiguous"]),
+    )
+    out = await process_import.import_processes(
+        session, MC, PROCESSES_FILE, mc_processes_xlsx(), user.id
+    )
+    report = out["report"]
+    check(
+        "mc_processes",
+        errors=len(report["errors"]),
+        roles_text_only=len(report["roles_text_only"]),
+    )
+    book = build_book(BookOptions(items=risk_set(51), origin=BOOK_ORIGIN, demo=True))
+    risks = await risk_import.import_v3(session, MC, BOOK_FILE, book, user.id)
+    unmatched = risks.report["unmatched"]
+    check(
+        "mc_risks",
+        errors=len(risks.report["errors"]),
+        owners=len(unmatched["owners"]),
+        controls=len(unmatched["controls"]),
+        processes=len(unmatched["processes"]),
+    )

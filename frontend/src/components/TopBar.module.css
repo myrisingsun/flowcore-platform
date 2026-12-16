@@ -1,0 +1,281 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  height: var(--topbar-height);
+  flex: none;
+  min-width: 0;
+  background: var(--white);
+  border-bottom: 1px solid var(--grey-200);
+  color: var(--ink-900);
+}
+
+.menuButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-height-lg);
+  height: var(--control-height-lg);
+  margin-left: var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.menuButton:hover {
+  background: var(--grey-100);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  width: var(--sidebar-width);
+  flex: none;
+  padding: 0 var(--sp-5);
+}
+
+.logoLink {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--ink-900);
+}
+
+.logoImg {
+  display: block;
+  height: 18px;
+  width: auto;
+  /* своё изображение (спринт 31) может быть шире стандартного */
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--sp-6);
+  border-left: 1px solid var(--grey-200);
+}
+
+.service {
+  flex: none;
+}
+
+.dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--sand-400);
+}
+
+.heading {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.contour {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex: none;
+  height: 100%;
+  padding: 0 var(--sp-6);
+  border-left: 1px solid var(--grey-200);
+}
+
+.contourText {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--lh-label);
+}
+
+.contourName {
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-6);
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: var(--lh-label);
+}
+
+.userName {
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+}
+
+.userRole {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Подпись «Сменить пароль»: короткая — на планшете и ноутбуке */
+.shortLabel {
+  display: none;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sand-100);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+/* Телефон: аватар — кнопка меню пользователя */
+.userMenu {
+  position: relative;
+  flex: none;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+}
+
+.avatarButton {
+  border: 0;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.userPanel {
+  position: absolute;
+  top: calc(100% + var(--sp-3));
+  right: var(--sp-3);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  width: max-content;
+  min-width: 240px;
+  max-width: calc(100vw - var(--sp-5));
+  padding: var(--sp-4);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-panel);
+  animation: panel-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.userPanel:focus {
+  outline: none;
+}
+
+.userPanel:focus-visible {
+  outline: 1.5px solid var(--sand-400);
+}
+
+.panelUser,
+.panelContour {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-width: 100%;
+  line-height: var(--lh-label);
+}
+
+.panelContour {
+  gap: var(--sp-2);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Планшет и ноутбук: подпись сервиса и текст контура/пользователя уступают место заголовку */
+@media (max-width: 1279px) {
+  .service,
+  .dot {
+    display: none;
+  }
+
+  .title {
+    padding: 0 var(--sp-5);
+  }
+
+  .contour,
+  .user {
+    padding: 0 var(--sp-4);
+  }
+
+  /* Название контура уже на переключателе */
+  .withSwitch .contourText {
+    display: none;
+  }
+
+  .longLabel {
+    display: none;
+  }
+
+  .shortLabel {
+    display: inline;
+  }
+}
+
+@media (max-width: 1023px) {
+  .logo {
+    width: auto;
+    padding: 0 var(--sp-4);
+  }
+
+  .logoImg {
+    height: 14px;
+  }
+
+  .userText {
+    display: none;
+  }
+}
+
+/* Телефон */
+@media (max-width: 767px) {
+  .compact .logo {
+    padding: 0 var(--sp-2);
+  }
+
+  .compact .title {
+    padding: 0 var(--sp-3);
+  }
+}
+
+@media (max-width: 479px) {
+  .logoImg {
+    height: 11px;
+  }
+
+  .compact .title {
+    border-left: 0;
+    padding: 0 var(--sp-2);
+  }
+}

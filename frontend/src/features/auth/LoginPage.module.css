@@ -1,0 +1,132 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 56px var(--sp-8);
+  background: var(--grey-login);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 96px;
+  flex: 1 0 auto;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-7);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.title {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: var(--fw-light);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.formError {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--error-600);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  margin-top: var(--sp-2);
+}
+
+.hint {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-table);
+  color: var(--grey-500);
+}
+
+/* Три вертикальные фото-карточки в шахматном порядке, как в макете Claude Design */
+.photos {
+  display: grid;
+  grid-template-columns: 290fr 211fr 247fr;
+  gap: var(--sp-4);
+  align-self: start;
+  align-items: start;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--grey-200);
+}
+
+/* Фото не загружено — серая панель тех же размеров, что у фото */
+.photoPlaceholder {
+  background: var(--grey-300);
+}
+
+.photoTower {
+  align-self: start;
+  aspect-ratio: 290 / 520;
+}
+
+.photoDetail {
+  align-self: end;
+  aspect-ratio: 211 / 380;
+}
+
+.photoLobby {
+  align-self: center;
+  aspect-ratio: 247 / 440;
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 48px;
+}
+
+/* Своё изображение (спринт 31): пропорции произвольные — не растягиваем на всю ширину */
+.logoCustom {
+  width: auto;
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: contain;
+}
+
+/* Адаптивность (S23): < 1024 — без фото, одна колонка; < 768 / < 480 — меньше отступов */
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photos {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: var(--sp-6) var(--sp-5);
+  }
+}
+
+@media (max-width: 479px) {
+  .page {
+    padding: var(--sp-5) var(--sp-4);
+  }
+}

@@ -1,0 +1,179 @@
+/* Реестры модуля рисков на телефоне (< 768): карточки, выдвижная панель фильтров,
+   нижняя панель массовых действий, строка «Фильтры · Сортировка». */
+
+/* ---------- строка «Фильтры · Сортировка» ---------- */
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+@media (min-width: 480px) {
+  .controls {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+/* ---------- выдвижная панель фильтров ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  background: var(--scrim);
+  animation: scrim-in var(--motion-slow) var(--ease-out) backwards;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 92dvh;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--white);
+  box-shadow: var(--shadow-panel);
+  animation: sheet-in var(--motion-slow) var(--ease-out) backwards;
+}
+
+.sheet:focus {
+  outline: 0;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.sheetTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.sheetClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--graphite-700);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .sheetClose {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.sheetClose:hover {
+  background: var(--grey-200);
+}
+
+.sheetClose:focus-visible {
+  outline: 2px solid var(--ink-900);
+}
+
+.sheetBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4) var(--sp-5);
+}
+
+/* Фильтры внутри панели: без собственной карточки-подложки и в одну колонку */
+.sheetBody > :global(*) {
+  padding: 0;
+}
+
+.sheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--grey-200);
+}
+
+.sheetActions > * {
+  flex: 1 1 120px;
+}
+
+/* Узкий телефон: панель — на весь экран */
+@media (max-width: 479px) {
+  .sheet {
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .sheetHead,
+  .sheetBody,
+  .sheetActions {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+}
+
+/* ---------- массовые действия ---------- */
+
+.bulkFixed {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--grey-300);
+  background: var(--sand-100);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--fs-table);
+  animation: bar-in var(--motion-base) var(--ease-out) backwards;
+}
+
+.bulkFixed > button {
+  flex: 1 1 auto;
+}
+
+.bulkSpacer {
+  flex: none;
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes bar-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}

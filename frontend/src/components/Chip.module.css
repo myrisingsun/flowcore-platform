@@ -1,0 +1,105 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--grey-300);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font-size: var(--fs-caption);
+  color: var(--graphite-700);
+  white-space: nowrap;
+}
+
+.fixed {
+  background: var(--grey-200);
+}
+
+.input {
+  background: var(--sky-300);
+  border-color: var(--sky-300);
+  color: var(--ink-900);
+}
+
+.from_fact {
+  background: var(--sand-100);
+  border-color: var(--sand-400);
+  color: var(--ink-900);
+}
+
+.undefined {
+  border-color: var(--error-600);
+  color: var(--error-600);
+}
+
+/* Зоны зрелости: светлая заливка, рамка основного цвета зоны */
+.zone_low,
+.zone_ok,
+.zone_high {
+  color: var(--ink-900);
+}
+
+.zone_low {
+  background: var(--zone-low-100);
+  border-color: var(--zone-low);
+}
+
+.zone_ok {
+  background: var(--zone-ok-100);
+  border-color: var(--zone-ok);
+}
+
+.zone_high {
+  background: var(--zone-high-100);
+  border-color: var(--zone-high);
+}
+
+/* Зоны риска: светлая заливка, рамка основного цвета зоны */
+.risk_green,
+.risk_yellow,
+.risk_orange,
+.risk_red {
+  color: var(--ink-900);
+}
+
+.risk_green {
+  background: var(--risk-green-100);
+  border-color: var(--risk-green);
+}
+
+.risk_yellow {
+  background: var(--risk-yellow-100);
+  border-color: var(--risk-yellow);
+}
+
+.risk_orange {
+  background: var(--risk-orange-100);
+  border-color: var(--risk-orange);
+}
+
+.risk_red {
+  background: var(--risk-red-100);
+  border-color: var(--risk-red);
+}
+
+/* Зоны зрелости процессов: светлая заливка, рамка основного цвета зоны */
+.maturity_low,
+.maturity_mid,
+.maturity_high {
+  color: var(--ink-900);
+}
+
+.maturity_low {
+  background: var(--maturity-low-100);
+  border-color: var(--maturity-low);
+}
+
+.maturity_mid {
+  background: var(--maturity-mid-100);
+  border-color: var(--maturity-mid);
+}
+
+.maturity_high {
+  background: var(--maturity-high-100);
+  border-color: var(--maturity-high);
+}

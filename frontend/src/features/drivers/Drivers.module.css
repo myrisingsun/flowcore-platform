@@ -1,0 +1,70 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.logic {
+  max-width: 420px;
+  color: var(--graphite-700);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.empty {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.sectionTitle {
+  font-size: var(--fs-block);
+  font-weight: var(--fw-semibold);
+}
+
+.comment {
+  max-width: 420px;
+  color: var(--graphite-700);
+}
+
+/* Журнал: фильтры и страницы — переносятся на узком экране (S24) */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 220px));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+@media (max-width: 767px) {
+  .filters {
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  }
+
+  .logic,
+  .comment {
+    max-width: none;
+  }
+}

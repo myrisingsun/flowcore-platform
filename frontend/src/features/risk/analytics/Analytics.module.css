@@ -1,0 +1,280 @@
+/* «Риски → Аналитика» (S21): только токены дизайн-кода (src/styles/tokens.css). */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.snapshots {
+  min-width: min(280px, 100%);
+  max-width: 100%;
+}
+
+/* Тепловая карта: SVG по ширине карточки (размеры — в viewBox), кнопки ячеек — поверх */
+.heatStage {
+  position: relative;
+  width: 100%;
+  max-width: var(--heat-max);
+}
+
+.heatSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.heatCell {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  cursor: pointer;
+}
+
+.heatCell:disabled {
+  cursor: default;
+}
+
+.heatCell:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+/* Ячейки сводной и итогов: кнопка-переход к списку. */
+.valueButton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  text-decoration: underline;
+  text-decoration-color: var(--grey-400);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.valueButton:hover {
+  text-decoration-color: var(--ink-900);
+}
+
+.valueButton:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.secondary {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.total {
+  background: var(--sand-100);
+  font-weight: var(--fw-semibold);
+}
+
+.diagonal {
+  background: var(--sky-300);
+}
+
+.rowHead {
+  font-weight: var(--fw-semibold);
+  text-align: left;
+}
+
+/* Сводная: прокрутка внутри обёртки, липкие шапка колонок и колонка строк */
+.pivotScroll {
+  max-width: 100%;
+  max-height: min(70vh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pivotScroll:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.pivotScroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: var(--sp-2);
+  background: var(--white);
+}
+
+.pivotScroll tbody th,
+.pivotScroll tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 120px;
+  max-width: min(240px, 45vw);
+  background: var(--white);
+  box-shadow: inset -1px 0 0 var(--grey-200);
+}
+
+.pivotScroll thead th:first-child {
+  left: 0;
+  z-index: 2;
+  box-shadow: inset -1px 0 0 var(--grey-200);
+}
+
+.pivotScroll tfoot th.total {
+  background: var(--sand-100);
+}
+
+/* Десктоп (≥ 1024): без ограничения высоты — по вертикали прокручивается страница; по
+   горизонтали — прокрутка внутри обёртки с липкой первой колонкой. Липкая шапка колонок
+   несовместима с горизонтальной прокруткой обёртки — на десктопе её нет */
+@media (min-width: 1024px) {
+  .pivotScroll {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .pivotScroll thead th {
+    position: static;
+  }
+
+  .pivotScroll thead th:first-child {
+    position: sticky;
+    left: 0;
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-4);
+}
+
+.metricLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.metricLink:disabled {
+  cursor: default;
+}
+
+.metricLink:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.shareTrack {
+  display: inline-block;
+  width: 96px;
+  height: var(--sp-2);
+  border-radius: var(--radius-small);
+  background: var(--grey-200);
+  overflow: hidden;
+}
+
+.shareFill {
+  display: block;
+  height: 100%;
+  background: var(--graphite-700);
+}
+
+.chartScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+}
+
+@media (max-width: 767px) {
+  .chart {
+    min-width: 640px;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.swatch {
+  display: inline-block;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  margin-right: var(--sp-1);
+  border-radius: var(--radius-small);
+  vertical-align: middle;
+}
+
+.swatchDone {
+  background: var(--graphite-700);
+}
+
+.swatchConfirmed {
+  background: var(--grey-400);
+}
+
+.swatchOverdue {
+  border: 1px solid var(--graphite-700);
+  background: var(--sand-400);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+/* Визуально скрытая альтернатива графику — для экранных дикторов. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Телефон: показатели — по два в строке */
+@media (max-width: 767px) {
+  .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+}

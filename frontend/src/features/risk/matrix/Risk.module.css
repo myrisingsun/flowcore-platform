@@ -1,0 +1,455 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.sectionTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+/* Правая часть строки над реестром: переключатели и кнопка «Столбцы» */
+.headTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.meta,
+.hint {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.text {
+  font-size: var(--fs-table);
+  color: var(--graphite-700);
+  white-space: pre-line;
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.errorList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.plainList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+  font-size: var(--fs-table);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  align-items: start;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.toggleLabel {
+  min-width: 96px;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Переключатель-фильтр: чип в кнопке; нажатый — цвет значения и обводка ink-900. */
+.toggle {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed='true'] {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-table);
+  cursor: pointer;
+}
+
+.switch input,
+.check {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.fieldLabel {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* Реестр: таблица дизайн-кода с выбором строк и сортировкой по заголовку. */
+.registry {
+  min-width: 2400px;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sortButton:hover {
+  color: var(--ink-900);
+}
+
+.clamp {
+  display: -webkit-box;
+  max-width: 280px;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: pre-line;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.deleted {
+  color: var(--grey-500);
+}
+
+.selectedRow td {
+  background: var(--sand-100);
+}
+
+.bulkBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-table);
+  color: var(--graphite-700);
+}
+
+/* Карточка риска */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  font-size: var(--fs-table);
+}
+
+.fields dt {
+  color: var(--grey-500);
+}
+
+.fields dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.assess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-body);
+}
+
+.hintBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+}
+
+.hintBox ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-body);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--sp-1);
+}
+
+/* Мультивыбор фильтра: поле Select дизайн-кода + выпадающая панель с чекбоксами. */
+.multi {
+  position: relative;
+}
+
+.multiButton {
+  justify-content: space-between;
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--ink-900);
+  text-align: left;
+  cursor: pointer;
+}
+
+.multiValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multiPanel {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 100%;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--grey-300);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  box-shadow: var(--shadow-toast);
+}
+
+.multiClear {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Дифф обратной загрузки: группа (риск), конфликт — метка --error-600 у края строки. */
+.groupRow th {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--grey-100);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  color: var(--ink-900);
+}
+
+.conflictRow td:first-child {
+  box-shadow: inset 3px 0 0 var(--error-600);
+}
+
+.diff {
+  min-width: 1100px;
+}
+
+.conflictCard {
+  box-shadow: inset 3px 0 0 var(--error-600);
+}
+
+.diffGroup {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+/* Фильтр без контрола на экране: чип и кнопка сброса. */
+.hiddenFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.hiddenFilterClear {
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  font: inherit;
+  color: var(--grey-500);
+  cursor: pointer;
+}
+
+.hiddenFilterClear:hover {
+  color: var(--ink-900);
+}
+
+.hiddenFilterClear:focus-visible {
+  outline: 2px solid var(--ink-900);
+}
+
+/* Телефон: подписи полей карточки — над значением, сетки форм — в одну колонку */
+@media (max-width: 479px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .fields dd {
+    margin-bottom: var(--sp-2);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

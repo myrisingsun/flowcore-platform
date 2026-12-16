@@ -1,0 +1,125 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Шапка закреплена: цели якорей (#risk-matrix и т. п.) при прокрутке не уходят под неё. */
+[id] {
+  scroll-margin-top: calc(var(--topbar-height) + var(--sp-4));
+}
+
+body {
+  margin: 0;
+  background: var(--grey-100);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--graphite-700);
+}
+
+a:hover {
+  color: var(--ink-900);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--sand-400);
+  outline-offset: 2px;
+}
+
+/* Текст только для экранных дикторов (подписи иконочного меню, скрытые заголовки). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Адаптивные отступы рабочей области (брейкпоинты — src/styles/breakpoints.ts). */
+@media (max-width: 1023px) {
+  :root {
+    --content-padding-x: var(--sp-6);
+    --content-padding-y: var(--sp-5);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --content-padding-x: var(--sp-5);
+    --content-padding-y: var(--sp-5);
+  }
+}
+
+@media (max-width: 479px) {
+  :root {
+    --content-padding-x: var(--sp-4);
+    --content-padding-y: var(--sp-4);
+  }
+}
+
+/* Пользователь просит меньше движения: анимации и переходы практически мгновенные. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Строка полей выровнена по верху (align-items: start); кнопка, флажок или текст без подписи
+   в такой строке встаёт вровень с рамками полей, а не с их низом, который сдвигают ошибки. */
+.field-row-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  margin-top: var(--field-label-offset);
+}
+
+.label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}

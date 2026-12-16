@@ -1,0 +1,208 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+/* линия переключателей и текстовых кнопок: подписанных полей нет — по центру, без отступа */
+.switchRow {
+  align-items: center;
+}
+
+/* переключатели переносятся вместе: равные промежутки, каждая строка — от левого края */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+}
+
+/* группа текстовых кнопок — те же правила переноса, что у переключателей */
+.switchButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+}
+
+.grow {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.select {
+  min-width: 200px;
+}
+
+.selectNarrow {
+  min-width: 120px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--control-height);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.switch input {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+/* «Контакты» без ФИО недоступны */
+.switch:has(input:disabled) {
+  color: var(--grey-500);
+  cursor: not-allowed;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-body);
+}
+
+.total {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  padding: 2px var(--sp-3);
+  border-radius: var(--radius-pill);
+  background: var(--sand-400);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-caption);
+}
+
+.muted {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-body);
+  color: var(--error-600);
+}
+
+.canvas {
+  position: relative;
+  height: max(520px, calc(100vh - 380px));
+  padding: 0;
+  overflow: hidden;
+  background: var(--grey-canvas);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* жесты пальцами обрабатывает холст (перетаскивание, щипок), не прокрутка страницы */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.svg:active {
+  cursor: grabbing;
+}
+
+.state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-body);
+  color: var(--graphite-700);
+}
+
+/* Кнопки масштаба поверх холста (органиграмма и карта процессов) */
+.zoomBar {
+  position: absolute;
+  bottom: var(--sp-3);
+  left: var(--sp-3);
+  z-index: 1;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-1);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  box-shadow: var(--shadow-toast);
+}
+
+.zoomBar .zoomButton {
+  min-width: var(--control-height);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
+}
+
+/* Крупные цели касания на сенсорных экранах */
+@media (pointer: coarse) {
+  .zoomBar .zoomButton {
+    min-width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
+}
+
+/* Параметры схемы на телефоне — раскрываются кнопкой */
+.toolbarHead {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+}
+
+.toolbarHead > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .grow,
+  .select,
+  .selectNarrow {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* холст — почти на высоту экрана: над ним остаётся полоса для прокрутки страницы пальцем */
+  .canvas {
+    height: max(360px, calc(100dvh - var(--topbar-height) - var(--sp-8) - var(--sp-6)));
+  }
+}

@@ -1,0 +1,157 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  font-variant-numeric: tabular-nums;
+}
+
+.th {
+  padding: 0 var(--sp-4) 10px 0;
+  border-bottom: 1px solid var(--grey-200);
+  text-align: left;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}
+
+.td {
+  padding: 10px var(--sp-4) 10px 0;
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.numeric {
+  text-align: right;
+}
+
+/* Строка-заголовок группы (groupHeader) — как тип в перечне процессов */
+.group > .td {
+  background: var(--grey-200);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+}
+
+.empty {
+  padding: var(--sp-5) 0;
+  color: var(--grey-500);
+}
+
+/* Горизонтальная прокрутка широкой таблицы (TableScroll, Table scroll) */
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stickyFirst th:first-child,
+.stickyFirst td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--white);
+}
+
+.stickyFirst td:first-child {
+  box-shadow: inset -1px 0 0 var(--grey-200);
+}
+
+/* ---------- настройка столбцов (спринт 25) ---------- */
+
+/* Строка над таблицей: слот экрана слева, кнопка «Столбцы» справа */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.toolbarStart {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-width: 0;
+}
+
+/* Заголовок с разделителем ширины (без специфичности: липкая шапка экрана сохраняется) */
+:where(.th[data-col]) {
+  position: relative;
+}
+
+/* Заданные ширины: столбцы по colgroup, текст переносится или обрезается многоточием */
+.fixed {
+  table-layout: fixed;
+}
+
+.fixed .th,
+.fixed .td {
+  overflow: hidden;
+  overflow-wrap: break-word;
+  text-overflow: ellipsis;
+}
+
+.fixed .td > * {
+  max-width: 100%;
+}
+
+/* Разделитель на правом краю заголовка: зона 8 px (на сенсорном экране — 24 px) */
+.resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.resizer::after {
+  content: '';
+  width: 1px;
+  height: 100%;
+  background: transparent;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.th:hover > .resizer::after {
+  background: var(--grey-300);
+}
+
+.resizer:hover::after,
+.resizing::after {
+  width: 2px;
+  background: var(--sand-400);
+}
+
+.resizer:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+  border-radius: 2px;
+}
+
+.resizer:focus-visible::after {
+  width: 2px;
+  background: var(--sand-400);
+}
+
+@media (pointer: coarse) {
+  .resizer {
+    width: 24px;
+  }
+
+  .resizer::after {
+    background: var(--grey-200);
+  }
+}

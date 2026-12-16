@@ -1,0 +1,14 @@
+# Контекст сборки образов — корень репозитория (infra/docker/*.Dockerfile). Не попадают в
+# образ при локальной сборке: окружения, кэши, секреты, история git, рабочие файлы агентов.
+# Не исключать то, что копируют Dockerfile: backend/, docs/seed/, frontend/, infra/Caddyfile,
+# infra/docker/evidence-backup.sh.
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+**/node_modules
+.git
+.superpowers

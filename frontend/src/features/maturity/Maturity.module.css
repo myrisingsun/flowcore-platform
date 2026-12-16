@@ -1,0 +1,264 @@
+/* Блок «Зрелость» в карточке процесса */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/*
+ * Карточка процесса (спринт 34, «Зрелость» и «ИТ»): слева текущая оценка и история, справа
+ * форма; на телефоне — оценка, форма, история друг под другом.
+ */
+.assess {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'current form'
+    'history form';
+  align-items: start;
+  gap: var(--sp-3) var(--sp-5);
+}
+
+/* ИТ: форма шире — уровни и системы в две колонки */
+.assessWide {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+/* Просмотр карточки (ADR-40): формы нет — история справа от текущей оценки */
+.assessRead {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-template-areas: 'current history';
+}
+
+.assessCurrent,
+.assessHistory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.assessCurrent {
+  grid-area: current;
+}
+
+.assessForm {
+  grid-area: form;
+  min-width: 0;
+}
+
+.assessHistory {
+  grid-area: history;
+}
+
+@media (max-width: 767px) {
+  .assess,
+  .assessWide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'current'
+      'form'
+      'history';
+  }
+}
+
+.current,
+.historyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.comment {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  white-space: pre-wrap;
+}
+
+.muted {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.hint {
+  margin-top: calc(var(--sp-2) * -1);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+/* Многострочное поле в стиле Input дизайн-кода */
+.textarea {
+  padding: 10px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  outline: 0;
+  background: var(--grey-200);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+.textarea:focus {
+  background: var(--white);
+  border-color: var(--sand-400);
+}
+
+.textarea::placeholder {
+  color: var(--grey-400);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+/* Раздел «Зрелость процессов» */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-body);
+}
+
+.crumbs li + li::before {
+  content: '›';
+  margin-right: var(--sp-2);
+  color: var(--grey-400);
+}
+
+.crumbs [aria-current] {
+  font-weight: var(--fw-semibold);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-4);
+}
+
+/* Паутинка на всю ширину рабочей области, таблица осей — под ней */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* Строка таблицы, связанная с осью под курсором или в фокусе */
+.rowActive td {
+  background: var(--sand-100);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.nameButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nameButton:hover {
+  color: var(--ink-900);
+}
+
+.code {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mapCode {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.chipLink {
+  text-decoration: none;
+}
+
+.state {
+  font-size: var(--fs-body);
+  color: var(--grey-500);
+}

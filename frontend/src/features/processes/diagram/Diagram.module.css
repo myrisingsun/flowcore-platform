@@ -1,0 +1,95 @@
+.viewer {
+  position: relative;
+  height: max(360px, 60vh);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  overflow: hidden;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Кнопки масштаба поверх холста — внизу слева: вверху слева «хлебные крошки» bpmn-js
+ * (возврат из свёрнутого подпроцесса), внизу справа знак bpmn.io (≈ 53 px на 15 px от края),
+ * его скрывать нельзя. Справа оставлено место под знак; не помещаются — кнопки переносятся.
+ */
+.zoomBar {
+  position: absolute;
+  bottom: var(--sp-3);
+  left: var(--sp-3);
+  right: calc(var(--sp-8) + var(--sp-3));
+  z-index: 1;
+  width: fit-content;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-1);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  box-shadow: var(--shadow-toast);
+}
+
+.zoomBar .zoomButton {
+  min-width: var(--control-height);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
+}
+
+@media (pointer: coarse) {
+  .zoomBar .zoomButton {
+    min-width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
+}
+
+.viewer:fullscreen {
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Вкладка «Схема» карточки процесса */
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.meta {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.hint {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-body);
+  color: var(--error-600);
+}
+
+.progress {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-small);
+  background: var(--grey-200);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: var(--sand-400);
+}

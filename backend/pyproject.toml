@@ -1,0 +1,77 @@
+[project]
+name = "headcount-backend"
+version = "0.1.0"
+description = "Сервис расчёта численности — backend"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    # fastapi 0.165.1 (телеметрия) несовместима с opentelemetry-api 1.46: TypeError в get_logger на каждом запросе
+    "opentelemetry-api<1.46",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.8",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "openpyxl>=3.1",
+    "lxml>=5",  # быстрая запись строк листов xlsx (app/services/xlsx_writer.py)
+    "defusedxml>=0.7",  # openpyxl и разбор свойств книги — XML без XXE/«billion laughs»
+    "pillow>=10.3",  # логотипы шаблона Прил. 4 (openpyxl), изображения fpdf2; >=10.3 — CVE-2024-28219
+    "docxtpl>=0.18",
+    "jinja2>=3.1.6",  # песочница форм ДИ (jd_render): обходы через |attr и str.format — до 3.1.6
+    "python-docx>=1.1",  # разбор загруженного запроса (Прил. 2)
+    "pdfplumber>=0.11",  # текстовый слой PDF запроса
+    "tzdata>=2024.1",  # zoneinfo (Europe/Moscow) без системной базы поясов в slim-образе
+    "fpdf2>=2.8",  # PDF тепловой карты в пакете к комитету (без браузера); фикстуры PDF в тестах
+    "fonttools>=4.43",  # подмножество шрифтов fpdf2; >=4.43 — CVE-2023-45139 (XXE)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S"]
+ignore = ["B008"]  # Depends() в аргументах — идиома FastAPI
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+# S608: в миграциях имена схемы и таблиц подставляются из констант, не из ввода
+"alembic/**" = ["E501", "S608"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app/domain"]
+
+[[tool.mypy.overrides]]
+module = "app.domain.*"
+strict = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "excel_formulas: headless LibreOffice — пересчёт выгрузки «v3+» и PDF ДИ (CI job excel-formulas; без soffice — пропуск)",
+    "load: нагрузка — модуль рисков (1 000 рисков, 20 000 мероприятий) и параллельные расчёты (CI job load; без RISK_LOAD=1 — пропуск)",
+]

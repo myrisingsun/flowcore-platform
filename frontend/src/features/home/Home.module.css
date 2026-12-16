@@ -1,0 +1,1098 @@
+/* Главная контура (S23): сетка блоков-карточек. Только токены дизайн-кода; движение —
+   motion-токены, при prefers-reduced-motion они обнуляются (global.css), а сетка получает
+   data-motion="off" — анимации и подъём выключаются. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  color: var(--grey-500);
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+/* ---------- Секции и перестановка (S24) ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  min-width: 0;
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  border-radius: var(--radius-card);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 32px;
+}
+
+.sectionTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Ручка: видна при наведении и фокусе; на касании (hover: none) — всегда. Лежит поверх
+   растянутой ссылки карточки, поэтому клик по карточке по-прежнему ведёт в раздел. */
+.handle {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-1)) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--grey-500);
+  cursor: grab;
+  opacity: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.handle:hover {
+  background: var(--grey-200);
+  color: var(--ink-900);
+}
+
+.handle:focus-visible {
+  opacity: 1;
+}
+
+.card:hover .handle,
+.card:focus-within .handle,
+.sectionHead:hover .handle,
+.sectionHead:focus-within .handle,
+.dragging .handle {
+  opacity: 1;
+}
+
+/* Касание (в том числе гибриды с мышью и сенсорным экраном) — ручка видна всегда. */
+@media (any-hover: none), (any-pointer: coarse) {
+  .handle {
+    opacity: 1;
+  }
+}
+
+.sectionHead .handle {
+  margin-left: auto;
+}
+
+.dark .handle {
+  color: var(--grey-on-dark-muted);
+}
+
+.dark .handle:hover {
+  background: var(--overlay-on-dark);
+  color: var(--white);
+}
+
+.accent .handle {
+  color: var(--graphite-700);
+}
+
+.accent .handle:hover {
+  background: var(--sand-100);
+  color: var(--ink-900);
+}
+
+.accent .handle:focus-visible {
+  outline-color: var(--ink-900);
+}
+
+/* Перетаскиваемая секция — над соседями, с тенью подъёма. */
+.dragging {
+  z-index: 2;
+  transition: none;
+}
+
+.dragging .handle {
+  cursor: grabbing;
+}
+
+.section.dragging {
+  background: var(--grey-100);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Блок: на месте — заглушка (место и ширина = результат), под указателем — копия карточки. */
+.placeholder {
+  opacity: 0.35;
+}
+
+.overlay {
+  height: 100%;
+  cursor: grabbing;
+}
+
+.overlayCard {
+  height: 100%;
+}
+
+.overlayCard::before {
+  opacity: 1;
+}
+
+.overlayCard .handle {
+  opacity: 1;
+}
+
+/* «Сбросить расположение» без изменений — неактивна, но в порядке фокуса. */
+.toolbar .inactive,
+.toolbar .inactive:hover {
+  color: var(--grey-400);
+  cursor: default;
+}
+
+/* ---------- Сетка ---------- */
+
+.grid {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.cols1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cols2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cols3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cols4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.wide {
+  grid-column: span 2;
+}
+
+.cols1 .wide {
+  grid-column: auto;
+}
+
+/* Порядковый номер карточки — задержка появления «по очереди» (≈ 40 мс на шаг). */
+.grid > :nth-child(2) {
+  --i: 1;
+}
+.grid > :nth-child(3) {
+  --i: 2;
+}
+.grid > :nth-child(4) {
+  --i: 3;
+}
+.grid > :nth-child(5) {
+  --i: 4;
+}
+.grid > :nth-child(6) {
+  --i: 5;
+}
+.grid > :nth-child(7) {
+  --i: 6;
+}
+.grid > :nth-child(8) {
+  --i: 7;
+}
+.grid > :nth-child(9) {
+  --i: 8;
+}
+.grid > :nth-child(n + 10) {
+  --i: 9;
+}
+
+/* ---------- Карточка ---------- */
+
+.card {
+  --stagger: calc(var(--motion-fast) / 3 * var(--i, 0));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  container-type: inline-size;
+  animation: card-in var(--motion-slow) var(--ease-out) var(--stagger) backwards;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* Тень подъёма — отдельным слоем: анимируется только прозрачность. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+  }
+
+  .card:hover::before {
+    opacity: 1;
+  }
+}
+
+.card:focus-within {
+  transform: translateY(-2px);
+}
+
+.card:focus-within::before {
+  opacity: 1;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.white {
+  background: var(--white);
+}
+
+.dark {
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.accent {
+  background: var(--sand-400);
+  color: var(--ink-900);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.cardIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--grey-500);
+}
+
+.dark .cardIcon {
+  color: var(--grey-on-dark-muted);
+}
+
+.accent .cardIcon {
+  color: var(--graphite-700);
+}
+
+.cardTitle {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: break-word;
+}
+
+/* Узкая карточка (3 колонки на ноутбуке с полным меню): заголовок мельче, декоративные
+   иконка и стрелка скрыты — длинные заголовки («Досопоставление») без разрыва слова. */
+@container (max-width: 200px) {
+  .cardTitle {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  .cardIcon,
+  .cardArrow {
+    display: none;
+  }
+}
+
+/* Ссылка заголовка растянута на всю карточку: клик в любом месте — переход в раздел. */
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardLink:hover {
+  color: inherit;
+}
+
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: 1.5px solid var(--sand-400);
+  outline-offset: 2px;
+}
+
+.accent .cardLink:focus-visible::after {
+  outline-color: var(--ink-900);
+}
+
+.cardArrow {
+  margin-left: auto;
+  flex: none;
+  color: var(--grey-500);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.dark .cardArrow {
+  color: var(--grey-on-dark-muted);
+}
+
+.accent .cardArrow {
+  color: var(--ink-900);
+}
+
+.card:hover .cardArrow,
+.card:focus-within .cardArrow {
+  opacity: 1;
+  transform: none;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+/* Внутренние переходы — поверх растянутой ссылки карточки. */
+.inner {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-small);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.inner:hover {
+  color: inherit;
+  background: var(--grey-100);
+}
+
+.dark .inner:hover {
+  background: var(--overlay-on-dark);
+}
+
+.accent .inner:hover {
+  background: var(--sand-100);
+}
+
+/* ---------- Числа ---------- */
+
+.key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.dark .keyLabel,
+.dark :global(.label) {
+  color: var(--grey-on-dark-muted);
+}
+
+.accent .keyLabel {
+  color: var(--ink-900);
+}
+
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-3);
+  row-gap: var(--sp-1);
+  min-width: 0;
+}
+
+.metric {
+  font-size: var(--fs-metric);
+  line-height: var(--lh-metric);
+  font-weight: var(--fw-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.display {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: var(--fw-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.keyHint {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--grey-500);
+}
+
+.dark .keyHint {
+  color: var(--grey-on-dark-soft);
+}
+
+.accent .keyHint {
+  color: var(--ink-900);
+}
+
+.muted {
+  color: var(--grey-400);
+}
+
+.caption {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+  overflow-wrap: anywhere;
+}
+
+.dark .caption {
+  color: var(--grey-on-dark-soft);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  min-width: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+a.stat {
+  margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.statsColumn {
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.statsColumn .stat {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.statValue {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statAlert {
+  color: var(--error-600);
+}
+
+.dark .statAlert {
+  color: var(--sand-400);
+}
+
+.statLabel {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+  overflow-wrap: anywhere;
+}
+
+.dark .statLabel {
+  color: var(--grey-on-dark-soft);
+}
+
+.accent .statLabel {
+  color: var(--ink-900);
+}
+
+.note {
+  color: var(--grey-500);
+  overflow-wrap: anywhere;
+}
+
+.dark .note {
+  color: var(--grey-on-dark-soft);
+}
+
+.noteError {
+  color: var(--error-600);
+}
+
+.dark .noteError {
+  color: var(--sand-100);
+}
+
+/* ---------- Раскладка внутри широких карточек (по ширине самой карточки) ---------- */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+@container (min-width: 560px) {
+  .split {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+
+/* ---------- Списки ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.list > li {
+  min-width: 0;
+  border-top: 1px solid var(--grey-200);
+}
+
+.dark .list > li {
+  border-top-color: var(--divider-on-dark);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-2);
+}
+
+li.row {
+  padding-inline: 0;
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle,
+.rowMeta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+}
+
+.dark .rowMeta {
+  color: var(--grey-on-dark-soft);
+}
+
+.rowValue {
+  flex: none;
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Бизнес-юниты оргструктуры */
+.bus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  row-gap: var(--sp-1);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.buName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buValue {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.buTrack {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--grey-200);
+  overflow: hidden;
+}
+
+.buFill {
+  display: block;
+  height: 100%;
+  background: var(--sand-400);
+  transform-origin: left center;
+  animation: bar-in var(--motion-slow) var(--ease-out) calc(var(--stagger) + var(--motion-base))
+    backwards;
+}
+
+/* Плитки зрелости в «Процессах» */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr));
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3);
+  background: var(--grey-100);
+  border-radius: var(--radius-control);
+}
+
+.tile:hover {
+  background: var(--grey-200);
+}
+
+.tileValue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.tileZone {
+  display: flex;
+}
+
+/* Досопоставление: группы */
+.pairs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+  margin-inline: calc(-1 * var(--sp-2));
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.pairLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pairValue {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Комитет */
+.meeting {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-2);
+  margin: calc(-1 * var(--sp-2));
+}
+
+.meeting + .meeting {
+  margin-top: 0;
+}
+
+.meetingDate {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Полосы ---------- */
+
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--grey-200);
+  overflow: hidden;
+}
+
+.dark .bar {
+  background: var(--divider-on-dark);
+}
+
+.barFill {
+  display: flex;
+  height: 100%;
+  gap: 2px;
+  transform-origin: left center;
+  animation: bar-in var(--motion-slow) var(--ease-out) calc(var(--stagger) + var(--motion-base))
+    backwards;
+}
+
+.segment {
+  flex-basis: 0;
+  min-width: 2px;
+  height: 100%;
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.risk_green {
+  background: var(--risk-green);
+}
+
+.risk_yellow {
+  background: var(--risk-yellow);
+}
+
+.risk_orange {
+  background: var(--risk-orange);
+}
+
+.risk_red {
+  background: var(--risk-red);
+}
+
+.zone_low {
+  background: var(--zone-low);
+}
+
+.zone_ok {
+  background: var(--zone-ok);
+}
+
+.zone_high {
+  background: var(--zone-high);
+}
+
+.none {
+  background: var(--grey-300);
+}
+
+.dark .none {
+  background: var(--grey-500);
+}
+
+.fill {
+  background: var(--sand-400);
+}
+
+/* Чипы зон-ссылки */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.chipLink {
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.chipLink:hover {
+  background: transparent;
+  transform: translateY(-1px);
+}
+
+.dark .chipLink:hover {
+  background: transparent;
+}
+
+/* ---------- Мини-тепловая карта ---------- */
+
+.heat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+@container (min-width: 420px) {
+  .heat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+.heatGrid {
+  display: grid;
+  gap: var(--sp-1);
+  max-width: 360px;
+  min-width: 0;
+}
+
+.heatAxis {
+  align-self: center;
+  justify-self: center;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+}
+
+.heatCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 36px;
+  border: 1.5px solid var(--grey-300);
+  border-radius: var(--radius-small);
+  background: var(--white);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+
+.heatCell[data-zone='green'] {
+  border-color: var(--risk-green);
+  background: var(--risk-green-100);
+}
+
+.heatCell[data-zone='yellow'] {
+  border-color: var(--risk-yellow);
+  background: var(--risk-yellow-100);
+}
+
+.heatCell[data-zone='orange'] {
+  border-color: var(--risk-orange);
+  background: var(--risk-orange-100);
+}
+
+.heatCell[data-zone='red'] {
+  border-color: var(--risk-red);
+  background: var(--risk-red-100);
+}
+
+a.heatCell:hover {
+  transform: scale(1.06);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+a.heatCell:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+.heatEmpty {
+  opacity: 0.45;
+}
+
+.heatSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+}
+
+@container (min-width: 420px) {
+  .legend {
+    flex-direction: column;
+  }
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legendSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ---------- Скелетон ---------- */
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 180px;
+  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
+
+.skLine {
+  display: block;
+  width: 40%;
+  height: 12px;
+  border-radius: var(--radius-small);
+  background: var(--grey-200);
+  animation: pulse calc(var(--motion-slow) * 3) var(--ease-in-out) infinite alternate;
+}
+
+.skNumber {
+  width: 30%;
+  height: 48px;
+}
+
+.skLabel {
+  width: 120px;
+}
+
+.skShort {
+  width: 60%;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- Без движения ---------- */
+
+/* Появление — только при первом показе (data-intro="on"): после перестановки, сброса и
+   в копии под указателем узлы не анимируются заново. */
+.grid[data-intro='off'] .card,
+.grid[data-intro='off'] .barFill,
+.grid[data-intro='off'] .buFill,
+.overlay .card,
+.overlay .barFill,
+.overlay .buFill {
+  animation: none;
+}
+
+.grid[data-motion='off'] .card,
+.grid[data-motion='off'] .card:hover,
+.grid[data-motion='off'] .card:focus-within,
+.grid[data-motion='off'] .chipLink:hover,
+.grid[data-motion='off'] a.heatCell:hover {
+  transform: none;
+}
+
+.grid[data-motion='off'] .cardArrow {
+  transform: none;
+  transition: none;
+}

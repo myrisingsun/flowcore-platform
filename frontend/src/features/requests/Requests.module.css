@@ -1,0 +1,878 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--sp-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.sub {
+  font-size: var(--fs-body);
+  color: var(--graphite-700);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+.muted {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+
+/* Форма запроса */
+.formLayout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.steps {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--sp-4)); /* под закреплённой шапкой */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepMark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-5);
+  height: var(--sp-5);
+  border: 1.5px solid var(--grey-400);
+  border-radius: 50%;
+  font-size: var(--fs-label);
+  color: var(--grey-500);
+}
+
+.stepCurrent .stepMark {
+  border-color: var(--sand-400);
+  background: var(--sand-400);
+  color: var(--ink-900);
+  font-weight: var(--fw-semibold);
+}
+
+.stepCurrent {
+  font-weight: var(--fw-semibold);
+}
+
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.progress {
+  margin-top: var(--sp-4);
+  padding: 14px;
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-table);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px var(--sp-6);
+  scroll-margin-top: var(--sp-4);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.sectionNo {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.sectionTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-5);
+}
+
+.span2 {
+  grid-column: span 2;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.groupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-6);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--graphite-700);
+}
+
+.noteDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--sand-400);
+}
+
+.phases {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background: var(--grey-200);
+  cursor: pointer;
+}
+
+.phaseOn {
+  background: var(--sand-100);
+}
+
+.phaseTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+.phaseName {
+  font-size: 15px;
+  font-weight: var(--fw-semibold);
+}
+
+.kRow {
+  max-width: 360px;
+}
+
+/* Вехи: строки таблицы; в узкой карточке (< 720 px) — карточка вехи с полями в колонку */
+.msTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.msList {
+  container: milestones / inline-size;
+}
+
+.msRow {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 160px 160px 160px 40px;
+  gap: var(--sp-3);
+  align-items: start;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+}
+
+.msHead {
+  composes: msRow;
+  align-items: end;
+  padding-top: 0;
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--grey-500);
+}
+
+.msNo {
+  padding-top: 10px;
+  color: var(--grey-500);
+}
+
+.msName,
+.msField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.msLabel {
+  display: none;
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+@container milestones (max-width: 719px) {
+  .msHead {
+    display: none;
+  }
+
+  .msRow {
+    position: relative;
+    grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-3);
+    padding: var(--sp-4);
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--sand-100);
+  }
+
+  .msNo {
+    grid-column: 1 / -1;
+    padding: 0 var(--sp-7) 0 0;
+    font-size: var(--fs-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+
+  .msName {
+    grid-column: 1 / -1;
+  }
+
+  .msLabel {
+    display: inline;
+  }
+
+  .msRemove {
+    position: absolute;
+    top: var(--sp-2);
+    right: var(--sp-2);
+  }
+
+  .msRow .plain {
+    background: var(--white);
+  }
+}
+
+.plain {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--sp-3);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--grey-200);
+  font-size: var(--fs-table);
+}
+
+.plain:focus {
+  outline: 0;
+  border-color: var(--sand-400);
+  background: var(--white);
+}
+
+.textarea {
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--grey-200);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+.textarea:focus {
+  outline: 0;
+  border-color: var(--sand-400);
+  background: var(--white);
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-6);
+  margin: 0 calc(-1 * var(--content-padding-x)) calc(-1 * var(--content-padding-y));
+  border-top: 1px solid var(--grey-200);
+  background: var(--white);
+}
+
+.barText {
+  flex: 1;
+  font-size: var(--fs-table);
+  color: var(--graphite-700);
+}
+
+.barBlocked {
+  color: var(--error-600);
+}
+
+/* Результат */
+.resultLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.accent {
+  background: var(--sand-400);
+}
+
+.tableHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.tableTools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-table);
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--graphite-700);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.groupRow {
+  font-weight: var(--fw-semibold);
+}
+
+/* Отступ должности под строкой бизнес-юнита — только в таблице (не в карточке) */
+td .indent {
+  padding-left: var(--sp-4);
+}
+
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--grey-500);
+  text-align: left;
+  cursor: pointer;
+}
+
+.versionActive {
+  background: var(--sand-100);
+  box-shadow: inset 3px 0 0 var(--sand-400);
+  color: var(--graphite-700);
+}
+
+.versionTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-900);
+}
+
+.rowLink {
+  cursor: pointer;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.formRoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+/* Реестр */
+.headActions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.cards3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.filterActions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-4);
+  padding-top: var(--sp-4);
+}
+
+.pager > :first-child {
+  margin-right: auto;
+}
+
+/* Дерево среза */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.caret {
+  display: inline-block;
+  width: var(--sp-3);
+  color: var(--grey-500);
+}
+
+.level1 {
+  padding-left: var(--sp-4);
+}
+
+.level2 {
+  padding-left: var(--sp-6);
+}
+
+.subtotal {
+  background: var(--sand-100);
+}
+
+/* Диаграмма прироста: SVG по ширине блока в масштабе 1:1 — подписи не мельчают */
+.chartBox {
+  width: 100%;
+  min-width: 0;
+}
+
+.chart {
+  display: block;
+  max-width: 100%;
+}
+
+.chartLabel {
+  font-size: var(--fs-caption);
+  fill: var(--ink-900);
+}
+
+.chartValue {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  fill: var(--ink-900);
+}
+
+.chartAxis {
+  stroke: var(--grey-400);
+  stroke-width: 1;
+}
+
+.barPos {
+  fill: var(--sand-400);
+}
+
+.barNeg {
+  fill: var(--graphite-700);
+}
+
+/* Сравнение */
+.pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.pickerSet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--grey-200);
+}
+
+.pickerSetRight {
+  background: var(--sky-300);
+}
+
+.setTitle {
+  grid-column: 1 / -1;
+}
+
+.rightSet {
+  background: var(--sky-300);
+}
+
+.totalRow {
+  font-weight: var(--fw-semibold);
+}
+
+/* Загрузка заполненного запроса (DOCX/PDF) */
+.importSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.importList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.importList ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Поле не распознано в файле — подсветка до первого редактирования */
+.attention {
+  border-radius: var(--radius-control);
+  outline: 1.5px solid var(--sand-400);
+  outline-offset: var(--sp-1);
+  background: var(--sand-100);
+}
+
+/* Форма запроса (S24): < 1024 — степпер полосой над разделами (прокручивается), сетки полей
+   в 1–2 колонки; < 768 — пошаговая форма, «Назад / Далее» закреплены внизу */
+@media (max-width: 1023px) {
+  .formLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  .steps {
+    position: static;
+    gap: var(--sp-2);
+    min-width: 0;
+    scroll-margin-top: calc(var(--topbar-height) + var(--sp-2));
+  }
+
+  .stepList {
+    flex-direction: row;
+    gap: var(--sp-2);
+    margin: 0 calc(-1 * var(--sp-2));
+    padding: 0 var(--sp-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .stepList::-webkit-scrollbar {
+    display: none;
+  }
+
+  .step {
+    position: relative; /* скрытое название шага остаётся внутри прокручиваемой полосы */
+    flex: none;
+    padding: 0 var(--sp-3) 0 var(--sp-2);
+    border-radius: var(--radius-control);
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .stepCurrent {
+    background: var(--sand-100);
+  }
+
+  .progress {
+    margin-top: 0;
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .phases {
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .section {
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-4);
+  }
+
+  .groupGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kRow {
+    max-width: none;
+  }
+
+  /* Пошаговый режим: у остальных шагов — только номер (название остаётся для экранного диктора) */
+  /* Цель касания ≥ 44 × 44 */
+  .step {
+    min-height: var(--control-height-lg);
+  }
+
+  .step:not(.stepCurrent) {
+    justify-content: center;
+    min-width: var(--control-height-lg);
+    padding: 0 var(--sp-1);
+  }
+
+  .step:not(.stepCurrent) .stepTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .step:not(.stepCurrent) .stepMark {
+    width: var(--sp-6);
+    height: var(--sp-6);
+  }
+
+  .stepBar {
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--content-padding-x);
+  }
+
+  .stepBar .barText {
+    flex-basis: 100%;
+    font-size: var(--fs-caption);
+    line-height: var(--lh-label);
+  }
+
+  /* «Далее» / «Рассчитать» — справа, растягиваются */
+  .stepBar > :last-child {
+    flex: 1;
+  }
+}
+
+@media (max-width: 479px) {
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .span2 {
+    grid-column: auto;
+  }
+
+  .phases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .phase {
+    padding: var(--sp-3);
+  }
+}
+
+/* Адаптивность результата расчёта (S23): < 1280 — карточки показателей переносятся по ширине;
+   < 1024 — версии под содержимым; < 768 — инструменты таблицы переносятся */
+@media (max-width: 1023px) {
+  .resultLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1279px) {
+  .cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .tableTools {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+
+/* Реестр запросов и сравнение (S24): фильтры и наборы перестраиваются, шапка и страницы
+   переносятся; таблицы на телефоне — карточки (ResponsiveTable) */
+@media (max-width: 1279px) {
+  .filters {
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .cards3 {
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  }
+
+  .pickers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .headActions {
+    flex-wrap: wrap;
+  }
+
+  .pager {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .pager > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 479px) {
+  .pickerSet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Сенсорный ввод: пункты степпера — высотой крупного элемента управления */
+@media (pointer: coarse) {
+  .step {
+    min-height: var(--control-height-lg);
+  }
+}

@@ -1,0 +1,69 @@
+.tabs {
+  position: relative;
+  display: inline-flex;
+  gap: var(--sp-1);
+  max-width: 100%;
+  padding: var(--sp-1);
+  border-radius: var(--radius-control);
+  background: var(--grey-200);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  --fade: var(--sp-5);
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Затухание у края, за которым есть ещё вкладки (маска — только прозрачность) */
+.fadeStart {
+  mask-image: linear-gradient(to right, transparent, var(--ink-900) var(--fade));
+}
+
+.fadeEnd {
+  mask-image: linear-gradient(to right, var(--ink-900) calc(100% - var(--fade)), transparent);
+}
+
+.fadeStart.fadeEnd {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--ink-900) var(--fade),
+    var(--ink-900) calc(100% - var(--fade)),
+    transparent
+  );
+}
+
+.tab {
+  flex: none;
+  height: var(--sp-6);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--sp-2);
+  background: transparent;
+  color: var(--graphite-700);
+  font-size: var(--fs-table);
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--ink-900);
+}
+
+.tab:disabled {
+  color: var(--grey-400);
+  cursor: default;
+}
+
+.active {
+  background: var(--white);
+  color: var(--ink-900);
+  font-weight: var(--fw-semibold);
+}

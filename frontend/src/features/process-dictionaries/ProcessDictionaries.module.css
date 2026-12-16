@@ -1,0 +1,148 @@
+/* Страница «Справочники процессов» (спринт 46): только токены дизайн-кода */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.grow {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+/* флажки отбора — во всю ширину панели, своей линией */
+.checksLine {
+  flex: 1 1 100%;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.check input {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--graphite-700);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--graphite-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-900);
+}
+
+.link {
+  color: var(--graphite-700);
+}
+
+.link:hover {
+  color: var(--ink-900);
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-table);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: flex-start;
+}
+
+.muted {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.state {
+  font-size: var(--fs-body);
+  color: var(--grey-500);
+}
+
+.error {
+  font-size: var(--fs-caption);
+  color: var(--error-600);
+}
+
+/* Окно записи */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.impact {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--graphite-700);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--grey-200);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+
+.usageTitle {
+  font-size: var(--fs-caption);
+  color: var(--grey-500);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.valueList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-table);
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}

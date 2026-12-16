@@ -1,0 +1,17 @@
+.card {
+  border-radius: var(--radius-card);
+  padding: var(--sp-5);
+}
+
+.white {
+  background: var(--white);
+}
+
+.light {
+  background: var(--grey-200);
+}
+
+.dark {
+  background: var(--ink-900);
+  color: var(--white);
+}

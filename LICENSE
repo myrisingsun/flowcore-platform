@@ -1,0 +1,57 @@
+FlowCore — Process & Risk Management
+
+Copyright (c) 2026 правообладатель FlowCore / the FlowCore rights holder
+
+--------------------------------------------------------------------------------
+РУССКИЙ
+
+Все права защищены.
+
+Программа FlowCore, включая исходный код, документацию, шаблоны, изображения
+и иные материалы этого репозитория, охраняется законодательством об авторском
+праве. Исключительное право принадлежит правообладателю FlowCore.
+
+Использование, воспроизведение, изменение, доработка, распространение,
+развёртывание и предоставление доступа к программе третьим лицам допускаются
+только на основании отдельного письменного договора с правообладателем
+FlowCore и в пределах, предусмотренных таким договором.
+
+Размещение репозитория в открытом доступе не является предоставлением
+лицензии и не даёт права на использование программы.
+
+Сторонние компоненты, включённые в репозиторий, распространяются на условиях
+своих лицензий, а не этой: шрифты Open Sans (SIL Open Font License 1.1, текст —
+backend/templates/fonts/OFL.txt и frontend/src/assets/fonts/OFL.txt; те же
+условия — для backend/tests/fixtures/OpenSans_400Regular.ttf). Зависимости,
+устанавливаемые менеджерами пакетов (pip, npm) и образами Docker, — на условиях
+лицензий их правообладателей.
+
+Программа предоставляется «как есть», без каких-либо гарантий, если иное
+не установлено отдельным договором.
+
+--------------------------------------------------------------------------------
+ENGLISH
+
+All rights reserved.
+
+The FlowCore software, including the source code, documentation, templates,
+images and other materials in this repository, is protected by copyright law.
+The exclusive rights belong to the FlowCore rights holder.
+
+Use, reproduction, modification, further development, distribution,
+deployment and making the software available to third parties are permitted
+only under a separate written agreement with the FlowCore rights holder and
+within the scope set out in that agreement.
+
+Publishing this repository does not grant a license or any right to use the
+software.
+
+Third-party components included in this repository are distributed under
+their own licenses, not this one: the Open Sans fonts (SIL Open Font License 1.1,
+see backend/templates/fonts/OFL.txt and frontend/src/assets/fonts/OFL.txt; the
+same terms apply to backend/tests/fixtures/OpenSans_400Regular.ttf).
+Dependencies installed by package managers (pip, npm) and Docker images are
+subject to the licenses of their respective rights holders.
+
+The software is provided "as is", without warranty of any kind, unless
+otherwise stated in a separate agreement.
