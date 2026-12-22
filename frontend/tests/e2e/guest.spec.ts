@@ -24,11 +24,13 @@ const GUEST = {
   ],
 }
 
-/** Поиск сотрудников, дерево должностей с ФИО и шаблон оргструктуры — не для гостя (ADR-22). */
+/** Поиск сотрудников, дерево должностей с ФИО и шаблоны с правом правки — не для гостя (ADR-22). */
 const GUEST_FORBIDDEN = [
   '/orgchart/people',
   '/orgchart/positions-tree',
   '/imports/org/template.xlsx',
+  '/imports/fm/template.xlsx',
+  '/risk/imports/template.xlsx',
 ]
 
 /**
@@ -133,3 +135,23 @@ test('гость (УК): методология и мероприятие — п
   await read
   expect(violations).toEqual([])
 })
+
+for (const contour of ['developer', 'mc'] as const)
+  test(`гость (${contour}): «Загрузки» — примеры с предупреждением, шаблонов нет`, async ({
+    page,
+  }) => {
+    const violations = await asGuest(page)
+    await page.goto(`/${contour}/imports`)
+    const org = page.getByRole('region', { name: 'Оргструктура' })
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      org.getByRole('button', { name: 'Скачать пример' }).click(),
+    ])
+    expect(download.suggestedFilename()).toBe('Пример_org.xlsx')
+    // у матрицы в УК примера нет
+    const examples = contour === 'mc' ? 3 : 4
+    await expect(page.getByRole('button', { name: 'Скачать пример' })).toHaveCount(examples)
+    await expect(page.getByText(/^Пример — .* демо-сервере/)).toHaveCount(examples)
+    await expect(page.getByRole('button', { name: 'Скачать шаблон' })).toHaveCount(0)
+    expect(violations).toEqual([])
+  })

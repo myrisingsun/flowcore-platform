@@ -452,6 +452,7 @@ async def _driver_counts(session: AsyncSession, contour: str) -> dict[str, int]:
         select(Position.driver_code, func.count())
         .where(
             Position.contour == contour,
+            Position.is_active.is_(True),  # только участвующие в расчёте
             Position.calc_type == "driver",
             Position.driver_code.is_not(None),
         )

@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
-  downloadOrgTemplate,
   errorText,
   fetchOrgImports,
   fetchOrgReport,
@@ -14,7 +13,6 @@ import {
   type Report,
 } from '../../api/reference'
 import {
-  downloadProcessesXlsx,
   fetchProcessImports,
   invalidateProcessData,
   PK,
@@ -30,11 +28,11 @@ import { plural } from '../home/format'
 import { fmtDate } from '../requests/format'
 import { useContour } from '../contour/useContour'
 import { useCanEdit } from '../useCanEdit'
-import { useDownload } from '../useDownload'
 import { DropZone } from './DropZone'
 import { ProcessImportReport } from './ProcessImportReport'
 import { ReconciliationReport } from './ReconciliationReport'
 import { RiskImportReport } from './RiskImportReport'
+import { TemplateButtons } from './TemplateButtons'
 import styles from './Imports.module.css'
 
 const RISK_ZONE_ID = RISK_IMPORT_HASH.slice(1)
@@ -45,11 +43,33 @@ const RISK_ZONE_ID = RISK_IMPORT_HASH.slice(1)
  */
 const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409
 
+/** Зачем загружать файл и что должно быть в контуре до него. */
+function ZoneAbout({
+  gives,
+  before,
+  children,
+}: {
+  gives: string
+  before: string
+  children?: ReactNode
+}) {
+  return (
+    <div className={styles.about}>
+      <p>
+        <strong>Что даёт:</strong> {gives}
+      </p>
+      <p>
+        <strong>Что загрузить до неё:</strong> {before}
+      </p>
+      {children}
+    </div>
+  )
+}
+
 export function ImportsPage() {
   const canEdit = useCanEdit()
-  const download = useDownload()
   const navigate = useNavigate()
-  const { path, riskEnabled } = useContour()
+  const { path, calcEnabled, riskEnabled } = useContour()
   const { hash } = useLocation()
   const queryClient = useQueryClient()
   const [orgProgress, setOrgProgress] = useState<number | null>(null)
@@ -65,7 +85,6 @@ export function ImportsPage() {
   const [removalConfirmed, setRemovalConfirmed] = useState(false)
   // карта изменилась после предпросмотра (409): предпросмотр повторён, подтверждение — заново
   const [bpStale, setBpStale] = useState(false)
-  const mapDownload = useDownload()
   const [riskProgress, setRiskProgress] = useState<number | null>(null)
   const [riskReport, setRiskReport] = useState<RiskImport | null>(null)
 
@@ -171,10 +190,11 @@ export function ImportsPage() {
       )}
 
       <div className={styles.zones}>
-        <div className={styles.zoneStack}>
+        <section className={styles.zoneStack} aria-labelledby="zone-org">
           <DropZone
-            hint="Шаг 1"
+            hint="Организация"
             title="Оргструктура"
+            titleId="zone-org"
             progress={orgProgress}
             disabled={!canEdit}
             error={orgUpload.error ? errorText(orgUpload.error) : null}
@@ -182,73 +202,104 @@ export function ImportsPage() {
               setOrgProgress(0)
               orgUpload.mutate(file)
             }}
-          />
-          {canEdit ? (
-            <Button
-              variant="secondary"
-              disabled={download.pending}
-              onClick={() => download.run(downloadOrgTemplate)}
-            >
-              {download.pending ? 'Готовим файл…' : 'Скачать шаблон'}
-            </Button>
-          ) : null}
-        </div>
-        <DropZone
-          hint="Шаг 2"
-          title="Функциональная матрица"
-          progress={fmProgress}
-          disabled={!canEdit}
-          error={fmUpload.error ? errorText(fmUpload.error) : null}
-          onFile={(file) => {
-            setFmProgress(0)
-            fmUpload.mutate(file)
-          }}
-        />
-        {canEdit ? (
-          <div className={styles.zoneStack}>
-            <DropZone
-              hint="Процессы"
-              title="Карта бизнес-процессов"
-              text="Лист «Бизнес-процессы» (.xlsx) — формат файла «Скачать текущую карту». Карта станет как в файле; лист «Входы и выходы», если он есть, заменит связи процессов. Сначала — предпросмотр изменений."
-              progress={bpProgress}
-              error={
-                bpPreviewUpload.error
-                  ? errorText(bpPreviewUpload.error)
-                  : bpUpload.error && !isConflict(bpUpload.error)
-                    ? errorText(bpUpload.error)
-                    : null
-              }
-              onFile={(file) => {
-                setBpProgress(0)
-                setBpPreview(null)
-                setBpStale(false)
-                bpUpload.reset()
-                bpPreviewUpload.mutate(file)
-              }}
+          >
+            <ZoneAbout
+              gives="должности и численность по факту, органиграмма, выбор владельцев процессов."
+              before="ничего, начните с этого файла."
             />
-            <Button
-              variant="secondary"
-              disabled={mapDownload.pending}
-              onClick={() => mapDownload.run(downloadProcessesXlsx)}
-            >
-              {mapDownload.pending ? 'Готовим файл…' : 'Скачать текущую карту'}
-            </Button>
-          </div>
-        ) : null}
-        {riskEnabled ? (
+          </DropZone>
+          <TemplateButtons template="org" example="org" describedBy="zone-org" />
+        </section>
+        <section className={styles.zoneStack} aria-labelledby="zone-processes">
           <DropZone
-            id={RISK_ZONE_ID}
-            hint="Риски"
-            title="Матрица рисков v3"
-            text="Книга «Матрица управления рисками» v3 (.xlsx, до 10 МБ). Повторная загрузка той же книги даёт дифф без дублей."
-            progress={riskProgress}
+            hint="Процессы"
+            title="Карта бизнес-процессов"
+            titleId="zone-processes"
+            text="Лист «Бизнес-процессы» (.xlsx) в формате шаблона. Карта станет как в файле; листы «Входы и выходы» и «Контрольные точки», если они есть, заменят связи процессов и привязки контрольных точек. Сначала — предпросмотр изменений."
+            progress={bpProgress}
             disabled={!canEdit}
-            error={riskUpload.error ? errorText(riskUpload.error) : null}
+            error={
+              bpPreviewUpload.error
+                ? errorText(bpPreviewUpload.error)
+                : bpUpload.error && !isConflict(bpUpload.error)
+                  ? errorText(bpUpload.error)
+                  : null
+            }
             onFile={(file) => {
-              setRiskProgress(0)
-              riskUpload.mutate(file)
+              setBpProgress(0)
+              setBpPreview(null)
+              setBpStale(false)
+              bpUpload.reset()
+              bpPreviewUpload.mutate(file)
             }}
-          />
+          >
+            <ZoneAbout
+              gives="перечень и карта процессов, их владельцы, связи и контрольные точки."
+              before="оргструктуру — владельцы связываются с её должностями."
+            />
+          </DropZone>
+          {canEdit ? <p className={styles.note}>В файле — текущая карта</p> : null}
+          <TemplateButtons template="processes" example="processes" describedBy="zone-processes" />
+        </section>
+        <section className={styles.zoneStack} aria-labelledby="zone-fm">
+          <DropZone
+            hint="Должности"
+            title="Функциональная матрица"
+            titleId="zone-fm"
+            progress={fmProgress}
+            disabled={!canEdit}
+            error={fmUpload.error ? errorText(fmUpload.error) : null}
+            onFile={(file) => {
+              setFmProgress(0)
+              fmUpload.mutate(file)
+            }}
+          >
+            {calcEnabled ? (
+              <ZoneAbout
+                gives="функционал, требования и процессы в карточках должностей с номером «№ п/п»."
+                before="карту процессов — из неё берутся названия процессов."
+              >
+                <p>
+                  <strong>Как привязывается:</strong> по «№ п/п» к должностям, у которых номер в
+                  сервисе уже есть; номера перечислены в шаблоне. У должностей, добавленных
+                  загрузкой оргструктуры, номера нет — матрица к ним не привязывается.
+                </p>
+              </ZoneAbout>
+            ) : (
+              <ZoneAbout
+                gives="строки матрицы хранятся в сервисе, в карточках должностей их нет."
+                before="ничего."
+              />
+            )}
+          </DropZone>
+          <TemplateButtons template="fm" example="fm" describedBy="zone-fm" />
+          {calcEnabled ? null : (
+            <p className={styles.note}>В этом контуре матрица не привязывается к должностям</p>
+          )}
+        </section>
+        {riskEnabled ? (
+          <section className={styles.zoneStack} aria-labelledby="zone-risks">
+            <DropZone
+              id={RISK_ZONE_ID}
+              hint="Риски"
+              title="Матрица рисков v3"
+              titleId="zone-risks"
+              text="Книга «Матрица управления рисками» v3 (.xlsx, до 10 МБ). Повторная загрузка той же книги даёт дифф без дублей."
+              progress={riskProgress}
+              disabled={!canEdit}
+              error={riskUpload.error ? errorText(riskUpload.error) : null}
+              onFile={(file) => {
+                setRiskProgress(0)
+                riskUpload.mutate(file)
+              }}
+            >
+              <ZoneAbout
+                gives="реестр рисков, мероприятия и показатели; при первой загрузке — и методика оценки."
+                before="оргструктуру и карту процессов — риски связываются с должностями и процессами."
+              />
+            </DropZone>
+            <TemplateButtons template="risks" example="risks" describedBy="zone-risks" />
+          </section>
         ) : null}
       </div>
 
@@ -267,7 +318,12 @@ export function ImportsPage() {
       {report ? (
         <>
           <h3 className={styles.cardTitle}>{report.title}</h3>
-          <ReconciliationReport report={report.data} canEdit={canEdit} onAssign={assign} />
+          <ReconciliationReport
+            report={report.data}
+            canEdit={canEdit}
+            calcEnabled={calcEnabled}
+            onAssign={assign}
+          />
         </>
       ) : null}
 

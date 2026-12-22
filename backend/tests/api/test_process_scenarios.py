@@ -1036,6 +1036,7 @@ async def test_export_and_round_trip_without_changes(
         "Контрольные точки",
         SHEET,
         "Должности",
+        "Как заполнять",
     ]
     ws = wb[SHEET]
     assert rows_of(ws) == [

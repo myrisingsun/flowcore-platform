@@ -11,7 +11,8 @@
 точки» (спринт 38, ADR-28) — привязки точек к процессам, есть всегда: «Вид» — строгий список,
 «Ответственная должность» — подпись должности. Лист «Условия» (спринт 39, ADR-29) — справочник
 условий, строка на значение, есть всегда; столбец «Условия» — последний на листах
-«Бизнес-процессы» и «Входы и выходы». Сценарии не выгружаются. Файл, загруженный обратно без
+«Бизнес-процессы» и «Входы и выходы». Последний лист — «Как заполнять» (template_help).
+Сценарии не выгружаются. Файл, загруженный обратно без
 правок, не меняет карту, связи, привязки и условия.
 
 Тексты пишутся с защитой от formula injection (export.write_text). Роли и свободные тексты
@@ -35,10 +36,11 @@ from app.core.logging import get_logger
 from app.db.models import OrgRow, Process
 from app.services import control_points, process_conditions, process_flows
 from app.services.export import _new_workbook, _table, _workbook_bytes
-from app.services.org_import import latest_import_id
-from app.services.org_template import EXTRA_ROWS, LIST_SHEET, LIST_TITLE, _tree_labels
+from app.services.org_import import LIST_SHEET, LIST_TITLE, latest_import_id
+from app.services.org_template import EXTRA_ROWS, _tree_labels
 from app.services.process_import import SHEET, TITLES, UNITS, list_processes
 from app.services.process_roles import ROLES, key_field, key_label, merged_positions
+from app.services.template_help import add_help_sheet
 
 log = get_logger(__name__)
 
@@ -118,6 +120,7 @@ def _build(
             col = _column(role)
             roles.add(f"{col}2:{col}{last}")
         ws.add_data_validation(roles)
+    add_help_sheet(wb, "processes")
     return _workbook_bytes(wb)
 
 

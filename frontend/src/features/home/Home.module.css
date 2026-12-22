@@ -34,6 +34,23 @@
   gap: var(--sp-3);
 }
 
+/* Плашка «Начало работы» (S54): контур не заполнен */
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-5);
+  min-width: 0;
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--sand-100);
+}
+
+.setup p {
+  flex: 1 1 240px;
+}
+
 /* ---------- Секции и перестановка (S24) ---------- */
 
 .toolbar {

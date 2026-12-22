@@ -13,6 +13,8 @@ import {
   type Position,
 } from '../../api/reference'
 import { Button, Card, Chip, Input, Select, Tabs, useToast } from '../../components'
+import { useContour } from '../contour/useContour'
+import { ParticipationSwitch } from './ParticipationSwitch'
 import { positionFormSchema, toPositionPatch, type PositionFormValues } from './schemas'
 import { driverOptions } from './driverOptions'
 import { FunctionsTab, ProcessesTab, RequirementsTab } from './PositionProfile'
@@ -158,6 +160,7 @@ export function PositionCard({
   const [tab, setTab] = useState<CardTab>('params')
   // «Риски» — контуры модуля рисков (ADR-09, ADR-39), любая роль (ADR-22)
   const risksVisible = usePositionRisksVisible()
+  const { calcEnabled } = useContour()
   const current: CardTab = tab === 'risks' && !risksVisible ? 'params' : tab
   const { data, isLoading, error } = useQuery({
     queryKey: QK.position(positionKey),
@@ -191,7 +194,7 @@ export function PositionCard({
             <p className={styles.meta}>
               {[data.business_unit, data.department, data.block].filter(Boolean).join(' · ')} · факт{' '}
               {data.fact}
-              {data.is_active ? '' : ' · неактивна'}
+              {calcEnabled && !data.is_active ? ' · не участвует в расчёте' : ''}
             </p>
           </div>
           <Chip tone={data.norm_status}>{NORM_STATUS_LABELS[data.norm_status]}</Chip>
@@ -203,13 +206,18 @@ export function PositionCard({
           onChange={(id) => setTab(id as CardTab)}
         />
         {current === 'params' ? (
-          // key: форма пересоздаётся после сохранения и подхватывает свежие значения
-          <PositionForm
-            key={`${data.key}-${data.calc_type}-${data.driver_code}-${data.norm_input}-${data.norm_source}-${data.base_min}`}
-            position={data}
-            drivers={drivers}
-            canEdit={canEdit}
-          />
+          <>
+            {calcEnabled ? (
+              <ParticipationSwitch key={data.key} position={data} canEdit={canEdit} />
+            ) : null}
+            {/* key: форма пересоздаётся после сохранения и подхватывает свежие значения */}
+            <PositionForm
+              key={`${data.key}-${data.calc_type}-${data.driver_code}-${data.norm_input}-${data.norm_source}-${data.base_min}`}
+              position={data}
+              drivers={drivers}
+              canEdit={canEdit}
+            />
+          </>
         ) : null}
         {current === 'functions' ? <FunctionsTab position={data} /> : null}
         {current === 'requirements' ? <RequirementsTab position={data} canEdit={canEdit} /> : null}

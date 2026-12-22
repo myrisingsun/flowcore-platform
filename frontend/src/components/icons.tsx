@@ -281,6 +281,14 @@ export const IconChevron = () => (
     <polyline points="5,7 9,11 13,7" />
   </Icon>
 )
+/** Начало работы — указатель с двумя стрелками в стиле набора. */
+export const IconGuide = () => (
+  <Icon>
+    <line x1="9" y1="2" x2="9" y2="16" />
+    <path d="M4 3.5h9l2 2-2 2H4z" />
+    <path d="M14 9.5H6l-2 2 2 2h8z" />
+  </Icon>
+)
 /** Главная — дом в стиле набора. */
 export const IconHome = () => (
   <Icon>

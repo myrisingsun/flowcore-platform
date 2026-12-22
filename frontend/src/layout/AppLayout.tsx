@@ -18,6 +18,7 @@ import { atLeast } from '../styles/breakpoints'
 import styles from './AppLayout.module.css'
 
 const PAGE_TITLES: Array<[string, string]> = [
+  ['/guide', 'Начало работы'],
   ['/requests/new', 'Новый запрос'],
   ['/compare', 'Сравнение'],
   ['/versions', 'Результат расчёта'],

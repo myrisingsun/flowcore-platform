@@ -9,6 +9,8 @@ import styles from './Imports.module.css'
 export interface ReconciliationReportProps {
   report: Report
   canEdit: boolean
+  /** В контуре есть расчёт: новые должности в него не входят, пока их не включат */
+  calcEnabled?: boolean
   onAssign: (key: string) => void
 }
 
@@ -22,7 +24,12 @@ const MATRIX_ERRORS = [
   { field: 'matrix_ambiguous', title: 'Неоднозначно' },
 ] as const
 
-export function ReconciliationReport({ report, canEdit, onAssign }: ReconciliationReportProps) {
+export function ReconciliationReport({
+  report,
+  canEdit,
+  calcEnabled = false,
+  onAssign,
+}: ReconciliationReportProps) {
   const path = useContourPath()
   const matrixErrors = MATRIX_ERRORS.filter(({ field }) => report[field].length > 0)
   return (
@@ -37,7 +44,12 @@ export function ReconciliationReport({ report, canEdit, onAssign }: Reconciliati
             <h3 className={styles.cardTitle}>Новые</h3>
             <span className={styles.count}>{report.new.length}</span>
           </div>
-          <p className={styles.cardHint}>Должности, которых ещё нет в справочнике.</p>
+          <p className={styles.cardHint}>
+            Должности, которых не было в справочнике.
+            {calcEnabled
+              ? ' В расчёт они войдут, когда вы отметите у них «Участвует в расчёте»: в карточке должности или сразу у нескольких в «Функциональной структуре».'
+              : ''}
+          </p>
           {report.new.length === 0 ? (
             <p className={styles.empty}>Новых должностей нет</p>
           ) : (

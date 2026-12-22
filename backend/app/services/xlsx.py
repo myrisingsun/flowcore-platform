@@ -24,6 +24,7 @@ MAX_SHEET_ROWS = 25_000  # строк листа при разборе (до 20 
 # столбцов листа при разборе: ячейка в XFD (или такой <dimension>) иначе дала бы строки
 # по 16 384 значения на каждую строку листа
 MAX_SHEET_COLS = 128
+HELP_SHEET = "Как заполнять"  # описание столбцов в шаблонах (template_help): данных в нём нет
 BOMB = "Файл повреждён или слишком велик"
 _CUSTOM_PROPS = "docProps/custom.xml"
 _CUSTOM_PROPS_MAX = 64 * 1024
@@ -136,10 +137,10 @@ def find_sheet_rows(
 ) -> list[tuple[int, tuple[Any, ...]]] | None:
     """(номер строки, значения) непустых строк листа, начиная с шапки. Шапка ищется
     в первых `probe` строках: сначала на листе `prefer`, затем на остальных по порядку
-    (only — только на листе `prefer`). Нет такого листа — None."""
+    (only — только на листе `prefer`), кроме HELP_SHEET. Нет такого листа — None."""
     wb = _load(data)
     try:
-        names = sorted(wb.sheetnames, key=lambda n: n != prefer)
+        names = sorted((n for n in wb.sheetnames if n != HELP_SHEET), key=lambda n: n != prefer)
         for name in [n for n in names if n == prefer] if only else names:
             ws = wb[name]
             ws.reset_dimensions()  # сохранённый <dimension> бывает меньше реальных данных
@@ -169,12 +170,14 @@ def first_row_number(data: bytes, sheet: str) -> int | None:
 
 
 def open_sheets(data: bytes) -> list[tuple[str, list[tuple[int, tuple[Any, ...]]]]]:
-    """Все листы книги по порядку: (название, непустые строки с номерами). Для книг с
-    фиксированной структурой листов (матрица рисков v3: листы 0–10)."""
+    """Все листы книги, кроме HELP_SHEET, по порядку: (название, непустые строки с номерами).
+    Для книг с фиксированной структурой листов (матрица рисков v3: листы 0–10)."""
     wb = _load(data)
     try:
         out = []
         for ws in wb.worksheets:
+            if ws.title == HELP_SHEET:
+                continue
             ws.reset_dimensions()  # сохранённый <dimension> бывает меньше реальных данных
             out.append((ws.title, list(_rows(ws))))
         return out

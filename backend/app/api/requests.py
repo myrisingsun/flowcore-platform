@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_contour, require_role
+from app.api.deps import current_contour, require_read, require_role
 from app.api.schemas import (
     CompareOut,
     GroupResultOut,
@@ -19,15 +19,17 @@ from app.api.schemas import (
 )
 from app.core.contours import ensure_calc_available
 from app.core.errors import AppError
+from app.core.logging import get_logger
 from app.core.rbac import Role
 from app.db.models import User
 from app.db.session import get_session
-from app.services import calc, compare, export, request_parse, requests
+from app.services import calc, compare, documents, export, request_parse, requests
 from app.services.params import params_schema
 from app.services.requests import RegistryFilter
 from app.services.xlsx import MAX_UPLOAD_BYTES
 
 router = APIRouter(tags=["requests"])
+log = get_logger(__name__)
 writer = require_role(Role.ADMIN, Role.CALC_USER)
 
 
@@ -108,6 +110,26 @@ async def export_registry(
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     return xlsx_response(await export.registry_workbook(session, contour, f))
+
+
+@router.get("/requests/template.docx", response_class=Response)
+async def request_template(
+    user: User = Depends(require_read),
+    contour: str = Depends(current_contour),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    """Незаполненная форма запроса на расчёт (Прил. 2) с логотипом контура — для «Загрузить
+    форму»; только контур с методикой расчёта."""
+    ensure_calc_available(contour)
+    brand = await documents.doc_brand(session, contour)
+    data = await asyncio.to_thread(documents.blank_request, brand)
+    log.info("request_template", extra={"contour": contour, "user_id": str(user.id)})
+    name = export.content_disposition(documents.REQUEST_TEMPLATE_NAME)
+    return Response(
+        data,
+        media_type=documents.DOCX_MIME,
+        headers={"Content-Disposition": name, "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/requests/{request_id}", response_model=RequestOut)

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 from typing import Annotated, Any
 
@@ -15,11 +16,23 @@ from app.api.schemas import (
     ProcessImportResult,
 )
 from app.core.errors import AppError
+from app.core.logging import get_logger
 from app.db.models import OrgImport, ProcessImport, User
 from app.db.session import get_session
-from app.services import export, fm_import, it_systems, org_import, org_template, process_import
+from app.demo import examples
+from app.services import (
+    documents,
+    export,
+    fm_import,
+    fm_template,
+    it_systems,
+    org_import,
+    org_template,
+    process_import,
+)
 from app.services.xlsx import MAX_UPLOAD_BYTES
 
+log = get_logger(__name__)
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 
@@ -91,6 +104,19 @@ async def upload_fm(
 ) -> object:
     data = await _read(file)
     return await fm_import.import_fm(session, contour, file.filename or "", data, user.id)
+
+
+@router.get("/fm/template.xlsx", response_class=Response)
+async def fm_template_xlsx(
+    user: User = Depends(require_edit()),
+    contour: str = Depends(current_contour),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    """Шаблон функциональной матрицы (спринт 54): строки загруженной матрицы, без неё — номера
+    и должности контура; номеров нет — только шапка."""
+    response = xlsx_response(await fm_template.template_xlsx(session, contour, user.id))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @router.post("/processes", response_model=ProcessImportResult, status_code=201)
@@ -166,5 +192,38 @@ async def upload_it_systems(
 
 @router.get("/it-systems/template", response_class=Response)
 async def it_systems_template(_: str = Depends(current_contour)) -> Response:
-    """Шаблон .xlsx для импорта справочника ИТ-систем (только шапка)."""
-    return xlsx_response(export.it_systems_template(it_systems.TEMPLATE_HEADERS, it_systems.SHEET))
+    """Шаблон .xlsx для импорта справочника ИТ-систем (шапка и лист «Как заполнять»)."""
+    book = await asyncio.to_thread(
+        export.it_systems_template, it_systems.TEMPLATE_HEADERS, it_systems.SHEET
+    )
+    return xlsx_response(book)
+
+
+@router.get("/examples/{kind}", response_class=Response)
+async def example_file(
+    kind: examples.ExampleKind,
+    access: ContourAccess = Depends(contour_access),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    """Пример файла загрузки с вымышленными данными (спринт 54) — любая роль контура. Из
+    настроек контура берутся только название организации и логотип — для формы запроса;
+    остальные данные контура не читаются. Нет примера для контура (матрица и запрос в УК) — 404."""
+    brand = await documents.doc_brand(session, access.contour)
+    data, name, media = await asyncio.to_thread(examples.build, access.contour, kind, brand)
+    log.info(
+        "import_example",
+        extra={
+            "contour": access.contour,
+            "user_id": str(access.user.id),
+            "kind": kind,
+            "size": len(data),
+        },
+    )
+    return Response(
+        data,
+        media_type=media,
+        headers={
+            "Content-Disposition": export.content_disposition(name),
+            "Cache-Control": "no-store",
+        },
+    )

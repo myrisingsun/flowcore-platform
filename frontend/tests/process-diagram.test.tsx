@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../src/api/processDiagram', () => api)
 
 import { ApiError } from '../src/api/client'
+import { ToastProvider } from '../src/components'
 import { ProcessDiagram } from '../src/features/processes/diagram/ProcessDiagram'
 import BpmnViewer from '../src/features/processes/diagram/BpmnViewer'
 import { decodeXml } from '../src/features/processes/diagram/decodeXml'
@@ -184,15 +185,17 @@ describe('ProcessDiagram', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     return render(
       <QueryClientProvider client={queryClient}>
-        <ProcessDiagram number="1.1" editable={editable} />
+        <ToastProvider>
+          <ProcessDiagram number="1.1" editable={editable} />
+        </ToastProvider>
       </QueryClientProvider>,
     )
   }
 
-  it('нет схемы, просмотр: пустое состояние без кнопок', async () => {
+  it('нет схемы, просмотр: пустое состояние, из кнопок — только пример файла', async () => {
     show(false)
     expect(await screen.findByText('Схема процесса не загружена')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Скачать пример'])
   })
 
   it('нет схемы, правка: загрузка с подсказкой и accept', async () => {
@@ -222,6 +225,7 @@ describe('ProcessDiagram', () => {
     expect(await screen.findByRole('button', { name: 'Скачать' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Заменить схему' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Удалить схему' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Скачать пример' })).toBeNull()
   })
 
   it('ошибка отрисовки: сообщение и «Скачать»', async () => {

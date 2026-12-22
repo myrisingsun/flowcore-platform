@@ -53,6 +53,24 @@ describe('меню: разделы и подгруппы', () => {
     expect(await screen.findByRole('heading', { name: 'Главная', level: 1 })).toBeInTheDocument()
   })
 
+  it('«Начало работы» — второй пункт, у всех ролей и контуров', async () => {
+    for (const [role, contour] of [
+      ['admin', 'developer'],
+      ['viewer', 'mc'],
+    ] as const) {
+      api(testUser(role, ['developer', 'mc']))
+      const { unmount } = renderApp(`/${contour}/guide`)
+      const link = within(await menu()).getAllByRole('link')[1]
+      expect(link).toHaveAccessibleName('Начало работы')
+      expect(link).toHaveAttribute('href', `/${contour}/guide`)
+      expect(link).toHaveAttribute('aria-current', 'page')
+      expect(
+        await screen.findByRole('heading', { name: 'Начало работы', level: 1 }),
+      ).toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('раздел сворачивается и разворачивается кликом, aria-expanded и aria-controls', async () => {
     api()
     renderApp('/developer')

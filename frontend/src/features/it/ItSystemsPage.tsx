@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   createItSystem,
-  downloadItTemplate,
   fetchItSystems,
   IK,
   uploadItSystems,
@@ -15,9 +14,9 @@ import { errorText } from '../../api/reference'
 import { Button, Card, Chip, Input, Modal, useToast } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { DropZone } from '../imports/DropZone'
+import { TemplateButtons } from '../imports/TemplateButtons'
 import mStyles from '../maturity/Maturity.module.css'
 import { useCanEdit } from '../useCanEdit'
-import { useDownload } from '../useDownload'
 import { ItSystemCard } from './ItSystemCard'
 import { ItSystemForm } from './ItSystemForm'
 import styles from './It.module.css'
@@ -55,7 +54,6 @@ function ImportResult({ result }: { result: ItImportResult }) {
 export function ItSystemsPage() {
   const canEdit = useCanEdit()
   const toast = useToast()
-  const download = useDownload()
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -96,13 +94,6 @@ export function ItSystemsPage() {
         {canEdit ? (
           <div className={mStyles.actions}>
             <Button
-              variant="secondary"
-              disabled={download.pending}
-              onClick={() => download.run(downloadItTemplate)}
-            >
-              {download.pending ? 'Готовим файл…' : 'Скачать шаблон'}
-            </Button>
-            <Button
               onClick={() => {
                 create.reset()
                 setCreating(true)
@@ -114,8 +105,8 @@ export function ItSystemsPage() {
         ) : null}
       </div>
 
-      {canEdit ? (
-        <Card>
+      <Card className={styles.importCard}>
+        {canEdit ? (
           <DropZone
             title="Справочник ИТ-систем"
             hint="Загрузка из Excel"
@@ -126,9 +117,14 @@ export function ItSystemsPage() {
               upload.mutate(file)
             }}
           />
-          {result ? <ImportResult result={result} /> : null}
-        </Card>
-      ) : null}
+        ) : (
+          <p className={styles.muted}>
+            Справочник загружают из Excel администратор и пользователь.
+          </p>
+        )}
+        <TemplateButtons template="it-systems" example="it-systems" />
+        {result ? <ImportResult result={result} /> : null}
+      </Card>
 
       <Card className={styles.toolbar}>
         <Input

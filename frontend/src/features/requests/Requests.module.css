@@ -649,6 +649,14 @@ td .indent {
   gap: var(--sp-3);
 }
 
+.phasesNote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
 .importList {
   display: flex;
   flex-direction: column;

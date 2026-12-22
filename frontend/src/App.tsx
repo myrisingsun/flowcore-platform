@@ -50,6 +50,8 @@ import { UsersPage } from './features/users/UsersPage'
 
 /** Главная контура (дашборд) — отдельный чанк. */
 const HomePage = lazy(() => import('./features/home/HomePage'))
+/** «Начало работы» — отдельный чанк: тексты страницы. */
+const GuidePage = lazy(() => import('./features/guide/GuidePage'))
 
 export function App() {
   return (
@@ -64,6 +66,14 @@ export function App() {
             element={
               <Suspense fallback={null}>
                 <HomePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="guide"
+            element={
+              <Suspense fallback={null}>
+                <GuidePage />
               </Suspense>
             }
           />

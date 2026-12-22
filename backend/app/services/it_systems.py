@@ -41,6 +41,7 @@ _COLUMNS: dict[str, tuple[str, ...]] = {
     "owner": ("владелец",),
     "processes": ("процессы",),
 }
+NAME_MAX, VENDOR_MAX, KIND_MAX = 300, 300, 200  # символов; вендор и тип обрезаются
 _SPLIT = re.compile(r"[;,\n]+")
 
 
@@ -384,9 +385,13 @@ def parse_systems_xlsx(data: bytes) -> ParsedSystems:
         if not name:
             parsed.errors.append({"row": row_no, "name": None, "error": "Нет наименования"})
             continue
-        if len(name) > 300:
+        if len(name) > NAME_MAX:
             parsed.errors.append(
-                {"row": row_no, "name": name[:300], "error": "Наименование длиннее 300 символов"}
+                {
+                    "row": row_no,
+                    "name": name[:NAME_MAX],
+                    "error": f"Наименование длиннее {NAME_MAX} символов",
+                }
             )
             continue
         if name.lower() in seen:
@@ -397,7 +402,7 @@ def parse_systems_xlsx(data: bytes) -> ParsedSystems:
         for fld in FIELDS[1:]:
             if fld in cols:
                 values[fld] = cell(fld)
-        for fld, limit in (("vendor", 300), ("kind", 200)):
+        for fld, limit in (("vendor", VENDOR_MAX), ("kind", KIND_MAX)):
             v = values.get(fld)
             if v is not None and len(v) > limit:
                 values[fld] = v[:limit]

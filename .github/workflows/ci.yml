@@ -1,7 +1,7 @@
 name: CI
 
 # PR в main — только задачи затронутых частей (фильтр путей в job `changes`);
-# push в main, еженедельный прогон (воскресенье) и ручной запуск — полный набор, включая load и excel-formulas.
+# push в main и ручной запуск — полный набор, включая load и excel-formulas (еженедельного прогона по расписанию нет).
 # Обязательные проверки `backend`, `frontend`, `e2e` — итоговые задачи, завершаются всегда;
 # `backend` включает сканер публичного дерева `public-tree` (без фильтра путей, ADR-42).
 # Раннер — переменная репозитория CI_RUNS_ON (JSON): пусто — ubuntu-latest; с 08.12.2026
@@ -14,14 +14,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  schedule:
-    - cron: "0 2 * * 0" # раз в неделю, воскресенье 02:00 UTC — полный набор, включая load и excel-formulas
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# PR: новый коммит отменяет прежний прогон. main/schedule/dispatch: своя группа на каждый
+# PR: новый коммит отменяет прежний прогон. main/dispatch: своя группа на каждый
 # прогон — ничего не отменяется и не вытесняется из очереди.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
@@ -30,7 +28,7 @@ concurrency:
 jobs:
   # Фильтр путей без сторонних action: в PR checkout — merge-коммит refs/pull/N/merge,
   # его первый родитель — текущий main, поэтому `git diff HEAD^1 HEAD` = изменения PR.
-  # Вне PR (push main, schedule, dispatch) — полный набор.
+  # Вне PR (push main, dispatch) — полный набор.
   # backend: код, а также docs/seed и docs/tests (seed и golden-эталоны читают тесты).
   # frontend: e2e идут на моках (tests/e2e/support/mockApi.ts + tests/fixtures), backend
   # не запускают и backend/openapi.json не читают — изменения backend на e2e не влияют.

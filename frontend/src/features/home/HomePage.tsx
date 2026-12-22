@@ -38,6 +38,7 @@ import {
   RisksNotLoaded,
 } from './riskBlocks'
 import { HomeDnd, SortableBlock, SortableBlocks, SortableSection } from './sortable'
+import { SetupBanner } from './SetupBanner'
 import styles from './Home.module.css'
 
 /** Колонки сетки: 1 (< 480) · 2 (480–1023) · 3 (1024–1279) · 4 (≥ 1280). */
@@ -72,6 +73,8 @@ export function HomePage() {
           </p>
         ) : null}
       </header>
+
+      <SetupBanner />
 
       {summary.data ? (
         <MotionContext.Provider value={motion}>

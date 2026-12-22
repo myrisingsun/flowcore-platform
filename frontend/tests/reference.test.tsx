@@ -247,26 +247,14 @@ describe('шаблон оргструктуры на странице «Загр
     const fetchMock = importsApi(ADMIN)
     renderApp('/developer/imports')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Скачать шаблон' }))
+    const zone = within(await screen.findByRole('region', { name: 'Оргструктура' }))
+    await userEvent.click(zone.getByRole('button', { name: 'Скачать шаблон' }))
 
     await waitFor(() => expect(downloads).toEqual(['Оргструктура-03112026.xlsx']))
     const call = fetchMock.mock.calls.find(([url]) =>
       String(url).endsWith('/imports/org/template.xlsx'),
     )
     expect(contourOf(call?.[1])).toBe('developer')
-  })
-
-  it('кнопка стоит у зоны «Оргструктура», а не у других зон', async () => {
-    importsApi(ADMIN)
-    renderApp('/developer/imports')
-
-    const button = await screen.findByRole('button', { name: 'Скачать шаблон' })
-    const zone = screen.getByLabelText('Файл: Оргструктура').closest('[data-testid="dropzone"]')
-    expect(zone?.parentElement?.contains(button)).toBe(true)
-    expect(
-      zone?.parentElement?.contains(screen.getByLabelText('Файл: Функциональная матрица')),
-    ).toBe(false)
-    expect(screen.getAllByRole('button', { name: 'Скачать шаблон' })).toHaveLength(1)
   })
 
   it('не admin: кнопки нет и шаблон не запрашивается', async () => {
@@ -340,6 +328,123 @@ describe('массовое изменение', () => {
     await userEvent.type(within(form).getByLabelText('Базовая численность'), '3')
     await userEvent.click(within(form).getByRole('button', { name: 'Применить к выбранным' }))
     expect(await within(form).findByText(/могут администратор и пользователь/)).toBeInTheDocument()
+  })
+})
+
+describe('«Участвует в расчёте»', () => {
+  const OFF = { ...POSITION, is_active: false, norm_input: null, norm_status: 'undefined' }
+  const offTree = [
+    {
+      ...TREE[0],
+      subdivisions: TREE[0].subdivisions.map((sub) => ({
+        ...sub,
+        positions: sub.positions.map((p) => ({ ...p, is_active: p.key !== 'inspector' })),
+      })),
+    },
+  ]
+
+  it('карточка: отметка сохраняется сразу, даже без норматива; правки формы не теряются', async () => {
+    let current = OFF
+    const patch = vi.fn(() => {
+      current = { ...OFF, is_active: true }
+      return json(current)
+    })
+    const fetchMock = structureApi(ADMIN, {
+      'GET /positions/inspector': () => json(current),
+      'PATCH /positions/inspector': patch,
+    })
+    renderApp('/developer/structure?position=inspector')
+    const box = await screen.findByRole('checkbox', { name: 'Участвует в расчёте' })
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/· не участвует в расчёте/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Источник норматива'), ' 2027')
+    await userEvent.click(box)
+    expect(await screen.findByText('Должность участвует в расчёте')).toBeInTheDocument()
+    expect(box).toBeChecked()
+    expect(screen.queryByText(/· не участвует в расчёте/)).not.toBeInTheDocument()
+    const call = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'PATCH',
+    )!
+    expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ is_active: true })
+    expect(screen.getByLabelText('Источник норматива')).toHaveValue('Стандарт 2027')
+  })
+
+  it('ошибка сохранения: отметка возвращается, текст показан', async () => {
+    structureApi(ADMIN, {
+      'GET /positions/inspector': () => json(OFF),
+      'PATCH /positions/inspector': () => problem(403, 'Запрещено'),
+    })
+    renderApp('/developer/structure?position=inspector')
+    const box = await screen.findByRole('checkbox', { name: 'Участвует в расчёте' })
+    await userEvent.click(box)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/могут администратор и пользователь/)
+    expect(box).not.toBeChecked()
+  })
+
+  it('дерево помечает исключённые, панель выбранных меняет только участие', async () => {
+    const bulk = vi.fn(() => json({ updated: 2, log_entries: 1 }))
+    const fetchMock = structureApi(ADMIN, {
+      'GET /structure/tree': () => json(offTree),
+      'PATCH /positions/bulk': bulk,
+    })
+    renderApp('/developer/structure')
+    await userEvent.click(await screen.findByRole('button', { name: /Строительство/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Технический надзор/ }))
+    expect(screen.getByRole('button', { name: /Инспектор/ })).toHaveTextContent('не в расчёте')
+    expect(screen.getByRole('button', { name: /Начальник отдела/ })).not.toHaveTextContent(
+      'не в расчёте',
+    )
+    await userEvent.click(screen.getByLabelText('Выбрать всё: Технический надзор'))
+    const form = await screen.findByRole('form', { name: 'Изменить для выбранных' })
+    await userEvent.selectOptions(within(form).getByLabelText('Участие в расчёте'), 'Участвует')
+    await userEvent.click(within(form).getByRole('button', { name: 'Применить к выбранным' }))
+    await waitFor(() => expect(bulk).toHaveBeenCalled())
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/positions/bulk'))!
+    expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({
+      keys: ['inspector', 'chief'],
+      fields: { is_active: true },
+    })
+  })
+
+  it('гость видит отметку, но не меняет', async () => {
+    structureApi(VIEWER, { 'GET /positions/inspector': () => json(OFF) })
+    renderApp('/developer/structure?position=inspector')
+    expect(await screen.findByRole('checkbox', { name: 'Участвует в расчёте' })).toBeDisabled()
+  })
+
+  it('УК: расчёта нет — ни отметки, ни поля, ни пометок', async () => {
+    structureApi(testUser('admin', ['developer', 'mc']), {
+      'GET /structure/tree': () => json(offTree),
+      'GET /positions/inspector': () => json(OFF),
+    })
+    renderApp('/mc/structure?position=inspector')
+    expect(await screen.findByLabelText('Норматив')).toBeInTheDocument()
+    await userEvent.click(await screen.findByLabelText('Выбрать всё: Технический надзор'))
+    expect(await screen.findByText('Выбрано должностей: 2')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Участвует в расчёте' })).toBeNull()
+    expect(screen.queryByLabelText('Участие в расчёте')).toBeNull()
+    expect(screen.queryByText(/не в расчёте|не участвует/)).toBeNull()
+  })
+
+  it('отчёт сверки: у новых должностей подсказка — только в контуре с расчётом', () => {
+    const report = {
+      new: [], missing: [], changed: [], unchanged: 0, invalid_emails: 0, matrix_links: 0,
+      matrix_not_found: [], matrix_self: [], matrix_conflicts: [], matrix_ambiguous: [],
+    } as Report // prettier-ignore
+    const view = (calcEnabled: boolean) => (
+      <MemoryRouter>
+        <ReconciliationReport
+          report={report}
+          canEdit
+          calcEnabled={calcEnabled}
+          onAssign={vi.fn()}
+        />
+      </MemoryRouter>
+    )
+    const { rerender } = render(view(true))
+    expect(screen.getByText(/отметите у них «Участвует в расчёте»/)).toBeInTheDocument()
+    rerender(view(false))
+    expect(screen.queryByText(/Участвует в расчёте/)).toBeNull()
   })
 })
 

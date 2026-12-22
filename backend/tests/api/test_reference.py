@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import ChangeLog, OrgRow, Position
 from app.services.seed import load_seed
 from tests.api.conftest import PASSWORD
+from tests.api.test_requests import body, case_01
 from tests.conftest import SEED_DIR
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -193,6 +194,55 @@ async def test_new_position_missing_and_changed_fact(
     assert any(c["key"] == first["key"] and c["old"] == 0 and c["new"] == 2 for c in ch)
 
 
+async def test_uploaded_position_joins_calculation(
+    client: httpx.AsyncClient, seeded: None, db: AsyncSession
+):
+    """Должность из загрузки не считается, пока её не включили; прежние версии не меняются."""
+    await login(client, "calc_user")
+    await upload(
+        client, make_org_xlsx(extra=[("Отдел новостроя", "Новый блок", "Новая должность")])
+    )
+    key = "Отдел новостроя|Новый блок|Новая должность"
+    case = case_01()
+    rid = (await client.post("/api/v1/requests", json=body(case["object_params"]))).json()["id"]
+
+    async def calc() -> tuple[int, dict[str, dict[str, Any]]]:
+        r = await client.post(f"/api/v1/requests/{rid}/calculate")
+        assert r.status_code == 201, r.text
+        return r.json()["id"], await rows(r.json()["id"])
+
+    async def rows(version: int) -> dict[str, dict[str, Any]]:
+        r = await client.get(f"/api/v1/versions/{version}/results")
+        return {x["position_key"]: x for x in r.json()}
+
+    async def switch(value: bool) -> dict[str, int]:
+        r = await client.patch(
+            "/api/v1/positions/bulk", json={"keys": [key], "fields": {"is_active": value}}
+        )
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    first, before = await calc()
+    assert key not in before
+    assert await switch(True) == {"updated": 1, "log_entries": 1}
+    assert await switch(True) == {"updated": 1, "log_entries": 0}  # уже включена
+    _, after = await calc()
+    assert after.keys() - before.keys() == {key}
+    # фиксированная: численность — базовая (по факту загрузки), прироста нет
+    assert (after[key]["fact"], after[key]["units_s1"], after[key]["delta_units"]) == (1, 1, 0)
+    assert key not in await rows(first)
+    await switch(False)
+    assert key not in (await calc())[1]
+    log = (
+        await db.execute(
+            select(ChangeLog.old_value, ChangeLog.new_value)
+            .where(ChangeLog.entity_key == key, ChangeLog.field == "is_active")
+            .order_by(ChangeLog.id)
+        )
+    ).all()
+    assert len(log) == 2
+
+
 async def test_columns_found_by_header(client: httpx.AsyncClient, seeded: None):
     await login(client, "admin")
     r = await upload(client, make_org_xlsx(extra_columns=True))
@@ -337,6 +387,24 @@ async def test_drivers_and_settings(client: httpx.AsyncClient, seeded: None, db:
     assert (await client.get("/api/v1/audit", params={"entity": "bad"})).status_code == 422
     today = await client.get("/api/v1/audit", params={"from": "2000-01-01", "to": "2099-01-01"})
     assert today.json()["total"] == 3
+
+
+async def test_driver_count_skips_excluded_positions(
+    client: httpx.AsyncClient, seeded: None, db: AsyncSession
+):
+    await login(client, "admin")
+    ds = (await client.get("/api/v1/drivers")).json()
+    used = next(d for d in ds if d["positions_count"] > 0)
+    pos = (
+        await db.execute(
+            select(Position)
+            .where(Position.driver_code == used["code"], Position.is_active)
+            .limit(1)
+        )
+    ).scalar_one()
+    await client.patch(f"/api/v1/positions/{pos.key}", json={"is_active": False})
+    again = (await client.get(f"/api/v1/drivers/{used['code']}")).json()
+    assert again["positions_count"] == used["positions_count"] - 1
 
 
 async def test_rbac_viewer_reads_but_cannot_write(

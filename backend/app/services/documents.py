@@ -10,7 +10,7 @@ import io
 import re
 import zipfile
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -29,6 +29,7 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import today_local
 from app.core.errors import AppError
 from app.db.models import BusinessUnit, CalcVersion, Request
 from app.services import branding, export, service_settings
@@ -395,6 +396,25 @@ def _request_ctx(d: VersionData) -> dict[str, Any]:
     }
 
 
+def _request_form(
+    request: dict[str, Any],
+    params: dict[str, Any],
+    object_type: str | None,
+    milestones: list[dict[str, str]],
+    special_conditions: str | None,
+) -> dict[str, Any]:
+    """Контекст формы запроса request_pr2.docx; request — поля _request_ctx."""
+    return {
+        "request": request,
+        "pv": {
+            p["code"]: fmt_value(params.get(p["code"])) for p in params_schema()["object_params"]
+        },
+        "object_type_line": object_type_line(object_type),
+        "milestones": milestones,
+        "special_conditions": Listing(special_conditions or ""),
+    }
+
+
 def build_order(d: VersionData, brand: DocBrand) -> bytes:
     rows = order_rows(d)
     units = sum(r["units"] for r in rows)
@@ -450,16 +470,53 @@ def milestone_rows(milestones: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def build_request(d: VersionData, brand: DocBrand) -> bytes:
-    params = d.version.snapshot["object"]  # значения, по которым посчитана версия
-    codes = [p["code"] for p in params_schema()["object_params"]]
-    context = {
-        "request": _request_ctx(d),
-        "pv": {code: fmt_value(params.get(code)) for code in codes},
-        "object_type_line": object_type_line(d.req.object_type),
-        "milestones": milestone_rows(d.req.milestones),
-        "special_conditions": Listing(d.req.special_conditions or ""),
-    }
+    context = _request_form(
+        _request_ctx(d),
+        d.version.snapshot["object"],  # значения, по которым посчитана версия
+        d.req.object_type,
+        milestone_rows(d.req.milestones),
+        d.req.special_conditions,
+    )
     return render_docx("request_pr2.docx", context, d.stamp, brand)
+
+
+REQUEST_TEMPLATE_NAME = "Шаблон_Запрос_на_расчёт.docx"
+_INITIATOR = "Должность: "  # разбор формы берёт должность только после этой подписи
+_BLANK_MILESTONES = 5  # пустых строк графика вех в незаполненной форме
+
+
+def request_docx(data: dict[str, Any], brand: DocBrand) -> bytes:
+    """Форма запроса (Прил. 2), заполненная по полям тела POST /requests, — без записи
+    в БД и номера. Дата — date или ISO-строка."""
+    raw = data["request_date"]
+    day = raw if isinstance(raw, date) else date.fromisoformat(raw)
+    request = {
+        "number": "",
+        "date": fmt_date(day),
+        "date_long": fmt_date_long(day),
+        "object_name": data["object_name"],
+        "initiator": f"{_INITIATOR}{data['initiator']}",
+        "basis": data.get("basis") or "",
+    }
+    context = _request_form(
+        request,
+        data["params"],
+        data.get("object_type"),
+        milestone_rows(data.get("milestones") or {}),
+        data.get("special_conditions"),
+    )
+    return render_docx("request_pr2.docx", context, datetime.combine(day, time()), brand)
+
+
+def blank_request(brand: DocBrand) -> bytes:
+    """Незаполненная форма запроса: без значений, с пустыми строками графика вех."""
+    request = dict.fromkeys(("number", "date", "date_long", "object_name", "basis"), "")
+    empty = {"name": "", "period": "", "note": ""}
+    context = _request_form(
+        {**request, "initiator": _INITIATOR}, {}, None, [empty] * _BLANK_MILESTONES, None
+    )
+    stamp = datetime.combine(today_local(), time())
+    return render_docx("request_pr2.docx", context, stamp, brand)
 
 
 # ---------- xlsx ----------

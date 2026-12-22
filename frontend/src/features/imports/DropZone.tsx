@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '../../components'
 import styles from './Imports.module.css'
 
@@ -13,7 +13,11 @@ export interface DropZoneProps {
   accept?: string
   /** Якорь зоны для ссылок из меню. */
   id?: string
+  /** id заголовка — для подписи области и описания кнопок рядом с зоной. */
+  titleId?: string
   onFile: (file: File) => void
+  /** Пояснение между заголовком и подсказкой. */
+  children?: ReactNode
 }
 
 const XLSX_ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -28,7 +32,9 @@ export function DropZone({
   text = 'Перетащите файл .xlsx сюда или выберите на компьютере.',
   accept = XLSX_ACCEPT,
   id,
+  titleId,
   onFile,
+  children,
 }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -54,7 +60,10 @@ export function DropZone({
       onDrop={onDrop}
     >
       <span className="label">{hint}</span>
-      <h3 className={styles.zoneTitle}>{title}</h3>
+      <h3 id={titleId} className={styles.zoneTitle}>
+        {title}
+      </h3>
+      {children}
       <p className={styles.zoneText}>{text}</p>
       <input
         ref={inputRef}

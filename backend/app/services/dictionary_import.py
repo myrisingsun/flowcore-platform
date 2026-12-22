@@ -45,6 +45,7 @@ from app.services import control_points, process_conditions, process_dictionarie
 from app.services.export import _new_workbook, _table, _workbook_bytes
 from app.services.process_import import clean_name, clean_text, contour_lock
 from app.services.requests import MSK
+from app.services.template_help import add_help_sheet
 from app.services.xlsx import check_upload, find_sheet_rows
 
 log = get_logger(__name__)
@@ -522,20 +523,23 @@ async def _template_lines(session: AsyncSession, contour: str, kind: str) -> lis
     return [[e["name"], spec.kinds.get(e["kind"] or ""), e["description"]] for e in entries]
 
 
+def _build(kind: DictionaryKind, lines: list[list[Any]]) -> bytes:
+    """Книга шаблона (openpyxl, CPU) — из asyncio.to_thread."""
+    spec = SPECS[kind]
+    wb, ws = _new_workbook(spec.sheet)
+    _table(ws, [(title, None) for title in spec.titles.values()], lines)
+    add_help_sheet(wb, kind)
+    return _workbook_bytes(wb)
+
+
 async def template_xlsx(
     session: AsyncSession, contour: str, kind: DictionaryKind, user: User | None = None
 ) -> tuple[bytes, str]:
-    """(.xlsx, имя файла): шапка справочника и его текущие записи (у условий — строка на
-    значение). Файл загружается обратно без изменений."""
+    """(.xlsx, имя файла): шапка справочника, его текущие записи (у условий — строка на
+    значение) и лист «Как заполнять». Файл загружается обратно без изменений."""
     spec = SPECS[kind]
     lines = await _template_lines(session, contour, kind)
-
-    def build() -> bytes:
-        wb, ws = _new_workbook(spec.sheet)
-        _table(ws, [(title, None) for title in spec.titles.values()], lines)
-        return _workbook_bytes(wb)
-
-    data = await asyncio.to_thread(build)
+    data = await asyncio.to_thread(_build, kind, lines)
     log.info(
         "dictionary_template",
         extra={

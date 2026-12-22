@@ -58,6 +58,7 @@ export type RequirementsNoteValues = z.infer<typeof requirementsNoteSchema>
 
 export const bulkFormSchema = z
   .object({
+    is_active: z.enum(['', 'yes', 'no']),
     calc_type: z.enum(['', 'fixed', 'driver']),
     driver_code: z.string(),
     norm_input: z.string(),
@@ -82,6 +83,7 @@ export type BulkFormValues = z.infer<typeof bulkFormSchema>
 /** Пустые поля — «не менять», в запрос не попадают. */
 export function toBulkFields(values: BulkFormValues): PositionPatch {
   const fields: PositionPatch = {}
+  if (values.is_active) fields.is_active = values.is_active === 'yes'
   if (values.calc_type) fields.calc_type = values.calc_type
   if (values.driver_code) fields.driver_code = values.driver_code
   if (values.norm_input.trim() !== '') fields.norm_input = parseNumber(values.norm_input)

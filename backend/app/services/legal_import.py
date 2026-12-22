@@ -29,6 +29,7 @@ from app.domain.reference import make_key
 from app.services.export import _new_workbook, _table, _workbook_bytes
 from app.services.orgchart import EMPTY_BLOCK, _block_key, positions_tree
 from app.services.process_roles import MergedPosition, merged_positions
+from app.services.template_help import add_help_sheet
 from app.services.xlsx import XlsxError, check_upload, find_sheet_rows
 
 log = get_logger(__name__)
@@ -239,12 +240,22 @@ async def import_links(
     return report
 
 
+def _build(rows: list[list[Any]]) -> bytes:
+    """Книга шаблона (openpyxl, CPU) — из asyncio.to_thread."""
+    wb, ws = _new_workbook(SHEET)
+    columns = [(LINK_TITLES[f], RATE_FMT if f == "rate" else None) for f in LINK_COLUMNS]
+    _table(ws, columns, rows)
+    ws.column_dimensions["A"].hidden = True
+    add_help_sheet(wb, "legal")
+    return _workbook_bytes(wb)
+
+
 async def template_xlsx(session: AsyncSession, contour: str) -> bytes:
     """Заполненный шаблон: связанные юридические должности (строка на каждую) под своей
     управленческой, управленческие без юридических — строкой с пустыми юр. столбцами, в конце
     юридические без связи и со связью на должность, которой нет в текущей оргструктуре (ключ
     и понятные столбцы из ключа — загрузка без правок связь не снимает). Только активные
-    юридические должности. Столбец «Ключ» скрыт."""
+    юридические должности. Столбец «Ключ» скрыт, последний лист — «Как заполнять»."""
     tree = await positions_tree(session, contour)
     legal = sorted(
         (
@@ -287,8 +298,4 @@ async def template_xlsx(session: AsyncSession, contour: str) -> bytes:
         if p.id not in placed:  # без связи или связь на должность вне текущей оргструктуры
             rows.append([p.management_key, *key_columns(p.management_key), *legal_cells(p)])
 
-    wb, ws = _new_workbook(SHEET)
-    columns = [(LINK_TITLES[f], RATE_FMT if f == "rate" else None) for f in LINK_COLUMNS]
-    _table(ws, columns, rows)
-    ws.column_dimensions["A"].hidden = True
-    return _workbook_bytes(wb)
+    return await asyncio.to_thread(_build, rows)

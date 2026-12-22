@@ -103,6 +103,12 @@ def write_text(cell: Cell, value: str) -> None:
         cell.data_type = "s"  # «#N/A» и т.п. — текст, не ячейка-ошибка
 
 
+def _style_head(cell: Cell) -> None:
+    """Стиль ячейки шапки таблицы."""
+    cell.font, cell.fill, cell.border = _BOLD, _HEAD_FILL, _BORDER
+    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+
 def _table(
     ws: Worksheet,
     columns: list[Column],
@@ -116,8 +122,7 @@ def _table(
     for c, (title, _) in enumerate(columns, 1):
         cell = ws.cell(row=1, column=c)
         write_text(cell, str(title))  # заголовки бывают данными (метки колонок сводной)
-        cell.font, cell.fill, cell.border = _BOLD, _HEAD_FILL, _BORDER
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        _style_head(cell)
     styles: StyleCache = {}
     body = rows
     if light:
@@ -610,7 +615,10 @@ async def it_maturity_workbook(
 
 
 def it_systems_template(headers: list[str], sheet: str) -> tuple[bytes, str]:
-    """Пустой шаблон импорта справочника ИТ-систем (только шапка)."""
+    """Пустой шаблон импорта справочника ИТ-систем (шапка и лист «Как заполнять»)."""
+    from app.services.template_help import add_help_sheet  # noqa: PLC0415 — цикл импорта
+
     wb, ws = _new_workbook(sheet)
     _table(ws, [(h, None) for h in headers], [])
+    add_help_sheet(wb, "it-systems")
     return _workbook_bytes(wb), "Шаблон_ИТ-системы.xlsx"

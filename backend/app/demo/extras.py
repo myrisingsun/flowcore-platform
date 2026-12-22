@@ -1,5 +1,6 @@
 """Демо Застройщика: зрелость, ИТ-системы, юридические должности и функциональная матрица."""
 
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import select
@@ -22,7 +23,8 @@ LEGAL_COUNT = 36
 LEGAL_WITH_CONTENT = 5
 MATURITY_COMMENT = "Демонстрационная оценка"
 # (название, производитель, тип, описание, владелец, номера процессов)
-SYSTEMS: list[tuple[str, str, str, str, str, str]] = [
+System = tuple[str, str, str, str, str, str]
+SYSTEMS: list[System] = [
     ("ERP-система", "Отечественный вендор", "Учётная", "Учёт и закупки", "Финансы",
      "1.1.2; 5.1; 5.2"),
     ("CRM продаж", "Внутренняя разработка", "Продажи", "Воронка и сделки", "Продажи",
@@ -47,11 +49,17 @@ async def _maturity(session: AsyncSession, user: User, numbers: list[str]) -> No
         await maturity.assess(session, DEVELOPER, number, 1 + i % 5, MATURITY_COMMENT, user)
 
 
-async def _systems(session: AsyncSession, user: User, known: set[str]) -> list[int]:
+def it_rows(systems: list[System], known: set[str]) -> list[list[Any]]:
+    """Лист ИТ-систем с шапкой; номера процессов — только из known."""
     rows: list[list[Any]] = [list(it_systems.TEMPLATE_HEADERS)]
-    for name, vendor, kind, description, owner, processes in SYSTEMS:
+    for name, vendor, kind, description, owner, processes in systems:
         wanted = "; ".join(n for n in processes.split("; ") if n in known)
         rows.append([name, vendor, kind, description, owner, wanted])
+    return rows
+
+
+async def _systems(session: AsyncSession, user: User, known: set[str]) -> list[int]:
+    rows = it_rows(SYSTEMS, known)
     report = await it_systems.import_systems(
         session, DEVELOPER, IT_FILE, book_bytes({it_systems.SHEET: rows}), user
     )
@@ -78,7 +86,9 @@ async def _it_maturity(
         )
 
 
-async def _legal(session: AsyncSession, user: User, positions: list[dict[str, Any]]) -> None:
+def legal_rows(positions: list[dict[str, Any]], entities: tuple[str, ...]) -> list[list[Any]]:
+    """Лист связки с шапкой: первые LEGAL_COUNT должностей оргструктуры, юрлица — по кругу;
+    ставок — rate должности, без него одна."""
     unique = list(
         {
             make_key(p["department"], p["block"], p["position"]): p
@@ -87,7 +97,7 @@ async def _legal(session: AsyncSession, user: User, positions: list[dict[str, An
     )[:LEGAL_COUNT]
     rows: list[list[Any]] = [list(LINK_TITLES.values())]
     for i, p in enumerate(unique):
-        entity = ENTITIES[i % 2]
+        entity = entities[i % len(entities)]
         rows.append(
             [
                 make_key(p["department"], p["block"], p["position"]),
@@ -97,9 +107,14 @@ async def _legal(session: AsyncSession, user: User, positions: list[dict[str, An
                 entity,
                 p["department"],
                 p["position"],
-                1,
+                p.get("rate", 1),
             ]
         )
+    return rows
+
+
+async def _legal(session: AsyncSession, user: User, positions: list[dict[str, Any]]) -> None:
+    rows = legal_rows(positions, ENTITIES)
     report = await legal_import.import_links(
         session, DEVELOPER, LEGAL_FILE, book_bytes({"Связка": rows}), user
     )
@@ -133,20 +148,36 @@ async def _legal(session: AsyncSession, user: User, positions: list[dict[str, An
         )
 
 
-async def _matrix(
-    session: AsyncSession, user: User, positions: list[dict[str, Any]], numbers: list[str]
-) -> None:
+# (порядок строки, должность) -> «Функционал», «Требования к должности», «Бизнес-процессы»
+FmTexts = Callable[[int, dict[str, Any]], tuple[str, str, str]]
+
+
+def round_robin_texts(numbers: list[str]) -> FmTexts:
+    """Тексты строк матрицы демо-набора: процессы — по кругу, без пропусков."""
+    leaves = [n for n in numbers if n.count(".") >= 1]
+
+    def texts(i: int, _: dict[str, Any]) -> tuple[str, str, str]:
+        own, part = leaves[i % len(leaves)], leaves[(i * 7 + 3) % len(leaves)]
+        return (
+            "Выполняет функции по закреплённым процессам",
+            "Профильное образование",
+            f"Владеет {own}; Участвует {part}",
+        )
+
+    return texts
+
+
+def fm_rows(positions: list[dict[str, Any]], texts: FmTexts) -> list[list[Any]]:
+    """Лист функциональной матрицы с шапкой: строка на номер матрицы."""
     first: dict[int, dict[str, Any]] = {}
     for p in positions:
         if p.get("fm_row") is not None:
             first.setdefault(p["fm_row"], p)
-    leaves = [n for n in numbers if n.count(".") >= 1]
     rows: list[list[Any]] = [
         ["№ п/п", "Дирекция", "Отдел", "Группа", "Должность", "Функционал",
          "Требования к должности", "Бизнес-процессы", "Драйвер численности"]
     ]  # fmt: skip
     for i, (n, p) in enumerate(sorted(first.items())):
-        own, part = leaves[i % len(leaves)], leaves[(i * 7 + 3) % len(leaves)]
         rows.append(
             [
                 n,
@@ -154,12 +185,17 @@ async def _matrix(
                 p["department"],
                 p["block"] or "-",
                 p["position"],
-                "Выполняет функции по закреплённым процессам",
-                "Профильное образование",
-                f"Владеет {own}; Участвует {part}",
+                *texts(i, p),
                 p["driver"],
             ]
         )
+    return rows
+
+
+async def _matrix(
+    session: AsyncSession, user: User, positions: list[dict[str, Any]], numbers: list[str]
+) -> None:
+    rows = fm_rows(positions, round_robin_texts(numbers))
     report = await fm_import.import_fm(
         session, DEVELOPER, FM_FILE, book_bytes({fm_import.SHEET: rows}), user.id
     )

@@ -41,6 +41,7 @@ import {
   type FormValues,
 } from './paramsForm'
 import { useContour } from '../contour/useContour'
+import { TemplateButtons } from '../imports/TemplateButtons'
 import { RequestImport } from './RequestImport'
 import { useCanWrite } from './useCanWrite'
 import styles from './Requests.module.css'
@@ -522,9 +523,17 @@ function RequestForm({ schema, request }: { schema: ParamsSchema; request: Reque
           Режим просмотра: изменять запросы могут администратор и пользователь.
         </p>
       ) : null}
-      {canWrite && !request ? (
-        <RequestImport schema={schema} hasInput={hasInput} onApply={applyDraft} />
-      ) : null}
+      {request ? null : canWrite ? (
+        <RequestImport
+          schema={schema}
+          hasInput={hasInput}
+          onApply={applyDraft}
+          hasPhases={Object.values(watchedPhases).some(Boolean)}
+          onGoToPhases={() => goTo('sec-phases')}
+        />
+      ) : (
+        <TemplateButtons template="request" example="request" />
+      )}
 
       <div className={styles.formLayout}>
         <Card id={STEPS_ID} className={styles.steps} aria-label="Разделы запроса">

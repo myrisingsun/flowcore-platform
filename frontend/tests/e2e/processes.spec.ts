@@ -1249,7 +1249,10 @@ test('admin: «Загрузки» — скачать карту, предпро�
   )
   await page.goto('/developer/imports')
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Скачать текущую карту' }).click()
+  await page
+    .getByRole('region', { name: 'Карта бизнес-процессов' })
+    .getByRole('button', { name: 'Скачать шаблон' })
+    .click()
   expect((await downloadPromise).suggestedFilename()).toBe('Карта_процессов-05122026.xlsx')
 
   await page.getByLabel('Файл: Карта бизнес-процессов').setInputFiles({

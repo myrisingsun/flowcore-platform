@@ -12,11 +12,11 @@
 
 .zones {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--sp-5);
 }
 
-/* Зона загрузки и действие над ней (шаблон): зона занимает всю высоту ряда, кнопка — под ней */
+/* Зона загрузки и файлы к ней: зона занимает всю высоту ряда, шаблон и пример — под ней */
 .zoneStack {
   display: flex;
   flex-direction: column;
@@ -27,8 +27,31 @@
   flex: 1;
 }
 
-.zoneStack > button {
-  align-self: flex-start;
+/* Что даёт загрузка и что загрузить до неё */
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.about strong {
+  font-weight: var(--fw-semibold);
+}
+
+/* «Скачать шаблон», «Скачать пример» и предупреждение о примере */
+.files {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.fileButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
 }
 
 .zone {

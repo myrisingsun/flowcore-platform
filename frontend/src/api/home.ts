@@ -21,13 +21,21 @@ export type HomeNotifications = S['HomeNotificationsOut']
 export type HomeCommittee = S['HomeCommitteeOut']
 export type HomeMeeting = S['HomeMeeting']
 export type HomeLinking = S['HomeLinkingOut']
+export type Readiness = S['ReadinessOut']
+export type ReadinessStep = S['ReadinessStepOut']
 
 /** Ключ кэша главной: первый элемент — контур (сводки контуров не смешиваются). */
 export const HK = {
   get summary() {
     return scoped('home', 'summary')
   },
+  get readiness() {
+    return scoped('home', 'readiness')
+  },
 }
 
 /** Сводка главной контура (GET /home/summary): блоки с available/error, без ФИО. */
 export const fetchHomeSummary = () => apiFetch<HomeSummary>('/home/summary')
+
+/** Состояние заполнения контура (GET /home/readiness): шаги по порядку, счётчики и даты. */
+export const fetchReadiness = () => apiFetch<Readiness>('/home/readiness')

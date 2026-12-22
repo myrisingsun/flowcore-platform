@@ -209,3 +209,23 @@ class HomeSummaryOut(BaseModel):
     it_systems: HomeItSystemsOut
     audit: HomeAuditOut
     risks: HomeRisksOut | None
+
+
+# ---------- состояние заполнения ----------
+
+
+class ReadinessStepOut(BaseModel):
+    """Шаг заполнения контура: счётчик записей, дата последней загрузки или изменения;
+    missing — коды незаданных параметров портфеля, только у settings."""
+
+    id: Literal["org", "processes", "fm", "it_systems", "legal", "risks", "settings", "request"]
+    required: bool
+    done: bool
+    count: int
+    updated_at: datetime | None
+    missing: list[str]
+
+
+class ReadinessOut(BaseModel):
+    contour: str
+    steps: list[ReadinessStepOut]

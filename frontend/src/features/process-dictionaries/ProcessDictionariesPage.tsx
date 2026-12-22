@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { downloadDictionaryTemplate, fetchProcessModel, PMK } from '../../api/processModel'
+import { fetchProcessModel, PMK } from '../../api/processModel'
 import { errorText } from '../../api/reference'
 import { Button, Tabs } from '../../components'
 import { useContour } from '../contour/useContour'
+import { TemplateButtons } from '../imports/TemplateButtons'
 import { useCanEdit } from '../useCanEdit'
-import { useDownload } from '../useDownload'
 import mStyles from '../maturity/Maturity.module.css'
 import { ConditionsTab } from './ConditionsTab'
 import { EntriesTab } from './EntriesTab'
@@ -37,7 +37,6 @@ export function ProcessDictionariesPage() {
   const tab: TabId = isTab(tabParam) ? tabParam : 'artifacts'
   const openId = Number(params.get('id')) || null
   const canEdit = useCanEdit()
-  const download = useDownload()
   const [importing, setImporting] = useState(false)
   const model = useQuery({ queryKey: PMK.model, queryFn: fetchProcessModel })
 
@@ -55,18 +54,12 @@ export function ProcessDictionariesPage() {
           <h2 className={mStyles.title}>Справочники процессов</h2>
         </div>
         <div className={styles.headActions}>
-          <Button
-            variant="secondary"
-            disabled={download.pending}
-            onClick={() => download.run(() => downloadDictionaryTemplate(tab))}
-          >
-            {download.pending ? 'Готовим файл…' : 'Скачать шаблон'}
-          </Button>
           {canEdit ? (
             <Button variant="secondary" onClick={() => setImporting(true)}>
               Загрузить из Excel
             </Button>
           ) : null}
+          <TemplateButtons template={tab} example={tab} />
         </div>
       </div>
       <Tabs label="Справочники процессов" items={[...TABS]} value={tab} onChange={setTab} />

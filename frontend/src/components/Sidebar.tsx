@@ -22,6 +22,7 @@ import {
   IconExchange,
   IconFlag,
   IconGradeRules,
+  IconGuide,
   IconHome,
   IconItMaturity,
   IconItSystems,
@@ -92,7 +93,10 @@ export const RISK_IMPORT_HASH = '#risk-matrix'
 const NAV_SECTIONS: NavSection[] = [
   {
     id: 'home',
-    items: [{ to: '', label: 'Главная', icon: <IconHome />, end: true }],
+    items: [
+      { to: '', label: 'Главная', icon: <IconHome />, end: true },
+      { to: '/guide', label: 'Начало работы', icon: <IconGuide /> },
+    ],
   },
   {
     id: 'calc',
@@ -272,6 +276,19 @@ function visibleSections(
         .filter((group) => group.items.length > 0),
     }))
     .filter((section) => section.items.length > 0 || section.groups.length > 0)
+}
+
+/** Пункты меню контура и роли списком: адрес (с якорем) и название — страница «Начало работы». */
+// eslint-disable-next-line react-refresh/only-export-components
+export function navItems(
+  calcEnabled: boolean,
+  riskEnabled: boolean,
+  canEdit: boolean,
+  isServiceAdmin: boolean,
+): { to: string; label: string }[] {
+  return visibleSections(calcEnabled, riskEnabled, canEdit, isServiceAdmin)
+    .flatMap((section) => [...section.items, ...section.groups.flatMap((group) => group.items)])
+    .map((item) => ({ to: item.to + (item.hash ?? ''), label: item.label }))
 }
 
 /** Пункты с якорем: на их адресе одноимённый пункт без якоря («Загрузки») не активен. */

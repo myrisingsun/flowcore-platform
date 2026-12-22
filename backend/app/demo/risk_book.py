@@ -16,8 +16,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from openpyxl import Workbook
+from openpyxl.styles import Alignment
+from openpyxl.utils import get_column_letter
 
 from app.domain.risk.scoring import zone_code_by_name
+from app.services.export import _BOLD, _BORDER, _FONT, _style_head
 
 SHEET_TITLES = (
     "0. Читать первым",
@@ -55,6 +58,63 @@ FIN_CRITERIA = (
     "1 – 10 млн ₽",
     "10 – 40 млн ₽",
     "> 40 млн ₽",
+)
+# критерии уровней 1–5 демо-книги и шаблона: операционный, безопасность, надзорный,
+# репутационный (финансовый — FIN_CRITERIA); без demo — нумерованные заглушки
+CRITERIA = (
+    (
+        "Сбой в одном помещении или подъезде, дежурная смена устраняет его в тот же день",
+        "Опасная ситуация без пострадавших, устранена на месте",
+        "Устное замечание, исправлено без письменного ответа",
+        "Единичная жалоба, вопрос снят одним ответом",
+    ),
+    (
+        "Перерыв услуги в одном доме до суток, нужен выезд подрядчика",
+        "Лёгкая травма одного человека, достаточно первой помощи",
+        "Письменная претензия или замечание, исправлено в срок без штрафа",
+        "Несколько похожих жалоб жителей одного дома за месяц",
+    ),
+    (
+        "Услуги нет в одном доме дольше суток, или перерывы повторяются в течение месяца",
+        "Травма одного человека с временной потерей трудоспособности",
+        "Предписание надзорного органа, штраф или судебный спор с одним собственником",
+        "Недовольство большинства жителей дома, обсуждение в городских сообществах",
+    ),
+    (
+        "Услуги нет в нескольких домах, нужны аварийный режим и резервные подрядчики",
+        "Тяжёлая травма одного человека или временная потеря трудоспособности у нескольких",
+        "Повторные предписания, крупный штраф или коллективный иск собственников",
+        "Публикации в городских СМИ, жители нескольких домов хотят сменить управляющую компанию",
+    ),
+    (
+        "Дом не обслуживается: отключены жизненно важные системы или прекращено управление",
+        "Гибель человека или тяжёлые травмы нескольких людей",
+        "Приостановка деятельности или лишение лицензии на управление домами",
+        "Огласка в региональных СМИ, собственники массово расторгают договоры управления",
+    ),
+)
+# шкала вероятности A (реже всего) … E (чаще всего): определение, как применять
+PROBABILITY = (
+    (
+        "Очень редко: реже одного раза в 5 лет",
+        "За последние 5 лет случаев не было, условий для события сейчас нет",
+    ),
+    (
+        "Редко: один раз в 2–5 лет",
+        "За последние 5 лет был случай, но в последние 2 года — ни одного",
+    ),
+    (
+        "Возможно: примерно один раз в год",
+        "За последние 2 года был один или два случая",
+    ),
+    (
+        "Часто: несколько раз в год",
+        "За последние 12 месяцев было от 2 до 11 случаев",
+    ),
+    (
+        "Постоянно: раз в месяц и чаще",
+        "За последние 12 месяцев было 12 случаев и больше, или событие происходит сейчас",
+    ),
 )
 GREEN = "Зелёная — принятие риска"
 YELLOW = "Жёлтая — мониторинг и контроль (УК)"
@@ -322,6 +382,8 @@ class BookTheme:
     type_names: tuple[str, ...]
     levels: tuple[str, ...]
     fin_criteria: tuple[str, ...]
+    criteria: tuple[tuple[str, str, str, str], ...]  # demo: уровень 1–5 -> как CRITERIA
+    probability: tuple[tuple[str, str], ...]  # demo: A … E -> определение, как применять
     zones: tuple[tuple[str, str, str, str], ...]  # зелёная … красная: зона, стратегия, …
     legal_entities: tuple[str, ...]
     violation_groups: tuple[str, ...]
@@ -356,6 +418,7 @@ class BookOptions:
     origin: str = ORIGIN  # «Происхождение записи» каждой строки реестра
     demo: bool = False  # демо-набор: без тестовых маркеров и редакционных пометок (demo_clean)
     theme: BookTheme = field(default_factory=lambda: THEME_MC)  # тексты книги контура
+    blank: bool = False  # шаблон: методика (листы 0–2, 5) заполнена, остальные — только шапки
 
 
 def risks(levels: dict[str, int] | None = None, theme: BookTheme | None = None) -> list[SynthRisk]:
@@ -502,9 +565,85 @@ def _summary(ws: Any, items: list[SynthRisk], theme: BookTheme) -> None:
         ws.append([name, cnt])
 
 
+# лист 0 шаблона: попадает в паспорт методики контура, поэтому без слов о демо-данных
+_BLANK_ABOUT = (
+    ("Назначение", "Реестр рисков контура: оценка, меры предупреждения и показатели"),
+    ("Правило", "Приоритет, балл и зона рассчитываются по уровню последствий и вероятности"),
+)
+
+
+_BLANK_OBJECTS = 50  # пустых строк под объекты листа 7 шаблона, до таблицы групп нарушений
+
+
+def _blank_theme(theme: BookTheme) -> BookTheme:
+    """Тема без строк, которые загрузка записала бы в данные контура: реестр, чек-лист,
+    юрлица и группы нарушений листа 7, комитет, план и вопросы."""
+    return replace(
+        theme,
+        risks=(),
+        about=_BLANK_ABOUT,
+        legal_entities=(),
+        violation_groups=(),
+        checklist=(),
+        committee=(),
+        committee_empty=(),
+        plan=(),
+        questions=(),
+    )
+
+
+# ширина столбцов листов 0–10 (демо-книга и шаблон)
+_WIDTHS: tuple[tuple[int, ...], ...] = (
+    (22, 90),
+    (34, 44, 44, 40, 40, 44),
+    (44, 40, 32, 30, 10, 10),
+    (9, 22, 24, 34, 44, 32, 8, 8, 8, 8, 8, 20, 20, 13, 8, 28, 44, 28, 28, 28, 36, 26, 26, 12),
+    (34, 12, 12, 12, 14, 12),
+    (22, 32, 9, 20, 32, 26, 20),
+    (6, 9, 14, 24, 26, 38, 18, 32, 26, 20),
+    (30, 24, 16, 16, 13, 13, 13, 13),
+    (12, 14, 16, 38, 28, 30, 13, 32, 14, 38, 14, 28, 14),
+    (6, 44, 30, 24, 34, 16),
+    (6, 44, 36, 32),
+)
+# первая ячейка строк-шапок
+_HEADS = frozenset(
+    ("Раздел", "Уровень последствий", "Код", "Последствия ↓ / Вероятность →", "Зона", "ID",
+     "Категория", "Источник риска", "Источник", "№", "Объект (юрлицо)", "Группа нарушений",
+     "ID записи")
+)  # fmt: skip
+
+
+def _style(wb: Workbook) -> None:
+    """Оформление демо-книги и шаблона, значения не меняются: шапки — как в выгрузках,
+    ширина столбцов, перенос текста (стиль столбца — и для пустых строк, которые заполнят
+    вручную), закреплённая шапка реестра. Строка из одной ячейки — заголовок или пояснение:
+    без рамки и переноса."""
+    wrap = Alignment(vertical="top", wrap_text=True)
+    for ws, widths in zip(wb.worksheets, _WIDTHS, strict=True):
+        for i, width in enumerate(widths, 1):
+            column = ws.column_dimensions[get_column_letter(i)]
+            column.width, column.font, column.alignment = width, _FONT, wrap
+        span = 0  # столбцов в текущей таблице — по её шапке
+        for row in ws.iter_rows():
+            filled = [c for c in row if c.value is not None]
+            if len(filled) < 2:
+                for cell in filled:
+                    cell.font = _BOLD if cell.row == 1 else _FONT
+                    cell.alignment = Alignment(vertical="top")
+            elif row[0].value in _HEADS:
+                span = filled[-1].column
+                for cell in row[:span]:
+                    _style_head(cell)
+            else:
+                for cell in row[:span]:
+                    cell.font, cell.border, cell.alignment = _FONT, _BORDER, wrap
+    wb.worksheets[3].freeze_panes = "A3"
+
+
 def build_book(opts: BookOptions | None = None) -> bytes:
     opts = opts or BookOptions()
-    theme = opts.theme
+    theme = _blank_theme(opts.theme) if opts.blank else opts.theme
     items = opts.items if opts.items is not None else risks(opts.levels, theme)
     items = [replace(r, zones=theme.zone_names) for r in items]  # P и сводка — по зонам темы
     if opts.demo:
@@ -525,20 +664,29 @@ def build_book(opts: BookOptions | None = None) -> bytes:
     s1.append(["Оценивается по наибольшему последствию"])
     s1.append(["Уровень последствий", *theme.type_names])
     for lvl, name in enumerate(theme.levels, start=1):
-        s1.append([name, f"Операционный критерий {lvl}", theme.fin_criteria[lvl - 1],
-                   f"Критерий безопасности {lvl}", f"Надзорный критерий {lvl}",
-                   f"Репутационный критерий {lvl}"])  # fmt: skip
+        oper, safety, legal, reputation = (
+            theme.criteria[lvl - 1]
+            if opts.demo
+            else (
+                f"Операционный критерий {lvl}",
+                f"Критерий безопасности {lvl}",
+                f"Надзорный критерий {lvl}",
+                f"Репутационный критерий {lvl}",
+            )
+        )
+        s1.append([name, oper, theme.fin_criteria[lvl - 1], safety, legal, reputation])
     s1.append([])
     s1.append(["Шкала вероятности (A → E)"])
     s1.append(["Код", "Определение", "Как применять"])
-    for p in PROBS:
-        s1.append([p, f"Определение {p}", f"Правило {p}"])
+    for p, texts in zip(PROBS, theme.probability, strict=True):
+        s1.append([p, *(texts if opts.demo else (f"Определение {p}", f"Правило {p}"))])
 
     s2.append(["Матрица приоритета (синтетика)"])
     s2.append([])
     s2.append(["Последствия ↓ / Вероятность →", *PROBS])
     for lvl in range(1, 6):
-        s2.append([theme.levels[lvl - 1][:14], *(f"{p}{lvl}" for p in PROBS)])
+        name = theme.levels[lvl - 1]
+        s2.append([name if opts.demo else name[:14], *(f"{p}{lvl}" for p in PROBS)])
     s2.append([])
     s2.append(["Стратегии по зонам"])
     s2.append(["Зона", "Стратегия", "Что делает владелец риска", "Периодичность отчёта"])
@@ -576,13 +724,17 @@ def build_book(opts: BookOptions | None = None) -> bytes:
                "Итог — М1", "Итог — М2", "Итог — М3", "Средний"])  # fmt: skip
     for name in theme.legal_entities:
         s7.append([name, theme.object_manager, None, 1, 10, 10, 10, 10])
+    if opts.blank:  # место для объектов: таблица читается до первой пустой строки
+        for _ in range(_BLANK_OBJECTS):
+            s7.append([])
     s7.append([])
-    s7.append([theme.legal_entities[0]])
+    s7.append([*theme.legal_entities[:1]])
     s7.append(["Группа нарушений", "Нарушений — М1", "Нарушений — М2", "Нарушений — М3",
                None, "Балл — М1", "Балл — М2", "Балл — М3"])  # fmt: skip
     for g in theme.violation_groups:
         s7.append([g, 0, 0, 0, None, 10, 10, 10])
-    s7.append(["Итог объекта", None, None, None, None, 10, 10, 10])
+    if theme.violation_groups:
+        s7.append(["Итог объекта", None, None, None, None, 10, 10, 10])
 
     s8.append(["Реестр рисков и протокол комитета"])
     s8.append(["ID записи", "Риск (ID реестра)", "Дата регистрации", "Риск / событие",
@@ -615,6 +767,7 @@ def build_book(opts: BookOptions | None = None) -> bytes:
                 for cell in row:
                     if isinstance(cell.value, str):
                         cell.value = demo_clean(cell.value, theme)
+        _style(wb)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -622,7 +775,7 @@ def build_book(opts: BookOptions | None = None) -> bytes:
 
 # демо: точные замены значений ячеек; затем — вычёркивание пометок и «(синтетика)»
 _DEMO_EXACT = {
-    "Тестовая книга той же структуры": "Книга той же структуры, что и методика УК",
+    "Тестовая книга той же структуры": "Матрица рисков управляющей компании",
     "Три вымышленных юрлица [уточнить]": "Три юридических лица управляющей компании",
     "Данные вымышлены": "Данные демонстрационные",
     LEGAL_ENTITIES[0]: "ООО «Демо Сервис»",
@@ -731,6 +884,8 @@ THEME_MC = BookTheme(
     type_names=TYPE_NAMES,
     levels=LEVELS,
     fin_criteria=FIN_CRITERIA,
+    criteria=CRITERIA,
+    probability=PROBABILITY,
     zones=ZONES,
     legal_entities=LEGAL_ENTITIES,
     violation_groups=VIOLATION_GROUPS,

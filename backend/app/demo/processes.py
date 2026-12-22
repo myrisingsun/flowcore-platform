@@ -298,6 +298,13 @@ KINDS = {"1": MAIN, "2": MAIN, "3": MAIN, "4": MAIN, "5": SUPPORT, "6": SUPPORT,
 
 BUYERS, CONTRACTORS, BANK = "Покупатели", "Подрядчики", "Банк"
 EXPERTS, SUPPLIERS = "Органы экспертизы", "Поставщики"
+PARTIES: dict[str, str] = {
+    BUYERS: "Заключают договоры, принимают лоты, обращаются по гарантии",
+    CONTRACTORS: "Участвуют в тендерах, выполняют строительно-монтажные работы",
+    BANK: "Проектное финансирование строительства",
+    EXPERTS: "Проверяют проектную документацию",
+    SUPPLIERS: "Поставляют материалы и оборудование",
+}
 YES = "да"
 # (источник, название, получатель, запускает получателя, условия); внешняя сторона — «@Название»
 FLOWS: list[tuple[str, str, str, bool, str | None]] = [
@@ -340,6 +347,17 @@ FLOWS: list[tuple[str, str, str, bool, str | None]] = [
     ("2.2", "Пакет документов на экспертизу", "@" + EXPERTS, False, None),
     ("@" + SUPPLIERS, "Счета на оплату", "5.2.2", False, None),
 ]
+# вид передаваемого по связям; остальное — «Документ»
+ARTIFACT_KINDS: dict[str, str] = {
+    "Поступление оплаты по договорам": "Информация",
+    "Доступ к информационным системам": "Другое",
+    "Данные для отчётности": "Информация",
+    "Гарантийные обращения": "Информация",
+    "Обращение покупателя": "Информация",
+    "Заявки покупателей": "Информация",
+    "Принятые сотрудники": "Другое",
+    "Решение о финансировании": "Решение",
+}
 # (процесс, точка, вид, описание, ответственный)
 POINTS: list[tuple[str, str, str, str, Role]] = [
     (
@@ -509,9 +527,10 @@ def _points(labels: _Labels) -> list[list[Any]]:
     return rows
 
 
-def _conditions() -> list[list[Any]]:
+def condition_rows(conditions: list[tuple[str, str, list[str]]]) -> list[list[Any]]:
+    """Лист «Условия» с шапкой: строка на значение, описание — в первой строке условия."""
     rows: list[list[Any]] = [list(process_conditions.TITLES.values())]
-    for condition, description, values in CONDITIONS:
+    for condition, description, values in conditions:
         for i, value in enumerate(values):
             rows.append([condition, value, description if i == 0 else None])
     return rows
@@ -526,6 +545,6 @@ def developer_processes_xlsx(labels: list[str]) -> bytes:
             process_import.SHEET: _processes(pick),
             process_flows.SHEET: _flows(),
             control_points.SHEET: _points(pick),
-            process_conditions.SHEET: _conditions(),
+            process_conditions.SHEET: condition_rows(CONDITIONS),
         }
     )

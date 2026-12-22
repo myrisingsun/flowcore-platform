@@ -25,6 +25,7 @@ FlowCore — веб-сервис для HR- и процессной функци
 - **Органиграмма.** Оргструктура из Excel, дерево с численностью, PDF в браузере.
 - **Документы.** Пакет документов по расчёту (Word / Excel), должностные инструкции в DOCX / PDF через очередь заданий.
 - **Два контура.** «Застройщик» и «Управляющая компания» (УК; названия задаёт администратор) — данные и роли каждого контура раздельны; роли «Администратор», «Пользователь», «Гость».
+- **Начало работы.** Страница с порядком заполнения контура и описанием модулей; у каждой загрузки — пример с вымышленными данными, у загрузок из Excel и формы запроса — и шаблон.
 - **Демо-набор.** Вымышленная организация для показа: администратор заполняет оба контура в «Настройки сервиса» → «Данные сервиса» (на сервере с флагом `ALLOW_DATA_RESET=true`).
 
 Руководство пользователя — [docs/user-guide.md](docs/user-guide.md), требования и архитектура — [docs/README.md](docs/README.md) и [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -117,6 +118,7 @@ FlowCore is a web service for an organization's HR and process office: target he
 - **Org chart.** Org structure from Excel, tree with headcount, PDF generated in the browser.
 - **Documents.** Calculation document package (Word / Excel), job descriptions in DOCX / PDF via a job queue.
 - **Two contours.** "Developer" and "Management company" (names are set by the administrator) — data and roles are separated per contour; roles: Administrator, User, Guest.
+- **Getting started.** A page with the order for filling a contour and a description of each module; every upload has an example with fictional data, and Excel uploads and the request form also have a template.
 - **Demo set.** A fictional organization for demonstrations: the administrator fills both contours in "Service settings" → "Service data" (on a server with `ALLOW_DATA_RESET=true`).
 
 User guide (Russian) — [docs/user-guide.md](docs/user-guide.md); requirements and architecture — [docs/README.md](docs/README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

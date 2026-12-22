@@ -56,6 +56,15 @@ async def _scenarios(session: AsyncSession, user: User) -> None:
         )
 
 
+def developer_risk_book() -> bytes:
+    """Книга рисков v3 Застройщика."""
+    return build_book(
+        BookOptions(
+            items=developer_risk_set(), theme=THEME_DEVELOPER, origin=BOOK_ORIGIN, demo=True
+        )
+    )
+
+
 async def fill_developer(session: AsyncSession, user: User) -> None:
     """Заполняет контур Застройщика. Нейтральный seed (`load_neutral_seed`) уже загружен."""
     positions = neutral_positions()
@@ -87,12 +96,9 @@ async def fill_developer(session: AsyncSession, user: User) -> None:
     await _scenarios(session, user)
     await fill_developer_extras(session, user, positions)
     await fill_requests(session, user)
-    book = build_book(
-        BookOptions(
-            items=developer_risk_set(), theme=THEME_DEVELOPER, origin=BOOK_ORIGIN, demo=True
-        )
+    risks = await risk_import.import_v3(
+        session, DEVELOPER, BOOK_FILE, developer_risk_book(), user.id
     )
-    risks = await risk_import.import_v3(session, DEVELOPER, BOOK_FILE, book, user.id)
     unmatched = risks.report["unmatched"]
     check(
         "developer_risks",
@@ -100,4 +106,5 @@ async def fill_developer(session: AsyncSession, user: User) -> None:
         owners=len(unmatched["owners"]),
         controls=len(unmatched["controls"]),
         processes=len(unmatched["processes"]),
+        responders=len(unmatched["responders"]),
     )

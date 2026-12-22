@@ -94,7 +94,7 @@ async def upload_rows(
 
 def sheets(r: httpx.Response) -> tuple[Worksheet, Worksheet]:
     wb = load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames == ["Оргструктура", "Должности"]
+    assert wb.sheetnames == ["Оргструктура", "Должности", "Как заполнять"]
     return wb["Оргструктура"], wb["Должности"]
 
 
@@ -272,7 +272,7 @@ async def test_template_no_import_headers_only(
     assert r.headers["cache-control"] == "no-store"
     assert unquote(r.headers["content-disposition"].split("''")[1]) == "Оргструктура.xlsx"
     wb = load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames == ["Оргструктура"]
+    assert wb.sheetnames == ["Оргструктура", "Как заполнять"]
     ws = wb["Оргструктура"]
     assert [c.value for c in ws[1]] == HEAD
     assert ws.max_row == 1

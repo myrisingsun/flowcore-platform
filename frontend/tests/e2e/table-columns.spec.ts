@@ -22,6 +22,11 @@ async function openRegister(page: Page) {
   await page.goto('/mc/risks')
   await expect(page.getByRole('table', { name: 'Реестр рисков' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'R-01', exact: true })).toBeVisible()
+  // веб-шрифт меняет естественные ширины: ждём его и повторный замер столбцов
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  })
 }
 
 test('скрыть столбец, изменить ширину — после перезагрузки настройки сохранены', async ({

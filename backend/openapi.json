@@ -388,6 +388,78 @@
         }
       }
     },
+    "/api/v1/home/readiness": {
+      "get": {
+        "tags": [
+          "home"
+        ],
+        "summary": "Readiness",
+        "description": "Состояние заполнения контура (спринт 54): шаги по порядку — любая роль контура.\nТолько счётчики, даты и коды незаданных параметров портфеля; no-store.",
+        "operationId": "readiness_api_v1_home_readiness_get",
+        "parameters": [
+          {
+            "name": "X-Contour",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "developer",
+                    "mc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур.",
+              "title": "X-Contour"
+            },
+            "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур."
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/org": {
       "post": {
         "tags": [
@@ -770,6 +842,71 @@
         }
       }
     },
+    "/api/v1/imports/fm/template.xlsx": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Fm Template Xlsx",
+        "description": "Шаблон функциональной матрицы (спринт 54): строки загруженной матрицы, без неё — номера\nи должности контура; номеров нет — только шапка.",
+        "operationId": "fm_template_xlsx_api_v1_imports_fm_template_xlsx_get",
+        "parameters": [
+          {
+            "name": "X-Contour",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "developer",
+                    "mc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур.",
+              "title": "X-Contour"
+            },
+            "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур."
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/processes": {
       "post": {
         "tags": [
@@ -1041,9 +1178,97 @@
           "imports"
         ],
         "summary": "It Systems Template",
-        "description": "Шаблон .xlsx для импорта справочника ИТ-систем (только шапка).",
+        "description": "Шаблон .xlsx для импорта справочника ИТ-систем (шапка и лист «Как заполнять»).",
         "operationId": "it_systems_template_api_v1_imports_it_systems_template_get",
         "parameters": [
+          {
+            "name": "X-Contour",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "developer",
+                    "mc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур.",
+              "title": "X-Contour"
+            },
+            "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур."
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/examples/{kind}": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Example File",
+        "description": "Пример файла загрузки с вымышленными данными (спринт 54) — любая роль контура. Из\nнастроек контура берутся только название организации и логотип — для формы запроса;\nостальные данные контура не читаются. Нет примера для контура (матрица и запрос в УК) — 404.",
+        "operationId": "example_file_api_v1_imports_examples__kind__get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "org",
+                "processes",
+                "fm",
+                "it-systems",
+                "legal",
+                "artifacts",
+                "parties",
+                "points",
+                "conditions",
+                "risks",
+                "request",
+                "diagram"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
           {
             "name": "X-Contour",
             "in": "header",
@@ -2743,6 +2968,71 @@
               "title": "Q"
             }
           },
+          {
+            "name": "X-Contour",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "developer",
+                    "mc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур.",
+              "title": "X-Contour"
+            },
+            "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур."
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/template.docx": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Request Template",
+        "description": "Незаполненная форма запроса на расчёт (Прил. 2) с логотипом контура — для «Загрузить\nформу»; только контур с методикой расчёта.",
+        "operationId": "request_template_api_v1_requests_template_docx_get",
+        "parameters": [
           {
             "name": "X-Contour",
             "in": "header",
@@ -12206,6 +12496,71 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/risk/imports/template.xlsx": {
+      "get": {
+        "tags": [
+          "risk"
+        ],
+        "summary": "Template Xlsx",
+        "description": "Шаблон книги рисков v3 (спринт 54): методика и грейды заполнены, реестр и остальные\nлисты — только шапки, последний лист — «Как заполнять». Данных контура в файле нет.",
+        "operationId": "template_xlsx_api_v1_risk_imports_template_xlsx_get",
+        "parameters": [
+          {
+            "name": "X-Contour",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "developer",
+                    "mc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур.",
+              "title": "X-Contour"
+            },
+            "description": "Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур."
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -41551,6 +41906,87 @@
           "images"
         ],
         "title": "PublicSettingsOut"
+      },
+      "ReadinessOut": {
+        "properties": {
+          "contour": {
+            "type": "string",
+            "title": "Contour"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessStepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contour",
+          "steps"
+        ],
+        "title": "ReadinessOut"
+      },
+      "ReadinessStepOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "org",
+              "processes",
+              "fm",
+              "it_systems",
+              "legal",
+              "risks",
+              "settings",
+              "request"
+            ],
+            "title": "Id"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "required",
+          "done",
+          "count",
+          "updated_at",
+          "missing"
+        ],
+        "title": "ReadinessStepOut",
+        "description": "Шаг заполнения контура: счётчик записей, дата последней загрузки или изменения;\nmissing — коды незаданных параметров портфеля, только у settings."
       },
       "ReportChanged": {
         "properties": {

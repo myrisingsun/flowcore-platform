@@ -215,6 +215,47 @@ const pointLink = (id: number, number: string, point: number) => ({
 })
 const PROCESS_POINTS = [pointLink(1, '2.1.1', 2), pointLink(2, '2.2', 1), pointLink(3, '2.2.1', 1)]
 
+/** Как после демо-набора: у Застройщика не заданы G02 и G03, в УК — только обязательное и риски. */
+function readinessFixture(contour: string) {
+  const step = (id: string, required: boolean, count: number, missing: string[] = []) => ({
+    id,
+    required,
+    done: count > 0 && missing.length === 0,
+    count,
+    updated_at: count > 0 ? '2026-12-20T09:00:00Z' : null,
+    missing,
+  })
+  const steps =
+    contour === 'mc'
+      ? [
+          step('org', true, 40),
+          step('processes', true, 16),
+          step('it_systems', false, 0),
+          step('legal', false, 0),
+          step('risks', false, 51),
+        ]
+      : [
+          step('org', true, 150),
+          step('processes', true, 47),
+          step('fm', false, 43),
+          step('it_systems', false, 12),
+          step('legal', false, 30),
+          step('risks', false, 20),
+          step('settings', true, 7, ['G02', 'G03']),
+          step('request', true, 3),
+        ]
+  return { contour, steps }
+}
+
+/** Шаблоны загрузок, которых нет в других обработчиках мока: путь → имя файла. */
+const TEMPLATE_FILES: Record<string, string> = {
+  '/imports/org/template.xlsx': 'Оргструктура.xlsx',
+  '/imports/fm/template.xlsx': 'Шаблон_Функциональная_матрица.xlsx',
+  '/imports/it-systems/template': 'Шаблон_ИТ-системы.xlsx',
+  '/risk/imports/template.xlsx': 'Шаблон_Матрица_рисков.xlsx',
+  '/requests/template.docx': 'Шаблон_Запрос.docx',
+}
+
 const GET: Record<string, Handler | object> = {
   // логотип контура (спринт 31) — стандартный
   '/branding': { mode: 'default', version: 0 },
@@ -226,6 +267,8 @@ const GET: Record<string, Handler | object> = {
   },
   '/home/summary': (_u: URL, contour: string) =>
     contour === 'mc' ? mcAdminSummary() : developerSummary(),
+  // состояние заполнения (спринт 54): как после демо-набора
+  '/home/readiness': (_u: URL, contour: string) => readinessFixture(contour),
   '/requests': () => ({ items: [1, 2, 3, 7].map(requestItem), total: 4 }),
   '/requests/stats': {
     year: YEAR,
@@ -908,6 +951,20 @@ export async function mockApi(page: Page, { signedIn = true } = {}): Promise<Moc
           ? route.fulfill({ status: 204 })
           : json(reply.body, reply.status)
       }
+    }
+    // шаблоны и примеры загрузок (спринт 54); примеров матрицы и запроса в УК нет
+    const example = /^\/imports\/examples\/([a-z-]+)$/.exec(path)?.[1]
+    const fileName = example ? `Пример_${example}.xlsx` : TEMPLATE_FILES[path]
+    if (fileName && method === 'GET') {
+      if (contour === 'mc' && (example === 'fm' || example === 'request'))
+        return json({ detail: 'В этом контуре примера нет' }, 404)
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        },
+        body: Buffer.from('PK'),
+      })
     }
     if (path.startsWith('/risk/') && contour !== 'mc') return json({ detail: 'Не найдено' }, 404)
     if (path === '/risk/imports/v3' && method === 'POST') return json(riskImportFixture(), 201)

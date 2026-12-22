@@ -187,6 +187,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness
+         * @description Состояние заполнения контура (спринт 54): шаги по порядку — любая роль контура.
+         *     Только счётчики, даты и коды незаданных параметров портфеля; no-store.
+         */
+        get: operations["readiness_api_v1_home_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/org": {
         parameters: {
             query?: never;
@@ -267,6 +288,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/fm/template.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fm Template Xlsx
+         * @description Шаблон функциональной матрицы (спринт 54): строки загруженной матрицы, без неё — номера
+         *     и должности контура; номеров нет — только шапка.
+         */
+        get: operations["fm_template_xlsx_api_v1_imports_fm_template_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/processes": {
         parameters: {
             query?: never;
@@ -340,9 +382,31 @@ export interface paths {
         };
         /**
          * It Systems Template
-         * @description Шаблон .xlsx для импорта справочника ИТ-систем (только шапка).
+         * @description Шаблон .xlsx для импорта справочника ИТ-систем (шапка и лист «Как заполнять»).
          */
         get: operations["it_systems_template_api_v1_imports_it_systems_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/examples/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Example File
+         * @description Пример файла загрузки с вымышленными данными (спринт 54) — любая роль контура. Из
+         *     настроек контура берутся только название организации и логотип — для формы запроса;
+         *     остальные данные контура не читаются. Нет примера для контура (матрица и запрос в УК) — 404.
+         */
+        get: operations["example_file_api_v1_imports_examples__kind__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -593,6 +657,27 @@ export interface paths {
         };
         /** Export Registry */
         get: operations["export_registry_api_v1_requests_export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/template.docx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Request Template
+         * @description Незаполненная форма запроса на расчёт (Прил. 2) с логотипом контура — для «Загрузить
+         *     форму»; только контур с методикой расчёта.
+         */
+        get: operations["request_template_api_v1_requests_template_docx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2486,6 +2571,27 @@ export interface paths {
          *     несопоставленное, флаги качества и сверку кода/балла/зоны с файлом.
          */
         post: operations["upload_v3_api_v1_risk_imports_v3_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/imports/template.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Template Xlsx
+         * @description Шаблон книги рисков v3 (спринт 54): методика и грейды заполнены, реестр и остальные
+         *     листы — только шапки, последний лист — «Как заполнять». Данных контура в файле нет.
+         */
+        get: operations["template_xlsx_api_v1_risk_imports_template_xlsx_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8842,6 +8948,35 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ReadinessOut */
+        ReadinessOut: {
+            /** Contour */
+            contour: string;
+            /** Steps */
+            steps: components["schemas"]["ReadinessStepOut"][];
+        };
+        /**
+         * ReadinessStepOut
+         * @description Шаг заполнения контура: счётчик записей, дата последней загрузки или изменения;
+         *     missing — коды незаданных параметров портфеля, только у settings.
+         */
+        ReadinessStepOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "org" | "processes" | "fm" | "it_systems" | "legal" | "risks" | "settings" | "request";
+            /** Required */
+            required: boolean;
+            /** Done */
+            done: boolean;
+            /** Count */
+            count: number;
+            /** Updated At */
+            updated_at: string | null;
+            /** Missing */
+            missing: string[];
+        };
         /** ReportChanged */
         ReportChanged: {
             /** Key */
@@ -14098,6 +14233,40 @@ export interface operations {
             };
         };
     };
+    readiness_api_v1_home_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_org_imports_api_v1_imports_org_get: {
         parameters: {
             query?: never;
@@ -14276,6 +14445,38 @@ export interface operations {
             };
         };
     };
+    fm_template_xlsx_api_v1_imports_fm_template_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_process_imports_api_v1_imports_processes_get: {
         parameters: {
             query?: never;
@@ -14397,6 +14598,40 @@ export interface operations {
                 "X-Contour"?: ("developer" | "mc") | null;
             };
             path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    example_file_api_v1_imports_examples__kind__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                kind: "org" | "processes" | "fm" | "it-systems" | "legal" | "artifacts" | "parties" | "points" | "conditions" | "risks" | "request" | "diagram";
+            };
             cookie?: {
                 access_token?: string | null;
             };
@@ -15064,6 +15299,38 @@ export interface operations {
                 initiator?: string | null;
                 q?: string | null;
             };
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_template_api_v1_requests_template_docx_get: {
+        parameters: {
+            query?: never;
             header?: {
                 /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
                 "X-Contour"?: ("developer" | "mc") | null;
@@ -19136,6 +19403,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RiskImportOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_xlsx_api_v1_risk_imports_template_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

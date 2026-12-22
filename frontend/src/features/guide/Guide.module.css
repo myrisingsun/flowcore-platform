@@ -1,0 +1,299 @@
+/* «Начало работы» (спринт 54): шаги заполнения, карточки модулей, словарь. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.head,
+.stepBody,
+.moduleHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--fs-screen);
+  line-height: var(--lh-screen);
+  font-weight: var(--fw-semibold);
+}
+
+.lead,
+.meta {
+  color: var(--grey-500);
+}
+
+.meta {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* ---------- Шаги ---------- */
+
+.stepsCard {
+  padding: 0;
+  overflow: hidden;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-5);
+  border-left: 3px solid transparent;
+}
+
+.step + .step {
+  border-top: 1px solid var(--grey-200);
+}
+
+/* Следующий обязательный шаг: полоса, как у активного пункта меню, и подпись словами. */
+.next {
+  border-left-color: var(--sand-400);
+  background: var(--sand-100);
+}
+
+.number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--grey-400);
+  border-radius: 50%;
+  background: var(--white);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.numberDone {
+  border-color: var(--sand-400);
+  background: var(--sand-100);
+}
+
+.stepBody > p {
+  max-width: 72ch;
+}
+
+.stepBody strong {
+  font-weight: var(--fw-semibold);
+}
+
+.stepTitle,
+.moduleTitle {
+  margin: 0;
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+  font-weight: var(--fw-semibold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+/* список незаданных параметров длиннее строки телефона */
+.chips .state {
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+}
+
+.next .meta {
+  color: var(--graphite-700);
+}
+
+.warning {
+  padding-left: var(--sp-3);
+  border-left: 1.5px solid var(--error-600);
+}
+
+.stepActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+/* Кнопки — под текстом: рядом с ними тексту не хватает ширины. */
+@media (max-width: 1279px) {
+  .step {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .stepActions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767px) {
+  .step {
+    padding: var(--sp-4);
+  }
+
+  .stepBody,
+  .stepActions {
+    grid-column: 1 / -1;
+  }
+
+  .number {
+    grid-row: 1;
+  }
+}
+
+/* ---------- Модули ---------- */
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-5) var(--sp-7);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.block h5 {
+  margin: 0;
+  font-weight: var(--fw-semibold);
+}
+
+.howTo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--sp-5);
+}
+
+.howTo li::marker {
+  font-weight: var(--fw-semibold);
+}
+
+.moduleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.chevron {
+  display: inline-flex;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.sections {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sections li {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--grey-200);
+}
+
+.sections a {
+  font-weight: var(--fw-semibold);
+}
+
+/* ---------- Роли, контуры, словарь ---------- */
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-5);
+}
+
+.terms,
+.glossary {
+  display: grid;
+  gap: var(--sp-3) var(--sp-7);
+  margin: 0;
+}
+
+.glossary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.terms dt,
+.glossary dt {
+  font-weight: var(--fw-semibold);
+}
+
+.terms dd,
+.glossary dd {
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .columns,
+  .pair,
+  .glossary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .sections li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

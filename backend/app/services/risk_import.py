@@ -18,11 +18,14 @@ from sqlalchemy import delete, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import today_local
+from app.core.contours import DEVELOPER
 from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.db import risk_models as rm
 from app.db.base import Base
 from app.db.models import ChangeLog, Process
+from app.demo.risk_book import THEME_MC, BookOptions, build_book
+from app.demo.risk_book_developer import THEME_DEVELOPER
 from app.domain.risk import (
     BASE_STATUSES,
     PERSONAL_FIELDS,
@@ -59,6 +62,7 @@ from app.domain.risk.linking import (
 from app.services import risk_actions, risk_linking
 from app.services.process_import import contour_lock
 from app.services.risk_book import FIN_CODE, ParsedBook, ParsedRisk, parse_book
+from app.services.template_help import with_help
 from app.services.xlsx import XlsxError, check_upload
 
 log = get_logger(__name__)
@@ -1273,3 +1277,15 @@ async def import_v3(
         },
     )
     return imp
+
+
+# ---------- шаблон ----------
+
+TEMPLATE_NAME = "Шаблон_Матрица_рисков.xlsx"
+
+
+def template_xlsx(contour: str) -> bytes:
+    """Пустая книга v3 (спринт 54): методика и грейды контура заполнены, остальные листы —
+    только шапки, 12-й лист — «Как заполнять». Синхронно (CPU) — через asyncio.to_thread."""
+    theme = THEME_DEVELOPER if contour == DEVELOPER else THEME_MC
+    return with_help(build_book(BookOptions(blank=True, demo=True, theme=theme)), "risks")

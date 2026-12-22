@@ -11,6 +11,7 @@ import {
 } from '../../../api/processDiagram'
 import { errorText, QK } from '../../../api/reference'
 import { Button, Modal } from '../../../components'
+import { TemplateButtons } from '../../imports/TemplateButtons'
 import { sizeRu } from '../../risk/actions/model'
 import { decodeXml } from './decodeXml'
 import styles from './Diagram.module.css'
@@ -145,6 +146,7 @@ export function ProcessDiagram({ number, editable }: { number: string; editable:
           ) : null}
         </>
       )}
+      {!data || editable ? <TemplateButtons example="diagram" note={false} /> : null}
       {editable ? (
         <input
           ref={inputRef}

@@ -3,6 +3,7 @@
 Файл загружается обратно без правок и даёт те же ключи, численность и связи: значения строк
 пишутся как хранятся (департамент уже с подстановкой по умолчанию, блок None — пустая ячейка,
 должность — как в файле), столбец «Матричное подчинение» — подпись должности по matrix_key.
+Последний лист — «Как заполнять» (template_help).
 Лист «Должности» — список подписей в порядке дерева органиграммы; на столбец «Матричное
 подчинение» повешена проверка-список с мягкой ошибкой (можно вписать и своё значение).
 
@@ -23,12 +24,17 @@ from app.core.logging import get_logger
 from app.db.models import OrgImport, OrgRow
 from app.domain.reference import block_key, position_label
 from app.services.export import _new_workbook, _table, _workbook_bytes
-from app.services.org_import import SHEET, TEMPLATE_TITLES, latest_import_id
+from app.services.org_import import (
+    LIST_SHEET,
+    LIST_TITLE,
+    SHEET,
+    TEMPLATE_TITLES,
+    latest_import_id,
+)
+from app.services.template_help import add_help_sheet
 
 log = get_logger(__name__)
 
-LIST_SHEET = "Должности"
-LIST_TITLE = "Должность — Блок — Департамент"
 EXTRA_ROWS = 500  # строки под проверкой ниже последней строки данных (для новых строк)
 
 
@@ -70,13 +76,15 @@ def _build(lines: list[list[Any]], labels: list[str]) -> bytes:
         col = get_column_letter(list(TEMPLATE_TITLES).index("matrix") + 1)
         dv.add(f"{col}2:{col}{len(lines) + 1 + EXTRA_ROWS}")
         ws.add_data_validation(dv)
+    add_help_sheet(wb, "org")
     return _workbook_bytes(wb)
 
 
 async def template_xlsx(
     session: AsyncSession, contour: str, user_id: uuid.UUID | None = None
 ) -> tuple[bytes, str]:
-    """(.xlsx, имя файла). Без загрузки — только шапка, без листа «Должности» и проверки."""
+    """(.xlsx, имя файла). Без загрузки — только шапка и «Как заполнять», без листа
+    «Должности» и проверки."""
     import_id = await latest_import_id(session, contour)
     imp = await session.get(OrgImport, import_id) if import_id is not None else None
     rows: list[OrgRow] = []

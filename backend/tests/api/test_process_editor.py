@@ -686,6 +686,7 @@ async def test_export_round_trip_without_changes(
         "Контрольные точки",
         "Условия",
         "Должности",
+        "Как заполнять",
     ]
     ws = wb["Бизнес-процессы"]
     rows = list(ws.iter_rows(values_only=True))
@@ -738,7 +739,13 @@ async def test_export_empty_and_without_org(client: httpx.AsyncClient, users: di
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.content))
     # без оргструктуры — без листа «Должности»; лист связей есть всегда
-    assert wb.sheetnames == ["Бизнес-процессы", "Входы и выходы", "Контрольные точки", "Условия"]
+    assert wb.sheetnames == [
+        "Бизнес-процессы",
+        "Входы и выходы",
+        "Контрольные точки",
+        "Условия",
+        "Как заполнять",
+    ]
     assert [c.value for c in wb.active[1]] == [*TITLES.values(), "Условия"]
 
 

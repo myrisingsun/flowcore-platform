@@ -868,7 +868,14 @@ async def test_export_and_round_trip_without_changes(
     record = next(x for x in caplog.records if x.getMessage() == "process_export")
     assert record.__dict__["control_points"] == 5
     assert "Синт" not in server_dump(caplog)
-    assert wb.sheetnames == ["Бизнес-процессы", "Входы и выходы", SHEET, "Условия", "Должности"]
+    assert wb.sheetnames == [
+        "Бизнес-процессы",
+        "Входы и выходы",
+        SHEET,
+        "Условия",
+        "Должности",
+        "Как заполнять",
+    ]
     ws = wb[SHEET]
     rows = [list(r) for r in ws.iter_rows(values_only=True) if any(r)]
     assert rows[0] == [
@@ -935,7 +942,13 @@ async def test_export_and_round_trip_without_changes(
     # контур без привязок — лист с одной шапкой; загрузка такого файла ничего не меняет
     assert (await send(client, make_process_xlsx(), headers=MC)).status_code == 201
     wb_mc = await export(client, MC)
-    assert wb_mc.sheetnames == ["Бизнес-процессы", "Входы и выходы", SHEET, "Условия"]
+    assert wb_mc.sheetnames == [
+        "Бизнес-процессы",
+        "Входы и выходы",
+        SHEET,
+        "Условия",
+        "Как заполнять",
+    ]
     assert [list(r) for r in wb_mc[SHEET].iter_rows(values_only=True) if any(r)] == [rows[0]]
     r = await send(client, wb_bytes(wb_mc), headers=MC)
     assert points_report(r) == report()

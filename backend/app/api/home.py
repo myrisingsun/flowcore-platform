@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ContourAccess, contour_access
-from app.api.home_schemas import HomeSummaryOut
+from app.api.home_schemas import HomeSummaryOut, ReadinessOut
 from app.api.risk.risks import slice_filters
 from app.db.session import get_session
 from app.services import home
+from app.services import readiness as readiness_service
 
 router = APIRouter(prefix="/home", tags=["home"])
 
@@ -30,3 +31,15 @@ async def summary(
         access.user,
         slice_filters(),
     )
+
+
+@router.get("/readiness", response_model=ReadinessOut)
+async def readiness(
+    response: Response,
+    access: ContourAccess = Depends(contour_access),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Состояние заполнения контура (спринт 54): шаги по порядку — любая роль контура.
+    Только счётчики, даты и коды незаданных параметров портфеля; no-store."""
+    response.headers["Cache-Control"] = "no-store"
+    return await readiness_service.readiness(session, access.contour)

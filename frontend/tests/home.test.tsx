@@ -283,6 +283,75 @@ describe('главная УК', () => {
   })
 })
 
+describe('плашка «Начало работы» (спринт 54)', () => {
+  const step = (id: string, required: boolean, done: boolean) => ({
+    id,
+    required,
+    done,
+    count: done ? 1 : 0,
+    updated_at: null,
+    missing: [],
+  })
+  const steps = (settings: boolean, request: boolean) => [
+    step('org', true, true),
+    step('processes', true, true),
+    step('fm', false, false),
+    step('settings', true, settings),
+    step('request', true, request),
+  ]
+  const setup = (body: () => Response, user = BOTH) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/auth/me')) return json(user)
+        if (url.endsWith('/home/summary')) return json(developerSummary())
+        if (url.endsWith('/home/readiness')) return body()
+        return problem(404, 'Не найдено')
+      }),
+    )
+  const banner = () => screen.queryByRole('region', { name: 'Начало работы' })
+  const readiness = (settings: boolean, request: boolean) => () =>
+    json({ contour: 'developer', steps: steps(settings, request) })
+
+  it('считает обязательные шаги, называет следующий и ведёт на страницу', async () => {
+    setup(readiness(false, false))
+    renderApp('/developer')
+    const region = await screen.findByRole('region', { name: 'Начало работы' })
+    expect(region).toHaveTextContent(
+      'Заполнено 2 из 4. Следующий шаг: Драйверы и параметры портфеля',
+    )
+    await userEvent.click(within(region).getByRole('link', { name: 'Открыть «Начало работы»' }))
+    expect(await screen.findByRole('list', { name: 'Порядок заполнения' })).toBeInTheDocument()
+  })
+
+  it('гостю — «Как устроен сервис» без счёта шагов', async () => {
+    setup(readiness(false, false), testUser('viewer'))
+    renderApp('/developer')
+    const region = await screen.findByRole('region', { name: 'Начало работы' })
+    expect(within(region).getByRole('link', { name: 'Как устроен сервис' })).toHaveAttribute(
+      'href',
+      '/developer/guide',
+    )
+    expect(region).not.toHaveTextContent('Заполнено')
+  })
+
+  it('всё обязательное выполнено или состояние не загрузилось — плашки нет, Главная цела', async () => {
+    for (const body of [readiness(true, true), () => problem(500, 'Сервис недоступен')]) {
+      setup(body)
+      const { unmount, queryClient } = renderApp('/developer')
+      expect(await screen.findByRole('article', { name: 'Оргструктура' })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(queryClient.getQueryState(['developer', 'home', 'readiness'])?.status).toMatch(
+          /success|error/,
+        ),
+      )
+      expect(banner()).toBeNull()
+      unmount()
+    }
+  })
+})
+
 describe('движение и сетка', () => {
   it('reduced-motion: без анимации, числа сразу итоговые', async () => {
     media(1440, true)

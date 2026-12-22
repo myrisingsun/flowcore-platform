@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { downloadLinksTemplate, LK, uploadLinks, type LegalLinkReport } from '../../api/legal'
+import { LK, uploadLinks, type LegalLinkReport } from '../../api/legal'
 import { errorText } from '../../api/reference'
-import { Button, Card, Metric } from '../../components'
+import { Card, Metric } from '../../components'
 import { DropZone } from '../imports/DropZone'
-import { useDownload } from '../useDownload'
+import { TemplateButtons } from '../imports/TemplateButtons'
+import { useCanEdit } from '../useCanEdit'
 import { rowsText } from './model'
 import styles from './Legal.module.css'
 
@@ -75,7 +76,7 @@ function LinkReport({ report }: { report: LegalLinkReport }) {
 /**
  * Файл связки (спринт 29): «Скачать шаблон» — заполненный из текущей оргструктуры и уже
  * заведённых должностей; загрузка — отчёт со счётчиками и номерами строк. Файл главный для
- * связей; должности, заведённые вручную, загрузка не деактивирует.
+ * связей; должности, заведённые вручную, загрузка не деактивирует. Гостю — только пример.
  */
 export function LinkImport({
   report,
@@ -85,7 +86,7 @@ export function LinkImport({
   report: LegalLinkReport | null
   onReport: (report: LegalLinkReport | null) => void
 }) {
-  const download = useDownload()
+  const canEdit = useCanEdit()
   const queryClient = useQueryClient()
   const [progress, setProgress] = useState<number | null>(null)
   const upload = useMutation({
@@ -100,31 +101,32 @@ export function LinkImport({
   return (
     <Card>
       <section className={styles.section} aria-label="Файл связки">
-        <div className={styles.sectionHead}>
-          <h3 className={styles.sectionTitle}>Файл связки</h3>
-          <Button
-            variant="secondary"
-            disabled={download.pending}
-            onClick={() => download.run(downloadLinksTemplate)}
-          >
-            {download.pending ? 'Готовим файл…' : 'Скачать шаблон'}
-          </Button>
-        </div>
-        <p className={styles.hint}>
-          Строка файла — юридическая должность и её управленческая. Шаблон заполнен из текущей
-          оргструктуры: для управленческих должностей без юридических есть пустые строки. Связи
-          берутся из файла; строки без юридической должности пропускаются.
-        </p>
-        <DropZone
-          title="Файл связки должностей"
-          hint="Загрузка из Excel"
-          progress={progress}
-          error={upload.error ? errorText(upload.error) : null}
-          onFile={(file) => {
-            onReport(null)
-            upload.mutate(file)
-          }}
-        />
+        <h3 className={styles.sectionTitle}>Файл связки</h3>
+        {canEdit ? (
+          <>
+            <p className={styles.hint}>
+              Строка файла — юридическая должность и её управленческая. Шаблон заполнен из текущей
+              оргструктуры: для управленческих должностей без юридических есть пустые строки. Связи
+              берутся из файла; строки без юридической должности пропускаются.
+            </p>
+            <DropZone
+              title="Файл связки должностей"
+              hint="Загрузка из Excel"
+              progress={progress}
+              error={upload.error ? errorText(upload.error) : null}
+              onFile={(file) => {
+                onReport(null)
+                upload.mutate(file)
+              }}
+            />
+          </>
+        ) : (
+          <p className={styles.hint}>
+            Строка файла — юридическая должность и её управленческая. Файл загружают администратор и
+            пользователь.
+          </p>
+        )}
+        <TemplateButtons template="legal" example="legal" />
         {report ? <LinkReport report={report} /> : null}
       </section>
     </Card>

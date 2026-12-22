@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { TreeBusinessUnit, TreePosition, TreeSubdivision } from '../../api/reference'
 import { Input } from '../../components'
+import { useContour } from '../contour/useContour'
 import styles from './Structure.module.css'
 
 export interface StructureTreeProps {
@@ -50,6 +51,7 @@ export function StructureTree({
   onOpen,
   canEdit,
 }: StructureTreeProps) {
+  const { calcEnabled } = useContour()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Set<string>>(() => {
     // Ветка с открытой должностью раскрыта сразу (переход из отчёта сверки).
@@ -164,13 +166,16 @@ export function StructureTree({
                                   className={[
                                     styles.posButton,
                                     p.key === activeKey ? styles.selected : '',
-                                    p.is_active ? '' : styles.inactive,
+                                    calcEnabled && !p.is_active ? styles.inactive : '',
                                   ].join(' ')}
                                   aria-current={p.key === activeKey ? 'true' : undefined}
                                   data-position-key={p.key}
                                   onClick={() => onOpen(p.key)}
                                 >
                                   <span>{p.name}</span>
+                                  {calcEnabled && !p.is_active ? (
+                                    <span className={styles.off}>не в расчёте</span>
+                                  ) : null}
                                   <span className={styles.fact}>{p.fact}</span>
                                 </button>
                               </div>

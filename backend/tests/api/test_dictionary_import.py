@@ -134,7 +134,7 @@ async def test_template_has_headers_and_rows(
     assert "attachment" in r.headers["content-disposition"]
     wb = load_workbook(io.BytesIO(r.content))
     sheet, heads = SHEETS[kind]
-    assert wb.sheetnames == [sheet]
+    assert wb.sheetnames == [sheet, "Как заполнять"]
     rows = [[c for c in row] for row in wb[sheet].iter_rows(values_only=True)]
     expected = {
         "artifacts": [[ACT, "Документ", "Синт-о"], [REF, None, None]],

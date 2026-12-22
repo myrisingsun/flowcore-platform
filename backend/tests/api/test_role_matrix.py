@@ -73,6 +73,7 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("POST", f"{API}/admin/users/{{user_id}}/password"): SERVICE_ADMIN,
     ("GET", f"{API}/contours"): READ,
     ("GET", f"{API}/home/summary"): READ,
+    ("GET", f"{API}/home/readiness"): READ,  # счётчики и даты шагов (спринт 54)
     # настройки интерфейса текущего пользователя (спринт 25): вне контура, любая роль
     ("GET", f"{API}/me/ui-preferences"): READ,
     ("GET", f"{API}/me/ui-preferences/{{key}}"): READ,
@@ -98,6 +99,7 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("GET", f"{API}/imports/org"): READ,
     ("GET", f"{API}/imports/org/{{import_id}}/report"): READ,
     ("POST", f"{API}/imports/fm"): EDIT,
+    ("GET", f"{API}/imports/fm/template.xlsx"): EDIT,  # спринт 54
     ("POST", f"{API}/imports/processes"): EDIT,
     ("GET", f"{API}/imports/processes"): READ,
     ("GET", f"{API}/processes"): READ,
@@ -183,6 +185,7 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("PUT", f"{API}/it-systems/{{system_id}}/functions"): EDIT,
     ("POST", f"{API}/imports/it-systems"): EDIT,
     ("GET", f"{API}/imports/it-systems/template"): READ,
+    ("GET", f"{API}/imports/examples/{{kind}}"): READ,  # вымышленные данные (спринт 54)
     ("GET", f"{API}/structure/tree"): READ,
     ("GET", f"{API}/positions"): READ,
     ("PATCH", f"{API}/positions/bulk"): EDIT,
@@ -198,6 +201,7 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("GET", f"{API}/params/schema"): READ,
     ("POST", f"{API}/requests"): WRITE,
     ("POST", f"{API}/requests/parse"): WRITE,
+    ("GET", f"{API}/requests/template.docx"): READ,  # форма запроса (спринт 54)
     ("GET", f"{API}/requests"): READ,
     ("GET", f"{API}/requests/stats"): READ,
     ("GET", f"{API}/requests/export/xlsx"): READ,
@@ -249,6 +253,7 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     # admin и calc_user (ADR-22); ФИО сотрудников модуль не отдаёт (маскирование, логины)
     ("POST", f"{API}/risk/imports/v3"): EDIT,
     ("GET", f"{API}/risk/imports"): READ,
+    ("GET", f"{API}/risk/imports/template.xlsx"): EDIT,  # спринт 54
     # методология и справочники модуля рисков (спринт 16): admin и calc_user
     ("GET", f"{API}/risk/methodology/versions"): READ,
     ("GET", f"{API}/risk/methodology/versions/{{version_id}}"): READ,

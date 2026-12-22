@@ -2230,12 +2230,12 @@ describe('загрузка карты бизнес-процессов', () => {
       new File(['x'], 'карта.xlsx'),
     )
 
-  it('зона видна только администратору', async () => {
+  it('гость: загрузить нельзя, шаблона с текущей картой нет', async () => {
     mockApi(importsHandlers('viewer'))
     renderApp('/developer/imports')
-    await screen.findByText('История загрузок карты процессов')
-    expect(screen.queryByText('Карта бизнес-процессов')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Скачать текущую карту' })).toBeNull()
+    const zone = within(await screen.findByRole('region', { name: 'Карта бизнес-процессов' }))
+    expect(zone.getByRole('button', { name: 'Выбрать файл' })).toBeDisabled()
+    expect(zone.queryByRole('button', { name: 'Скачать шаблон' })).toBeNull()
   })
 
   it('предпросмотр: номера, названия и подписи полей; удаление — только с подтверждением', async () => {
@@ -2681,14 +2681,15 @@ describe('загрузка карты бизнес-процессов', () => {
     expect(within(section).getByRole('button', { name: 'Применить' })).toBeDisabled()
   })
 
-  it('«Скачать текущую карту» — файл в формате загрузки', async () => {
+  it('«Скачать шаблон» — текущая карта в формате загрузки', async () => {
     const names = stubDownloads()
     mockApi({
       ...importsHandlers('admin'),
       'GET /processes/export/xlsx': () => file('Карта_процессов-05122026.xlsx'),
     })
     renderApp('/developer/imports')
-    await userEvent.click(await screen.findByRole('button', { name: 'Скачать текущую карту' }))
+    const zone = within(await screen.findByRole('region', { name: 'Карта бизнес-процессов' }))
+    await userEvent.click(zone.getByRole('button', { name: 'Скачать шаблон' }))
     await waitFor(() => expect(names).toEqual(['Карта_процессов-05122026.xlsx']))
   })
 })

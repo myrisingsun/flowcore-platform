@@ -26,7 +26,18 @@ _COLUMNS: dict[str, tuple[str, ...]] = {
     "processes": ("бизнес-процессы",),
     "driver_text": ("драйвер численности", "драйвер численоннсти"),
 }
-
+# заголовки шаблона матрицы (fm_template): каждый распознаётся загрузкой (_COLUMNS)
+TEMPLATE_TITLES: dict[str, str] = {
+    "n": "№ п/п",
+    "block_bu": "Дирекция",
+    "department": "Отдел",
+    "level": "Группа",
+    "head_position": "Должность",
+    "functions": "Функционал",
+    "requirements": "Требования к должности",
+    "processes": "Бизнес-процессы",
+    "driver_text": "Драйвер численности",
+}
 
 # «№ БП» в свободном тексте: 1.1 / 2.7.6.1. (хвостовая точка отбрасывается)
 _PROCESS_NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)+\.?\b")

@@ -968,7 +968,13 @@ async def test_export_and_round_trip_without_changes(
     record = next(x for x in caplog.records if x.getMessage() == "process_export")
     assert (record.__dict__["rows"], record.__dict__["flows"]) == (9, 5)
     assert "Синт" not in server_dump(caplog)
-    assert wb.sheetnames == ["Бизнес-процессы", SHEET, "Контрольные точки", "Условия"]
+    assert wb.sheetnames == [
+        "Бизнес-процессы",
+        SHEET,
+        "Контрольные точки",
+        "Условия",
+        "Как заполнять",
+    ]
     ws = wb[SHEET]
     rows = [list(r) for r in ws.iter_rows(values_only=True) if any(r)]
     assert rows[0] == [
@@ -1045,7 +1051,13 @@ async def test_export_and_round_trip_without_changes(
     assert await flows(client) == before
     # в контуре без связей — лист с одной шапкой; загрузка такого файла ничего не меняет
     wb_mc = await export(client, MC)
-    assert wb_mc.sheetnames == ["Бизнес-процессы", SHEET, "Контрольные точки", "Условия"]
+    assert wb_mc.sheetnames == [
+        "Бизнес-процессы",
+        SHEET,
+        "Контрольные точки",
+        "Условия",
+        "Как заполнять",
+    ]
     assert [list(r) for r in wb_mc[SHEET].iter_rows(values_only=True) if any(r)] == [rows[0]]
     letter = get_column_letter(COL["target_number"] + 1)
     assert wb_mc[SHEET].column_dimensions[letter].number_format == "@"

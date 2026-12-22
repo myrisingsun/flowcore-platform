@@ -2,6 +2,7 @@
 (для УК они же досопоставляют должности и процессы рисков)."""
 
 import random
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,7 +12,7 @@ from app.demo import SEED
 from app.demo.common import check
 from app.demo.names import Person, people
 from app.demo.org import org_xlsx
-from app.demo.risk_book import BookOptions, build_book, risk_set
+from app.demo.risk_book import THEME_MC, BookOptions, build_book, risk_set
 from app.demo.xlsx import book_bytes
 from app.domain.reference import normalize_position, position_label
 from app.services import org_import, process_import, risk_import
@@ -86,6 +87,56 @@ PROCESSES: list[tuple[str, str, int, str, str]] = [
     ("4.1", "Рассмотрение обращений", 0, DIRECTION, "Руководитель клиентского сервиса"),
 ]
 BUSINESS_UNIT = "Управляющая компания"
+# --- только для примеров загрузки (app.demo.examples): fill_mc этих файлов не загружает ---
+# (название, производитель, тип, описание, владелец, номера процессов)
+SYSTEMS: list[tuple[str, str, str, str, str, str]] = [
+    ("Диспетчерская система", "Отечественный вендор", "Диспетчеризация",
+     "Приём аварийных заявок и контроль выездов", DISPATCH, "1.2; 1.2.1"),
+    ("Журнал осмотров", "Внутренняя разработка", "Эксплуатация",
+     "Планы и результаты осмотров, подготовка домов к зиме", OPERATION, "1.1.1; 1.1.2"),
+    ("Система начислений", "Отечественный вендор", "Расчёты",
+     "Начисление платы, платёжные документы, контроль оплат", FINANCE, "2.1; 2.1.1; 2.2.1"),
+    ("Реестр претензий", "Внутренняя разработка", "Юридическая",
+     "Претензии и сроки ответов по задолженности", LEGAL, "2.2.4"),
+    ("Журнал инструктажей", "Отечественный вендор", "Охрана труда",
+     "Обучение, инструктажи и допуски персонала", SAFETY, "3.1.1; 3.1.2"),
+    ("Учёт обращений", "Внутренняя разработка", "Клиентский сервис",
+     "Регистрация обращений собственников и сроки ответов", DIRECTION, "4.1"),
+]  # fmt: skip
+# (название, вид, описание)
+ARTIFACTS: list[tuple[str, str, str]] = [
+    ("План осмотров", "Документ", "Дома, инженерные системы и даты осмотров на год"),
+    ("Акт осмотра", "Документ", "Состояние систем дома и найденные неисправности"),
+    ("Паспорт готовности дома", "Документ", "Подтверждает готовность к отопительному сезону"),
+    ("Аварийная заявка", "Информация", "Адрес, неисправность, время обращения"),
+    ("Показания приборов учёта", "Информация", "Исходные данные для начисления платы"),
+    ("Платёжный документ", "Документ", "Начисления собственнику за месяц"),
+    ("Претензия о погашении долга", "Документ", "Направляется до обращения в суд"),
+    ("Решение по обращению", "Решение", "Что сделано или почему отказано"),
+    ("Материалы для ремонта", "Материальный ресурс", "Запас для аварийных и плановых работ"),
+]
+# (название, описание)
+PARTIES: list[tuple[str, str]] = [
+    ("Собственники помещений", "Подают обращения, оплачивают услуги"),
+    ("Ресурсоснабжающие организации", "Поставляют тепло, воду и электроэнергию"),
+    ("Подрядчики", "Выполняют специализированные работы в домах"),
+    ("Жилищная инспекция", "Проверяет содержание домов, выдаёт предписания"),
+    ("Аварийные службы города", "Подключаются при авариях на городских сетях"),
+]
+# (точка, вид, описание)
+POINTS: list[tuple[str, str, str]] = [
+    ("Дом готов к отопительному сезону", "Веха", "Паспорт готовности подписан"),
+    ("Авария локализована", "Контроль", "Время от заявки до отключения участка — в норме"),
+    ("Начисления проверены", "Контроль", "Сверка начислений до выпуска платёжных документов"),
+    ("Передача долга в суд", "Решение", "Решение принимается, если претензия не исполнена"),
+    ("Обращение закрыто", "Контроль", "Собственник получил ответ в установленный срок"),
+]
+# (условие, описание, значения)
+CONDITIONS: list[tuple[str, str, list[str]]] = [
+    ("Сезон", "Определяет состав осмотров и работ", ["Отопительный", "Летний"]),
+    ("Тип дома", "Определяет перечень инженерных систем", ["С лифтом", "Без лифта"]),
+    ("Срочность заявки", "Определяет срок выезда", ["Аварийная", "Обычная"]),
+]
 POSITION_DEPARTMENT = {position: dept for dept, _, position, _ in STAFF}
 POSITION_BLOCK = {position: block for _, block, position, _ in STAFF}
 
@@ -146,6 +197,14 @@ def mc_processes_xlsx() -> bytes:
     return book_bytes({process_import.SHEET: rows})
 
 
+def mc_risk_book() -> bytes:
+    """Книга рисков v3 УК (51 риск). Исполнители правил реагирования — должности STAFF."""
+    names = {"Клиентский сервис": "Руководитель клиентского сервиса"}
+    rules = tuple(tuple(names.get(cell, cell) for cell in rule) for rule in THEME_MC.rules)
+    theme = replace(THEME_MC, rules=rules)
+    return build_book(BookOptions(items=risk_set(51), theme=theme, origin=BOOK_ORIGIN, demo=True))
+
+
 async def fill_mc(session: AsyncSession, user: User) -> None:
     """Заполняет контур УК: оргструктура, процессы, затем книга рисков (51 риск)."""
     imp = await org_import.import_org(
@@ -170,8 +229,7 @@ async def fill_mc(session: AsyncSession, user: User) -> None:
         errors=len(report["errors"]),
         roles_text_only=len(report["roles_text_only"]),
     )
-    book = build_book(BookOptions(items=risk_set(51), origin=BOOK_ORIGIN, demo=True))
-    risks = await risk_import.import_v3(session, MC, BOOK_FILE, book, user.id)
+    risks = await risk_import.import_v3(session, MC, BOOK_FILE, mc_risk_book(), user.id)
     unmatched = risks.report["unmatched"]
     check(
         "mc_risks",
@@ -179,4 +237,5 @@ async def fill_mc(session: AsyncSession, user: User) -> None:
         owners=len(unmatched["owners"]),
         controls=len(unmatched["controls"]),
         processes=len(unmatched["processes"]),
+        responders=len(unmatched["responders"]),
     )

@@ -229,12 +229,16 @@ describe('права по роли в текущем контуре', () => {
   it('viewer в одном контуре, admin — в другом', async () => {
     api(user)
     renderApp('/developer/imports')
-    await screen.findByText('История загрузок карты процессов')
-    expect(screen.queryByText('Карта бизнес-процессов')).not.toBeInTheDocument()
+    const choose = async () =>
+      within(await screen.findByRole('region', { name: 'Карта бизнес-процессов' })).getByRole(
+        'button',
+        { name: 'Выбрать файл' },
+      )
+    expect(await choose()).toBeDisabled()
     expect(screen.getByText('Гость')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('tab', { name: 'УК' }))
-    expect(await screen.findByText('Карта бизнес-процессов')).toBeInTheDocument()
+    await waitFor(async () => expect(await choose()).toBeEnabled())
     expect(screen.getByText('Администратор')).toBeInTheDocument()
   })
 

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { PositionsTree } from '../../src/api/processes'
 import { canceledJob, doneJob, failedJob, jobFixture, runningJob } from '../fixtures/jobs'
 import { output } from '../fixtures/processes'
+import { TREE } from '../fixtures/riskExport'
 import { inspectLayout, listRowAlignment, type LayoutReport } from './support/collisions'
 import { mockApi, type MockedApi } from './support/mockApi'
 
@@ -64,6 +65,20 @@ const SPRINT: Screen[] = [
     name: 'главная УК',
     path: '/mc',
     ready: heading('Главная · Управляющая компания'),
+  },
+  {
+    name: '«Начало работы» Застройщика',
+    path: '/developer/guide#risks',
+    ready: async (page) => {
+      await expect(page.getByText(/^Заполнено 3 из 4/)).toBeVisible()
+    },
+  },
+  {
+    name: '«Начало работы» УК',
+    path: '/mc/guide#admin',
+    ready: async (page) => {
+      await expect(page.getByText(/^Обязательные шаги выполнены/)).toBeVisible()
+    },
   },
   {
     name: 'вход',
@@ -667,6 +682,38 @@ test.describe('экраны спринта 24: численность', () => {
     await back.click()
     await expect(tree).toBeVisible()
     await expect(tree.getByRole('button', { name: /Инженер-энергетик/ })).toBeVisible()
+  })
+
+  test('структура: должность не в расчёте — пометка в дереве, панель выбранных, карточка', async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.route('**/api/v1/structure/tree', (route) =>
+      route.fulfill({
+        json: TREE.map((bu) => ({
+          ...bu,
+          subdivisions: bu.subdivisions.map((sub) => ({
+            ...sub,
+            positions: sub.positions.map((p) => ({
+              ...p,
+              name: `${p.name} по эксплуатации инженерных систем`,
+              is_active: false,
+            })),
+          })),
+        })),
+      }),
+    )
+    await page.goto('/developer/structure')
+    const tree = page.getByRole('tree', { name: 'Функциональная структура' })
+    await tree.getByRole('button', { name: /Эксплуатация/ }).click()
+    await tree.getByRole('button', { name: /Служба главного инженера/ }).click()
+    await expect(tree.getByText('не в расчёте').first()).toBeVisible()
+    await tree.getByRole('checkbox', { name: 'Выбрать всё: Служба главного инженера' }).check()
+    await expect(page.getByLabel('Участие в расчёте')).toBeVisible()
+    await expectNoCollisions(page)
+    await tree.getByRole('button', { name: /Инженер-энергетик/ }).click()
+    await expect(page.getByRole('checkbox', { name: 'Участвует в расчёте' })).toBeVisible()
+    await expectNoCollisions(page)
   })
 })
 

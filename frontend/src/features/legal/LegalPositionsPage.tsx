@@ -171,7 +171,7 @@ function PositionsTab({
   const filtered = targets?.filtered ?? null
   return (
     <div className={styles.panel}>
-      {canEdit ? <LinkImport report={report} onReport={onReport} /> : null}
+      <LinkImport report={report} onReport={onReport} />
       {selection ? (
         <>
           <Card className={styles.toolbar}>

@@ -94,6 +94,7 @@ const base = (user: typeof ADMIN | typeof VIEWER = ADMIN) => ({
 const file = () => new File(['%PDF-1.7'], 'Запрос_ЧС-2026-001.pdf', { type: 'application/pdf' })
 const fileInput = () => screen.getByLabelText('Файл: Загрузить заполненный запрос (DOCX или PDF)')
 const ATTENTION = 'Не распознано в загруженном файле — проверьте значение'
+const PHASES = 'Фаз в файле нет: отметьте их в разделе «Фазы объекта», иначе прирост будет занижен.'
 
 describe('загрузка заполненного запроса', () => {
   it('подставляет черновик в форму, показывает сводку и подсвечивает нераспознанное', async () => {
@@ -117,6 +118,7 @@ describe('загрузка заполненного запроса', () => {
     expect(screen.getByLabelText(/^P24 · /)).toHaveValue('нет')
     expect(screen.getByRole('checkbox', { name: /F1/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /F2/ })).not.toBeChecked()
+    expect(screen.queryByText(PHASES)).toBeNull() // фаза есть — предупреждать не о чем
     expect(screen.getByLabelText('Название вехи 1')).toHaveValue('Получение ГПЗУ')
     expect(screen.getByLabelText('Окончание вехи 1')).toHaveValue('2026-12-01')
     expect(screen.getByLabelText('Особые условия')).toHaveValue('Работа в две смены')
@@ -141,6 +143,34 @@ describe('загрузка заполненного запроса', () => {
 
     // Запрос не сохраняется автоматически.
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('фаз в файле нет: предупреждение видно, пока не отмечена ни одна фаза', async () => {
+    mockApi(base())
+    const params = { ...DRAFT.params, F1: undefined, F2: undefined } // JSON их не передаёт
+    mockUpload([{ status: 200, body: { ...DRAFT, params, phases: null } }])
+    renderApp('/developer/requests/new')
+    const user = userEvent.setup()
+
+    const phase = await screen.findByRole('checkbox', { name: /F1/ })
+    expect(screen.queryByText(PHASES)).toBeNull() // файл ещё не загружен
+    await user.upload(fileInput(), file())
+    expect(await screen.findByText(PHASES)).toBeVisible()
+    expect(phase).not.toBeChecked()
+
+    // только подсказка: расчёт не блокируется
+    expect(screen.getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Перейти к фазам' }))
+    expect(screen.getByRole('button', { name: /Фазы и коэффициент/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+
+    await user.click(phase)
+    expect(screen.queryByText(PHASES)).toBeNull()
+    expect(screen.getByText(/Распознано/)).toBeVisible()
+    await user.click(phase)
+    expect(screen.getByText(PHASES)).toBeVisible()
   })
 
   it('спрашивает подтверждение, если в форме уже есть данные', async () => {

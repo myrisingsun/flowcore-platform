@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { errorText, patchPositionsBulk, QK, type Driver } from '../../api/reference'
 import { Button, Card, Input, Select, useToast } from '../../components'
+import { useContour } from '../contour/useContour'
 import { driverOptions } from './driverOptions'
 import { bulkFormSchema, toBulkFields, type BulkFormValues } from './schemas'
 import styles from './Structure.module.css'
@@ -11,6 +12,12 @@ const CALC_OPTIONS = [
   { value: '', label: '— не менять —' },
   { value: 'fixed', label: 'Фиксированная' },
   { value: 'driver', label: 'По драйверу' },
+]
+
+const PARTICIPATION_OPTIONS = [
+  { value: '', label: '— не менять —' },
+  { value: 'yes', label: 'Участвует' },
+  { value: 'no', label: 'Не участвует' },
 ]
 
 export function BulkPanel({
@@ -24,6 +31,7 @@ export function BulkPanel({
 }) {
   const queryClient = useQueryClient()
   const toast = useToast()
+  const { calcEnabled } = useContour()
   const {
     register,
     handleSubmit,
@@ -32,6 +40,7 @@ export function BulkPanel({
   } = useForm<BulkFormValues>({
     resolver: zodResolver(bulkFormSchema),
     defaultValues: {
+      is_active: '',
       calc_type: '',
       driver_code: '',
       norm_input: '',
@@ -69,6 +78,13 @@ export function BulkPanel({
         </div>
         <p className={styles.meta}>Пустые поля не изменяются.</p>
         <div className={styles.grid}>
+          {calcEnabled ? (
+            <Select
+              label="Участие в расчёте"
+              options={PARTICIPATION_OPTIONS}
+              {...register('is_active')}
+            />
+          ) : null}
           <Select
             label="Тип расчёта"
             options={CALC_OPTIONS}

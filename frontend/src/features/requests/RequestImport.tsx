@@ -8,6 +8,8 @@ import {
 } from '../../api/requests'
 import { Button, Card, Modal } from '../../components'
 import { DropZone } from '../imports/DropZone'
+import { TemplateButtons } from '../imports/TemplateButtons'
+import { PHASES_NOTE } from './phasesNote'
 import styles from './Requests.module.css'
 
 const ACCEPT =
@@ -35,10 +37,19 @@ export interface RequestImportProps {
   /** Есть ли в форме введённые значения — тогда перед заменой спрашиваем подтверждение. */
   hasInput: () => boolean
   onApply: (draft: RequestDraft) => void
+  /** Отмечена ли в форме хотя бы одна фаза: в файле их нет, без них прирост занижен. */
+  hasPhases: boolean
+  onGoToPhases: () => void
 }
 
 /** Загрузка заполненной формы запроса (DOCX/PDF): черновик подставляется в форму, не сохраняется. */
-export function RequestImport({ schema, hasInput, onApply }: RequestImportProps) {
+export function RequestImport({
+  schema,
+  hasInput,
+  onApply,
+  hasPhases,
+  onGoToPhases,
+}: RequestImportProps) {
   const [progress, setProgress] = useState<number | null>(null)
   const [pending, setPending] = useState<RequestDraft | null>(null)
   const [applied, setApplied] = useState<RequestDraft | null>(null)
@@ -73,6 +84,7 @@ export function RequestImport({ schema, hasInput, onApply }: RequestImportProps)
           parse.mutate(file)
         }}
       />
+      <TemplateButtons template="request" example="request" />
 
       {applied ? (
         <Card className={styles.importSummary}>
@@ -80,6 +92,17 @@ export function RequestImport({ schema, hasInput, onApply }: RequestImportProps)
             Распознано {recognizedParams} из {schema.object_params.length} параметров, вех:{' '}
             {milestones}. Запрос не сохранён — проверьте значения и нажмите «Сохранить».
           </p>
+          {hasPhases ? null : (
+            <div className={styles.note}>
+              <span className={styles.noteDot} />
+              <div className={styles.phasesNote}>
+                <p role="status">{PHASES_NOTE}</p>
+                <Button variant="secondary" onClick={onGoToPhases}>
+                  Перейти к фазам
+                </Button>
+              </div>
+            </div>
+          )}
           {applied.unrecognized.length > 0 ? (
             <div className={styles.importList}>
               <span className="label">Не распознано — заполните вручную</span>
