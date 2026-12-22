@@ -19,7 +19,8 @@ import { buildModelGraph } from '../src/features/process-model/graph'
 import { highlightOf, type Highlight } from '../src/features/process-model/highlight'
 import { buildModelLayout } from '../src/features/process-model/layout'
 import { ModelContent } from '../src/features/process-model/ModelSvg'
-import type { ModelActive } from '../src/features/process-model/trace'
+import { NodePanel } from '../src/features/process-model/ModelPanel'
+import type { ModelActive, TraceOptions } from '../src/features/process-model/trace'
 import {
   analysisFlowsFixture,
   analysisTreeFixture,
@@ -764,6 +765,36 @@ describe('«Процессная модель» · подсветка', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
     expect(query()).toBe('?sel=2.13')
     expect(dimmed()).toBe(0)
+  })
+
+  it('трассировка: быстрая смена обоих списков до обновления адреса — первый выбор не теряется', async () => {
+    const graph = buildModelGraph(analysisTreeFixture(), analysisFlowsFixture())
+    const node = graph.nodes.find((n) => n.number === '2.3')
+    if (!node) throw new Error('нет узла 2.3')
+    const onTrace = vi.fn()
+    const panelWith = (trace: TraceOptions) => (
+      <NodePanel
+        node={node}
+        index={new Map()}
+        points={{ points: new Map(), links: new Map() }}
+        trace={trace}
+        onOpenCard={vi.fn()}
+        onTrace={onTrace}
+        onClose={vi.fn()}
+      />
+    )
+    // адрес отстаёт: `trace` прежний, пока меняются оба списка
+    const { rerender } = render(panelWith({ direction: 'from', depth: 'all' }))
+    const direction = screen.getByRole('combobox', { name: 'Трассировка' })
+    const depth = screen.getByRole('combobox', { name: 'Глубина' })
+    await userEvent.selectOptions(direction, 'К процессу')
+    expect(direction).toHaveValue('to')
+    await userEvent.selectOptions(depth, 'Соседи')
+    expect(onTrace).toHaveBeenLastCalledWith({ direction: 'to', depth: 'neighbours' })
+    // адрес изменился не из панели («Назад») — списки идут за ним
+    rerender(panelWith({ direction: 'both', depth: 'all' }))
+    expect(direction).toHaveValue('both')
+    expect(depth).toHaveValue('all')
   })
 })
 

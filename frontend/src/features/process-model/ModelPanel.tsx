@@ -437,7 +437,14 @@ export function NodePanel({
   const { process } = node
   // выбор до нажатия «Проследить»; при действующей трассировке списки меняют её сразу
   const [draft, setDraft] = useState<TraceOptions>(trace ?? DEFAULT_TRACE)
-  const options = trace ?? draft
+  // `trace` приходит из адреса, а адрес обновляется с задержкой: списки показывают и дополняют
+  // `draft`, иначе быстрая смена второго списка потеряла бы первый выбор. Адрес изменился
+  // («Назад», ссылка) — `draft` берётся из него
+  const [seen, setSeen] = useState(trace)
+  if (trace?.direction !== seen?.direction || trace?.depth !== seen?.depth) {
+    setSeen(trace)
+    if (trace) setDraft(trace)
+  }
   const body = useRef<HTMLDivElement>(null)
   // после фокуса заголовка панели (его ставит `Panel` при открытии); каждое нажатие «ещё N» —
   // новый `focusSection`, фокус переносится и на уже выбранный раздел
@@ -486,16 +493,16 @@ export function NodePanel({
           <Select
             label="Трассировка"
             options={DIRECTIONS}
-            value={options.direction}
+            value={draft.direction}
             onChange={(event) =>
-              change({ ...options, direction: event.target.value as TraceDirection })
+              change({ ...draft, direction: event.target.value as TraceDirection })
             }
           />
           <Select
             label="Глубина"
             options={DEPTHS}
-            value={options.depth}
-            onChange={(event) => change({ ...options, depth: event.target.value as TraceDepth })}
+            value={draft.depth}
+            onChange={(event) => change({ ...draft, depth: event.target.value as TraceDepth })}
           />
           {trace ? (
             <Button variant="secondary" onClick={() => onTrace(null)}>
