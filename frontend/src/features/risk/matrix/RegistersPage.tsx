@@ -15,7 +15,17 @@ import {
   type RiskChecklistItemPatch,
   type RiskGradeRuleRow,
 } from '../../../api/riskMatrix'
-import { Button, Card, Chip, Input, Modal, Select, TextArea, useToast } from '../../../components'
+import {
+  Button,
+  Card,
+  Chip,
+  ControlPanel,
+  Input,
+  Modal,
+  Select,
+  TextArea,
+  useToast,
+} from '../../../components'
 import { putRulePositions } from '../../../api/riskLinking'
 import { PositionsModal } from '../linking/PickerModals'
 import { PositionLine } from '../linking/shared'
@@ -198,28 +208,30 @@ function RegisterLayout({
   return (
     <div className={styles.page}>
       <PageHead title={title} />
-      {phone ? (
-        <div className={mobile.controls}>
-          <FilterSheet<FilterState>
-            count={filter.count}
-            value={filter.state}
-            onApply={filter.apply}
-            reset={() => ({ params: new URLSearchParams(), text: {} })}
-          >
-            {(draft, setDraft) => (
-              <div className={styles.grid} role="search" aria-label="Фильтры">
-                {filters(bindFields(filter.textKeys, draft, setDraft))}
-              </div>
-            )}
-          </FilterSheet>
-        </div>
-      ) : (
-        <Card>
-          <div className={styles.grid} role="search" aria-label="Фильтры">
-            {filters(filter.field)}
+      <ControlPanel active={filter.count}>
+        {phone ? (
+          <div className={mobile.controls}>
+            <FilterSheet<FilterState>
+              count={filter.count}
+              value={filter.state}
+              onApply={filter.apply}
+              reset={() => ({ params: new URLSearchParams(), text: {} })}
+            >
+              {(draft, setDraft) => (
+                <div className={styles.grid} role="search" aria-label="Фильтры">
+                  {filters(bindFields(filter.textKeys, draft, setDraft))}
+                </div>
+              )}
+            </FilterSheet>
           </div>
-        </Card>
-      )}
+        ) : (
+          <Card>
+            <div className={styles.grid} role="search" aria-label="Фильтры">
+              {filters(filter.field)}
+            </div>
+          </Card>
+        )}
+      </ControlPanel>
       <Card>{children}</Card>
     </div>
   )

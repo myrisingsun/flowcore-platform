@@ -376,7 +376,7 @@ class ChangeLog(Base):
             "'risk_export','risk_linking','risk_assignment','risk_reference','risk_task',"
             "'risk_notification','process','legal_position','jd_template','branding','user',"
             "'control_point','condition','condition_value','scenario','process_artifact',"
-            "'external_party','service')",
+            "'external_party','service','project_stage','project_gate')",
             name="entity",
         ),
         Index("ix_change_log_entity_key", "entity", "entity_key", "ts"),
@@ -554,14 +554,17 @@ class ProcessEdit(Base):
     """Версия ручной правки поля процесса (спринт 26, ADR-14): история правок полей карточки.
     С спринта 33 (ADR-23) правки не накладываются на загрузку файла — файл заменяет карту.
     Без FK на processes: связь по (contour, process_number), история остаётся после удаления
-    процесса. duration — значение и единица срока одной версией («5 days»).
+    процесса. duration — значение и единица срока одной версией («5 days»), stages — номера
+    этапов на момент правки («2; 4–5», ADR-45), roles — строки «код роли: подпись должности»
+    (ADR-46).
     old_value/new_value могут содержать ФИО (ADR-12): в логи и change_log не пишутся."""
 
     __tablename__ = "process_edit"
     __table_args__ = (
         CheckConstraint(
             "field IN ('name','owner','manager','methodologist','map_code','business_unit',"
-            "'responsible_unit','it_level','direction','note','duration','trigger')",
+            "'responsible_unit','it_level','direction','note','duration','trigger','stages',"
+            "'roles')",
             name="field",
         ),
         CheckConstraint("version >= 1", name="version"),
@@ -1065,6 +1068,174 @@ class ProcessScenarioValue(Base):
     scenario_id: Mapped[int] = mapped_column(BigInteger)
     condition_id: Mapped[int] = mapped_column(BigInteger)
     value_id: Mapped[int] = mapped_column(BigInteger)
+
+
+class ProjectStage(Base):
+    """Этап проекта (спринт 56, ADR-45): справочник контура — название, описание; sort —
+    порядковый номер 1…N без пропусков (ведёт services.process_stages). name_key —
+    нормализованное название. name и description — свободные тексты: в логи и change_log
+    не пишутся."""
+
+    __tablename__ = "project_stage"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 1 AND 200", name="name_length"),
+        CheckConstraint(_DESCRIPTION_MAX, name="description_length"),
+        CheckConstraint("sort >= 1", name="sort"),
+        UniqueConstraint("contour", "name_key", name="uq_project_stage_name"),
+        # цель составных FK гейтов и этапов процессов
+        UniqueConstraint("contour", "id", name="uq_project_stage_contour_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    name: Mapped[str] = mapped_column(Text)
+    name_key: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    sort: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts_upd()
+
+
+class ProjectGate(Base):
+    """Гейт (спринт 56, ADR-45) — граница, которой завершается этап: код, название, «кто
+    принимает решение» (текст: комитет или должность). Один гейт на этап; удаляется вместе
+    с этапом. Уникальность этапа проверяется в конце транзакции (deferred): загрузка файла
+    может поменять этапы двух гейтов местами. code, name и decided_by — свободные тексты:
+    в логи и change_log не пишутся."""
+
+    __tablename__ = "project_gate"
+    __table_args__ = (
+        CheckConstraint("char_length(code) BETWEEN 1 AND 20", name="code_length"),
+        CheckConstraint("char_length(name) BETWEEN 1 AND 200", name="name_length"),
+        CheckConstraint(
+            "decided_by IS NULL OR char_length(decided_by) <= 300", name="decided_by_length"
+        ),
+        UniqueConstraint("contour", "code_key", name="uq_project_gate_code"),
+        UniqueConstraint(
+            "contour",
+            "stage_id",
+            name="uq_project_gate_stage",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
+        UniqueConstraint("contour", "id", name="uq_project_gate_contour_id"),
+        _own_fk("project_gate", "stage_id", "project_stage"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    stage_id: Mapped[int] = mapped_column(BigInteger)
+    code: Mapped[str] = mapped_column(Text)
+    code_key: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts_upd()
+
+
+class GateArtifact(Base):
+    """Артефакт гейта (спринт 56, ADR-45): запись «Документы и информация» (в гейте — один
+    раз), процесс-источник (номер без FK: удаление процесса строку не трогает — «разрыв»;
+    пусто — источник не указан), sort — порядок в гейте. Условия — gate_artifact_condition,
+    без них артефакт обязателен всегда."""
+
+    __tablename__ = "gate_artifact"
+    __table_args__ = (
+        UniqueConstraint("gate_id", "artifact_id", name="uq_gate_artifact"),
+        UniqueConstraint("contour", "id", name="uq_gate_artifact_contour_id"),
+        Index("ix_gate_artifact_contour_artifact", "contour", "artifact_id"),
+        Index("ix_gate_artifact_contour_source", "contour", "source_number"),
+        _own_fk("gate_artifact", "gate_id", "project_gate"),
+        _entry_fk("gate_artifact", "artifact_id", "process_artifact"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    gate_id: Mapped[int] = mapped_column(BigInteger)
+    artifact_id: Mapped[int] = mapped_column(BigInteger)
+    source_number: Mapped[str | None] = mapped_column(String(50))
+    sort: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts_upd()
+
+
+class GateArtifactCondition(Base):
+    """Условие артефакта гейта строкой «артефакт — значение» (спринт 56, ADR-45); удаляется
+    вместе с артефактом гейта и со значением условия."""
+
+    __tablename__ = "gate_artifact_condition"
+    __table_args__ = (
+        UniqueConstraint("gate_artifact_id", "value_id", name="uq_gate_artifact_condition"),
+        Index("ix_gate_artifact_condition_value", "value_id"),
+        _own_fk("gate_artifact_condition", "gate_artifact_id", "gate_artifact"),
+        _own_fk("gate_artifact_condition", "value_id", "process_condition_value"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    gate_artifact_id: Mapped[int] = mapped_column(BigInteger)
+    value_id: Mapped[int] = mapped_column(BigInteger)
+
+
+class ProcessStage(Base):
+    """Интервал этапов процесса «с этапа — по этап» включительно (спринт 56, ADR-45).
+    Несколько строк — повторы, порядок — по номеру начального этапа. Номер процесса без FK:
+    удаление процесса строки не трогает («разрыв»). Порядок концов и пересечения проверяет
+    сервис: номера этапов меняются."""
+
+    __tablename__ = "process_stage"
+    __table_args__ = (
+        UniqueConstraint("contour", "process_number", "from_stage_id", name="uq_process_stage"),
+        Index("ix_process_stage_from", "contour", "from_stage_id"),
+        Index("ix_process_stage_to", "contour", "to_stage_id"),
+        _entry_fk("process_stage", "from_stage_id", "project_stage"),
+        _entry_fk("process_stage", "to_stage_id", "project_stage"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    process_number: Mapped[str] = mapped_column(String(50))
+    from_stage_id: Mapped[int] = mapped_column(BigInteger)
+    to_stage_id: Mapped[int] = mapped_column(BigInteger)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _ts()
+
+
+class ProcessRole(Base):
+    """Роль должности в процессе (спринт 57, ADR-46): executor — исполняет, participant —
+    участвует, informed — информируется. Владелец — Process.owner_key, здесь его нет. Номер
+    процесса и ключ должности (OrgRow.key) — без FK: строка остаётся, когда процесс удалён или
+    должность пропала из оргструктуры. ФИО не хранится — подставляется при чтении (ADR-15)."""
+
+    __tablename__ = "process_role"
+    __table_args__ = (
+        CheckConstraint("role IN ('executor','participant','informed')", name="role"),
+        UniqueConstraint(
+            "contour", "process_number", "role", "position_key", name="uq_process_role"
+        ),
+        Index("ix_process_role_position", "contour", "position_key"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    contour: Mapped[str] = _contour()
+    process_number: Mapped[str] = mapped_column(String(50))
+    role: Mapped[str] = mapped_column(String(20))
+    position_key: Mapped[str] = mapped_column(String(500))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _ts()
 
 
 class ProcessAssessment(Base):

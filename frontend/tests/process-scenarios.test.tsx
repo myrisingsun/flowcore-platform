@@ -21,9 +21,23 @@ import {
   pointsFixture,
   processPointsFixture,
 } from './fixtures/processModel'
-import { conditionsReport, flowsReport, pointsReport } from './fixtures/processes'
+import {
+  conditionsReport,
+  rolesReport,
+  stagesReport,
+  flowsReport,
+  pointsReport,
+} from './fixtures/processes'
 import { conditionsFixture, processConditionsRow, scenariosFixture } from './fixtures/scenario'
-import { json, mockApi, problem, processCard, testUser, type TestRole } from './helpers'
+import {
+  json,
+  mockApi,
+  problem,
+  processCard,
+  testUser,
+  type TestRole,
+  openModelPanel,
+} from './helpers'
 
 /**
  * Условия и сценарии (спринт 39, ADR-29) на странице: панель «Сценарий», выбор и адрес, «Скрыть
@@ -225,8 +239,7 @@ describe('«Процессная модель» · сценарий', () => {
     })
     await open(`${PATH}?sc=2&hide=1`)
     await waitFor(() => expect(node('2.3')).toBeNull())
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    const points = await panel('Контрольные точки')
+    const points = await openModelPanel('Контрольные точки')
     const list = within(points).getByRole('list', {
       name: 'Процессы точки Синт-Решение инвестиционного комитета',
     })
@@ -251,7 +264,7 @@ describe('«Процессная модель» · сценарий', () => {
     await waitFor(() => expect(search().get('cond')).toBe('12'))
     expect(search().get('hide')).toBe('1')
     await waitFor(() => expect(node('2.3')).toBeNull())
-    expect(screen.getByText('Выбрано условий: 1')).toBeInTheDocument()
+    expect(screen.getByText('Сценарий: свой выбор, условий: 1')).toBeInTheDocument()
   })
 
   it('`sc` сценария, которого нет, убирается из адреса', async () => {
@@ -391,7 +404,8 @@ describe('«Процессная модель» · сценарий', () => {
 
 describe('справочник «Условия»', () => {
   async function openDictionary() {
-    await userEvent.click(screen.getByRole('button', { name: 'Условия' }))
+    const side = await openScenario()
+    await userEvent.click(within(side).getByRole('button', { name: 'Условия' }))
     return screen.findByRole('dialog', { name: 'Условия' })
   }
 
@@ -468,10 +482,13 @@ describe('справочник «Условия»', () => {
 
   it('удаление условия: сводка трёх чисел → подтверждение → `?confirm=true`', async () => {
     let deleted: string[] = []
+    let impacts = 0
     const { calls } = api({
       extra: {
-        'GET /process-model/conditions/1/impact': () =>
-          json({ processes: 2, flows: 1, scenarios: 2 }),
+        'GET /process-model/conditions/1/impact': () => {
+          impacts += 1
+          return json({ processes: 2, flows: 1, scenarios: 2 })
+        },
         'DELETE /process-model/conditions/1?confirm=true': () => {
           deleted = [...deleted, 'confirm']
           return new Response(null, { status: 204 })
@@ -494,6 +511,8 @@ describe('справочник «Условия»', () => {
     )
     await waitFor(() => expect(deleted).toEqual(['confirm']))
     expect(await screen.findByText('Условие удалено')).toBeInTheDocument()
+    // удалённого условия на сервере нет: его сводка не перечитывается
+    expect(impacts).toBe(1)
     expect(
       calls.mock.calls.some(
         ([input, init]) =>
@@ -533,7 +552,7 @@ describe('справочник «Условия»', () => {
     const confirm = await screen.findByRole('dialog', { name: 'Удалить условие?' })
     expect(
       await within(confirm).findByText(
-        'Условие не используется у процессов, связей и в сценариях.',
+        'Условие не используется у процессов, связей, артефактов гейтов и в сценариях.',
       ),
     ).toBeVisible()
     await userEvent.click(within(confirm).getByRole('button', { name: 'Удалить' }))
@@ -737,6 +756,8 @@ describe('отчёт загрузки · блок «Условия»', () => {
     flows: flowsReport(),
     control_points: pointsReport(),
     conditions: conditionsReport(),
+    stages: stagesReport(),
+    roles: rolesReport(),
   }
   const show = (report: Partial<ProcessReport>) => {
     render(

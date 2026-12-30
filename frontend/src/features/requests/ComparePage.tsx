@@ -12,7 +12,7 @@ import {
   type CompareValues,
   type GroupBy,
 } from '../../api/requests'
-import { Button, Card, Chip, Select, Tabs } from '../../components'
+import { Button, Card, Chip, ControlPanel, Select, Tabs } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { useDownload } from '../useDownload'
 import type { Column } from '../../components/Table'
@@ -270,24 +270,26 @@ export function ComparePage() {
         ) : null}
       </div>
 
-      <div className={styles.pickers}>
-        <PickerSet
-          side="left"
-          title="Первый набор"
-          requestOptions={requestOptions}
-          state={left}
-          onRequest={onRequest}
-          onVersion={onVersion}
-        />
-        <PickerSet
-          side="right"
-          title="Второй набор"
-          requestOptions={requestOptions}
-          state={right}
-          onRequest={onRequest}
-          onVersion={onVersion}
-        />
-      </div>
+      <ControlPanel active={0} hint={ready ? undefined : 'Запросы и версии выбирают на панели'}>
+        <div className={styles.pickers}>
+          <PickerSet
+            side="left"
+            title="Первый набор"
+            requestOptions={requestOptions}
+            state={left}
+            onRequest={onRequest}
+            onVersion={onVersion}
+          />
+          <PickerSet
+            side="right"
+            title="Второй набор"
+            requestOptions={requestOptions}
+            state={right}
+            onRequest={onRequest}
+            onVersion={onVersion}
+          />
+        </div>
+      </ControlPanel>
 
       <Card>
         <div className={styles.tableHead}>

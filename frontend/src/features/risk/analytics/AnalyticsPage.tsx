@@ -7,12 +7,13 @@ import {
   SNAPSHOTS_MAX,
 } from '../../../api/riskAnalytics'
 import { fetchSnapshots, RMK, type RiskSnapshotBrief } from '../../../api/riskMatrix'
-import { Button, Card, Select, Tabs } from '../../../components'
+import { Button, Card, ControlPanel, Select, Tabs } from '../../../components'
 import { useContourPath } from '../../contour/useContour'
 import { useDownload } from '../../useDownload'
 import { MultiFilter } from '../matrix/MultiFilter'
 import { Filters, FiltersSheet } from '../matrix/RiskFilters'
 import { usePhoneLayout } from '../../../hooks/usePhoneLayout'
+import { activeFilters } from '../shared/model'
 import { dateRu, NO_TEXT, type TextFilters } from '../matrix/model'
 import { ErrorLine, PageHead, RiskGate } from '../matrix/shared'
 import matrixStyles from '../matrix/Risk.module.css'
@@ -121,32 +122,44 @@ function Analytics() {
       />
       {SLICE_TABS.includes(tab) ? (
         <>
-          <SliceMode
-            tab={tab}
-            params={params}
-            onParams={update}
-            snapshots={snapshots.data}
-            error={snapshots.error}
-          />
-          {phone ? (
-            <div>
-              <FiltersSheet
+          <ControlPanel
+            active={activeFilters(
+              filterParams,
+              Number(Boolean(text.q)) + Number(Boolean(text.owner)),
+            )}
+            hint={slice === null ? 'Снимок выбирают на панели' : undefined}
+            onReset={() => {
+              setText(NO_TEXT)
+              onFilters(new URLSearchParams())
+            }}
+          >
+            <SliceMode
+              tab={tab}
+              params={params}
+              onParams={update}
+              snapshots={snapshots.data}
+              error={snapshots.error}
+            />
+            {phone ? (
+              <div>
+                <FiltersSheet
+                  params={filterParams}
+                  onChange={onFilters}
+                  text={text}
+                  onText={setText}
+                  label="Фильтры среза"
+                />
+              </div>
+            ) : (
+              <Filters
                 params={filterParams}
                 onChange={onFilters}
                 text={text}
                 onText={setText}
                 label="Фильтры среза"
               />
-            </div>
-          ) : (
-            <Filters
-              params={filterParams}
-              onChange={onFilters}
-              text={text}
-              onText={setText}
-              label="Фильтры среза"
-            />
-          )}
+            )}
+          </ControlPanel>
           {slice === null ? (
             <Card>
               <p className={matrixStyles.hint} role="status">

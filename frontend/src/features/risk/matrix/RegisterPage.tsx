@@ -10,9 +10,10 @@ import {
   ColGroup,
   ColumnResizer,
   ColumnsButton,
+  ControlPanel,
+  type ColumnMeta,
   useColumnSizing,
   useTableColumns,
-  type ColumnMeta,
 } from '../../../components'
 import tableStyles from '../../../components/Table.module.css'
 import type { ColumnSizing } from '../../../components/useColumnSizing'
@@ -46,7 +47,7 @@ import { PlanGapChip } from '../actions/shared'
 import { useCanEdit } from '../../useCanEdit'
 import { BulkBar } from '../shared/BulkBar'
 import type { CardColumn } from '../../../components/cardLayout'
-import { sortOptions } from '../shared/model'
+import { activeFilters, sortOptions } from '../shared/model'
 import { CardList } from '../../../components/ResponsiveTable'
 import { SortSelect } from '../shared/SortSelect'
 import { usePhoneLayout } from '../../../hooks/usePhoneLayout'
@@ -322,6 +323,16 @@ function Register() {
     (next: URLSearchParams) => setParams(withoutText(next), { replace: true }),
     [setParams],
   )
+  // «Показывать удалённые» — у таблицы, а не на панели: на виду и в число не входит
+  const active = activeFilters(
+    withParam(params, 'deleted', []),
+    Number(Boolean(text.q)) + Number(Boolean(text.owner)),
+  )
+  const resetFilters = () => {
+    setText(NO_TEXT)
+    const kept = withParam(new URLSearchParams(), 'sort', params.getAll('sort'))
+    update(withParam(kept, 'deleted', params.getAll('deleted')))
+  }
   // Старая ссылка с текстом в адресе (?q=…): текст убираем из адреса, в поиск он не попадает.
   useEffect(() => {
     if (TEXT_PARAMS.some((key) => params.has(key))) update(params)
@@ -363,18 +374,20 @@ function Register() {
         ) : null}
       </PageHead>
 
-      {phone ? (
-        <div className={mobile.controls}>
-          <FiltersSheet params={params} onChange={update} text={text} onText={setText} />
-          <SortSelect
-            value={params.get('sort') || 'code'}
-            options={SORT_OPTIONS}
-            onChange={(value) => update(withParam(params, 'sort', [value]))}
-          />
-        </div>
-      ) : (
-        <Filters params={params} onChange={update} text={text} onText={setText} />
-      )}
+      <ControlPanel active={active} onReset={resetFilters}>
+        {phone ? (
+          <div className={mobile.controls}>
+            <FiltersSheet params={params} onChange={update} text={text} onText={setText} />
+            <SortSelect
+              value={params.get('sort') || 'code'}
+              options={SORT_OPTIONS}
+              onChange={(value) => update(withParam(params, 'sort', [value]))}
+            />
+          </div>
+        ) : (
+          <Filters params={params} onChange={update} text={text} onText={setText} />
+        )}
+      </ControlPanel>
 
       <Card>
         <div className={styles.section}>

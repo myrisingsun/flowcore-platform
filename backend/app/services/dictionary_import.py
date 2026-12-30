@@ -5,6 +5,9 @@
 строк листа -> ошибки -> план по name_key -> запись под блокировкой перечня контура одной
 транзакцией. Для каждого справочника свои разбор строки и запись.
 
+Пятый вид — «Этапы и гейты» (stages, спринт 56, ADR-45): три листа, разбор и запись —
+services.stage_import; у его ошибок указан лист, счётчики даны и по листам.
+
 Правила (одни для всех справочников):
 - пустая ячейка и отсутствующий столбец — поле записи не меняется; непустое значение
   перезаписывает поле (описание условия — тоже);
@@ -22,7 +25,7 @@ MAX_ENTRIES и журнал — общие).
 
 import asyncio
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
@@ -41,8 +44,12 @@ from app.db.models import (
     User,
 )
 from app.domain.reference import clean
-from app.services import control_points, process_conditions, process_dictionaries
-from app.services.export import _new_workbook, _table, _workbook_bytes
+from app.services import (
+    control_points,
+    process_conditions,
+    process_dictionaries,
+)
+from app.services.export import _new_workbook, _table, _workbook_bytes, text_column
 from app.services.process_import import clean_name, clean_text, contour_lock
 from app.services.requests import MSK
 from app.services.template_help import add_help_sheet
@@ -50,7 +57,7 @@ from app.services.xlsx import check_upload, find_sheet_rows
 
 log = get_logger(__name__)
 
-DictionaryKind = Literal["artifacts", "parties", "points", "conditions"]
+DictionaryKind = Literal["artifacts", "parties", "points", "conditions", "stages"]
 
 # коды ошибок строк
 EMPTY_NAME = "empty_name"
@@ -69,6 +76,8 @@ class Spec:
     sheet: str
     titles: dict[str, str]  # поле -> заголовок столбца; первое — название записи
     kinds: Mapping[str, str] = field(default_factory=dict)  # код -> подпись вида (нет — пусто)
+    more: tuple["Spec", ...] = ()  # остальные листы книги (этапы и гейты)
+    file: str = ""  # имя файла шаблона; пусто — название листа
 
 
 SPECS: dict[str, Spec] = {
@@ -84,6 +93,31 @@ SPECS: dict[str, Spec] = {
         control_points.KINDS,
     ),
     "conditions": Spec(process_conditions.SHEET, process_conditions.TITLES),
+    "stages": Spec(
+        "Этапы",
+        {"number": "№", "name": "Этап", "description": "Описание"},
+        more=(
+            Spec(
+                "Гейты",
+                {
+                    "code": "Код гейта",
+                    "name": "Гейт",
+                    "decided_by": "Кто принимает решение",
+                    "stage": "Этап",
+                },
+            ),
+            Spec(
+                "Артефакты гейтов",
+                {
+                    "gate": "Код гейта",
+                    "name": "Документ или информация",
+                    "source_number": "Процесс-источник (№ БП)",
+                    "conditions": process_conditions.COLUMN,
+                },
+            ),
+        ),
+        file="Этапы и гейты",
+    ),
 }
 
 
@@ -456,6 +490,8 @@ async def import_dictionary(
     транзакцией под блокировкой перечня контура. Нет листа с шапкой справочника — 422;
     ошибки строк при записи — 422 (ничего не записано), при dry_run — в ответе."""
     check_upload(file_name, data)
+    if kind == "stages":
+        return await _import_stages(session, contour, data, user, dry_run)
     if kind == "conditions":
         rows, errors = await asyncio.to_thread(_parse_conditions, data)
     else:
@@ -485,7 +521,38 @@ async def import_dictionary(
         "unchanged": len(plan.unchanged),
         "errors": [{"row": row, "code": code} for row, code in found],
     }
-    if found and not dry_run:
+    return await _finish(session, contour, user, report, dry_run)
+
+
+async def _import_stages(
+    session: AsyncSession, contour: str, data: bytes, user: User, dry_run: bool
+) -> dict[str, Any]:
+    """Этапы, гейты и артефакты гейтов (services.stage_import)."""
+    from app.services import stage_import  # noqa: PLC0415 — цикл импорта
+
+    parsed = await asyncio.to_thread(stage_import.parse, data)
+    if not dry_run:
+        await contour_lock(session, contour)
+    plan = await stage_import.run(session, contour, parsed, user, dry_run)
+    order = {sheet: i for i, sheet in enumerate(plan.entries)}
+    found = sorted({(order[e["sheet"]], e["row"], e["code"], e["sheet"]) for e in plan.errors})
+    sheets = [
+        {"sheet": sheet, **{k: len(getattr(plan, k)[sheet]) for k in _REPORT}} for sheet in order
+    ]
+    report = {
+        "kind": "stages",
+        **{k: sum(s[k] for s in sheets) for k in _REPORT},
+        "errors": [{"sheet": sheet, "row": row, "code": code} for _, row, code, sheet in found],
+        "sheets": sheets,
+    }
+    return await _finish(session, contour, user, report, dry_run)
+
+
+async def _finish(
+    session: AsyncSession, contour: str, user: User, report: dict[str, Any], dry_run: bool
+) -> dict[str, Any]:
+    """Конец загрузки: ошибки при записи — откат и 422, иначе commit; лог — счётчики."""
+    if report["errors"] and not dry_run:
         await session.rollback()
         raise AppError(422, HAS_ERRORS, extra={"errors": report["errors"]})
     if not dry_run:
@@ -495,9 +562,9 @@ async def import_dictionary(
         extra={
             "contour": contour,
             "user_id": str(user.id),
-            "kind": kind,
+            "kind": report["kind"],
             **{f"{k}_count": report[k] for k in _REPORT},  # created — поле LogRecord
-            "errors": len(found),
+            "errors": len(report["errors"]),
         },
     )
     return report
@@ -523,11 +590,20 @@ async def _template_lines(session: AsyncSession, contour: str, kind: str) -> lis
     return [[e["name"], spec.kinds.get(e["kind"] or ""), e["description"]] for e in entries]
 
 
-def _build(kind: DictionaryKind, lines: list[list[Any]]) -> bytes:
-    """Книга шаблона (openpyxl, CPU) — из asyncio.to_thread."""
+def _build(
+    kind: DictionaryKind, lines: list[list[Any]], more: Sequence[list[list[Any]]] = ()
+) -> bytes:
+    """Книга шаблона (openpyxl, CPU) — из asyncio.to_thread; more — строки листов spec.more."""
     spec = SPECS[kind]
     wb, ws = _new_workbook(spec.sheet)
     _table(ws, [(title, None) for title in spec.titles.values()], lines)
+    for i, sheet in enumerate(spec.more):
+        rows = more[i] if more else []
+        ws = wb.create_sheet(sheet.sheet)
+        _table(ws, [(title, None) for title in sheet.titles.values()], rows)
+        for at, fld in enumerate(sheet.titles, start=1):
+            if fld in ("code", "gate", "source_number"):  # 2.10, а не 2.1; 1-2, а не дата
+                text_column(ws, at, len(rows))
     add_help_sheet(wb, kind)
     return _workbook_bytes(wb)
 
@@ -538,15 +614,21 @@ async def template_xlsx(
     """(.xlsx, имя файла): шапка справочника, его текущие записи (у условий — строка на
     значение) и лист «Как заполнять». Файл загружается обратно без изменений."""
     spec = SPECS[kind]
-    lines = await _template_lines(session, contour, kind)
-    data = await asyncio.to_thread(_build, kind, lines)
+    more: list[list[list[Any]]] = []
+    if kind == "stages":
+        from app.services import stage_import  # noqa: PLC0415 — цикл импорта
+
+        lines, *more = await stage_import.template_lines(session, contour)
+    else:
+        lines = await _template_lines(session, contour, kind)
+    data = await asyncio.to_thread(_build, kind, lines, more)
     log.info(
         "dictionary_template",
         extra={
             "contour": contour,
             "user_id": str(user.id) if user else None,
             "kind": kind,
-            "rows": len(lines),
+            "rows": len(lines) + sum(len(rows) for rows in more),
         },
     )
-    return data, f"{spec.sheet} {datetime.now(MSK).date().isoformat()}.xlsx"
+    return data, f"{spec.file or spec.sheet} {datetime.now(MSK).date().isoformat()}.xlsx"

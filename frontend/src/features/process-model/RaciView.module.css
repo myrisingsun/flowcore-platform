@@ -1,0 +1,555 @@
+/* «Матрица RACI» процессной модели (спринт 61, ADR-48). Область прокрутки, строка пояснения и пустые
+   состояния — от сетки «Этапы и гейты» (StageGrid.module.css). */
+
+.area {
+  --label-width: 320px;
+  --column-width: 132px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* узкая область и место рядом с панелью: столбцам нужно больше места */
+@container (max-width: 760px) {
+  .area {
+    --label-width: 240px;
+  }
+}
+
+@container (min-width: 1090px) and (max-width: 1329px) {
+  .beside {
+    --label-width: 240px;
+  }
+}
+
+/* место под расшифровку букв и выбранное отведено заранее (дополняет `.explainStructure`): выбор не
+   сдвигает таблицу */
+@container (min-width: 661px) and (max-width: 1100px) {
+  .area .explain {
+    min-height: calc(3 * var(--lh-table) + 2 * var(--sp-1));
+  }
+}
+
+@container (max-width: 400px) {
+  .area .explain {
+    --explain-lines: 4;
+  }
+}
+
+/* поля прокрутки — закреплённые шапка, первый столбец и итоги, справа — затухание края */
+.area .board {
+  scroll-padding: calc(var(--head-height, 148px) + var(--sp-1)) var(--sp-6)
+    calc(var(--foot-height, 48px) + var(--sp-1)) var(--label-width);
+  /* шапка с должностями высокая: на низком экране прокручивается страница, строки остаются видны */
+  max-height: max(420px, calc(100dvh - var(--board-top, 312px) - var(--content-padding-y)));
+  background: var(--white);
+}
+
+/* `separate`: у закреплённых ячеек рамки остаются на месте. Фон столбца — у `<col>`, под строками:
+   подсветка не меняет размеров и не перерисовывает ячейки */
+.table {
+  width: 100%;
+  min-width: calc(var(--label-width) + var(--columns) * var(--column-width));
+  max-width: calc(var(--label-width) + var(--columns) * 2 * var(--column-width));
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+}
+
+.first {
+  width: var(--label-width);
+}
+
+/* ролей в структуре нет: первый столбец — единственный, на всю ширину */
+.bare {
+  max-width: none;
+}
+
+.bare .first {
+  width: auto;
+}
+
+.tableNote {
+  margin: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+col.hot {
+  background: var(--grey-200);
+}
+
+col.chosen {
+  background: var(--sky-300);
+}
+
+.table th,
+.table td {
+  padding: 0;
+  border-right: 1px solid var(--grey-200);
+  border-bottom: 1px solid var(--grey-200);
+  font-weight: var(--fw-regular);
+  text-align: left;
+}
+
+/* ---------- шапка ---------- */
+
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.table thead th {
+  background: var(--grey-200);
+  border-color: var(--grey-300);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.table thead [data-column],
+.table thead .corner {
+  border-bottom-color: var(--grey-400);
+}
+
+.table thead .corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: var(--sp-3) var(--sp-4);
+  vertical-align: bottom;
+}
+
+.corner > :global(.label) {
+  color: var(--graphite-700);
+}
+
+.table thead .band {
+  background: var(--graphite-700);
+  border-color: var(--grey-500);
+  color: var(--white);
+}
+
+.table thead .subBand {
+  background: var(--grey-300);
+  border-color: var(--grey-400);
+  color: var(--ink-900);
+}
+
+/* название широкой полосы остаётся на виду при прокрутке вбок */
+.bandName {
+  position: sticky;
+  left: calc(var(--label-width) + var(--sp-2));
+  display: -webkit-inline-box;
+  max-width: min(100% - 2 * var(--sp-2), var(--column-width) * 3 - 2 * var(--sp-2));
+  margin: var(--sp-1) var(--sp-2);
+  overflow: hidden;
+  font-weight: var(--fw-semibold);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* переносятся только длинные слова: иначе обрезанное кончается на «на-…» */
+  hyphenate-limit-chars: 14 4 4;
+}
+
+/* направление бывает над одним столбцом */
+.subBand .bandName {
+  -webkit-line-clamp: 3;
+}
+
+.table thead th.hot {
+  background: var(--grey-300);
+}
+
+.table thead th.chosen {
+  background: var(--sky-300);
+}
+
+/* подсказка мыши — на тексте кнопки (Tip) */
+.positionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.position,
+.plain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.position,
+.process,
+.cell {
+  cursor: pointer;
+}
+
+.position:hover .columnName,
+.process:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.position:focus-visible,
+.process:focus-visible,
+.cell:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+.columnName {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--fw-semibold);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.person {
+  color: var(--graphite-700);
+}
+
+.chosen .person,
+.chosen .stages,
+.chosen .code {
+  color: var(--ink-900);
+}
+
+/* ---------- строки ---------- */
+
+.table tbody tr:is(:hover, :focus-within) {
+  background: var(--grey-200);
+}
+
+.table tbody tr.chosen {
+  background: var(--sky-300);
+}
+
+.table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--white);
+  border-right-color: var(--grey-300);
+}
+
+.table tbody tr:is(:hover, :focus-within) th {
+  background: var(--grey-200);
+}
+
+.table tbody tr.chosen th {
+  background: var(--sky-300);
+}
+
+.process {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--control-height-lg);
+  padding: 6px var(--sp-3) 6px var(--sp-4);
+  border: 0;
+  background: none;
+  color: var(--ink-900);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: var(--fw-semibold);
+}
+
+.code {
+  color: var(--graphite-700);
+  font-weight: var(--fw-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sp-2);
+  color: var(--graphite-700);
+}
+
+.mark {
+  padding: 0 6px;
+  border: 1px solid var(--grey-500);
+  border-radius: var(--sp-1);
+  color: var(--ink-900);
+}
+
+.table tbody td {
+  position: relative;
+}
+
+/* вся ячейка — кнопка */
+.cell,
+.cellBody {
+  position: absolute;
+  inset: 0;
+}
+
+.cell {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.cellBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* вид букв — как у карточек сетки по структуре: тёмная, белая с рамкой, пунктир, серая */
+.letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-5);
+  height: var(--sp-5);
+  border: 1px solid var(--grey-500);
+  border-radius: var(--radius-small);
+  background: var(--white);
+  color: var(--ink-900);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+}
+
+.owner {
+  border-color: var(--graphite-700);
+  background: var(--graphite-700);
+  color: var(--white);
+}
+
+.participant {
+  border: 1px dashed var(--graphite-700);
+}
+
+.informed {
+  background: var(--grey-300);
+}
+
+.cell:hover .letter {
+  border-color: var(--ink-900);
+}
+
+/* ---------- этапы и гейты (спринт 65) ---------- */
+
+/* заголовок этапа, гейт и «документов нет» — ячейка на всю ширину: линий столбцов в ней нет, текст при
+   прокрутке вбок остаётся у левого края */
+.table tbody tr > [colspan] {
+  position: static;
+}
+
+.spanText,
+.gate {
+  position: sticky;
+  left: 0;
+  max-width: min(100%, calc(var(--label-width) + 3 * var(--column-width)));
+  padding: var(--sp-2) var(--sp-4);
+  overflow-wrap: anywhere;
+}
+
+.spanText {
+  display: block;
+  width: fit-content;
+}
+
+.table tbody .stage th {
+  border-color: var(--grey-400);
+  background: var(--grey-300);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-table);
+}
+
+.gate {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--control-height);
+  border: 0;
+  background: none;
+  color: var(--ink-900);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gate:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gate:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* документ — под своим гейтом: текст в одну линию с названием гейта */
+.document {
+  padding-left: calc(var(--sp-4) + 12px + var(--sp-2));
+}
+
+.none {
+  margin: 0;
+  padding-left: calc(var(--sp-4) + 12px + var(--sp-2));
+  color: var(--graphite-700);
+}
+
+/* ---------- итоги ---------- */
+
+.table tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+.table tfoot :is(th, td) {
+  border-top: 1px solid var(--grey-400);
+  border-right-color: var(--grey-300);
+  border-bottom: 0;
+  background: var(--sand-100);
+}
+
+.table tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: var(--sp-2) var(--sp-4);
+  font-weight: var(--fw-semibold);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0 var(--sp-4);
+  justify-content: center;
+  padding: var(--sp-1) var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.totals b {
+  font-weight: var(--fw-semibold);
+}
+
+.zero,
+.zero b {
+  color: var(--graphite-700);
+  font-weight: var(--fw-regular);
+}
+
+/* ---------- телефон ---------- */
+
+.list,
+.role > ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  gap: var(--sp-3);
+}
+
+.item {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
+
+.item .process {
+  padding: var(--sp-3) var(--sp-4);
+  scroll-margin-top: calc(var(--topbar-height) + var(--sp-2));
+}
+
+.item.chosen > .process {
+  background: var(--sky-300);
+}
+
+.item .name {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.role {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  border-top: 1px solid var(--grey-200);
+}
+
+.role > .letter {
+  margin-top: 10px;
+}
+
+.role .position,
+.role .plain {
+  justify-content: center;
+  min-height: var(--control-height-lg);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-small);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+.role .position[aria-pressed='true'] {
+  background: var(--sky-300);
+}
+
+.role .columnName {
+  -webkit-line-clamp: none;
+}
+
+.stageName {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+}
+
+div:first-child > .stageName {
+  margin-top: 0;
+}
+
+.item .gate {
+  width: 100%;
+  max-width: none;
+  min-height: var(--control-height-lg);
+  scroll-margin-top: calc(var(--topbar-height) + var(--sp-2));
+}
+
+.item.chosen > .gate {
+  background: var(--sky-300);
+}
+
+.item .none {
+  padding-bottom: var(--sp-3);
+}

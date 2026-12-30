@@ -28,6 +28,12 @@
   align-items: flex-end;
 }
 
+/* «Развернуть всё» и «Свернуть всё» переносятся вместе */
+.expandPair {
+  display: flex;
+  flex: none;
+}
+
 .grow {
   flex: 1 1 260px;
   min-width: 220px;
@@ -261,6 +267,11 @@
   padding: 0;
   overflow: hidden;
   background: var(--grey-canvas);
+}
+
+/* панель над холстом скрыта (ADR-50): холст занимает её место */
+:where([data-panel-hidden]) .canvas {
+  height: max(560px, calc(100vh - 210px - var(--panel-line, 0px)));
 }
 
 .state {
@@ -1227,4 +1238,213 @@
   min-height: var(--sp-6);
   font-size: var(--fs-table);
   overflow-wrap: anywhere;
+}
+
+/* Этапы процесса (спринт 56): интервалы списком; в правке — два списка и «Удалить» одной строкой */
+.stageList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+/* заголовок и ссылка короткие — и на телефоне в одну строку */
+.flowHead.stagesHead {
+  flex-direction: row;
+  align-items: center;
+}
+
+.stagesSection,
+.stageRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+/* часть формы на одной вкладке карточки: раскладку задаёт сама форма */
+.formSection,
+.formFields {
+  display: contents;
+}
+
+.formSection[hidden] {
+  display: none;
+}
+
+.stageRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+@media (max-width: 767px) {
+  .stageRow {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--grey-200);
+  }
+
+  .stageRow > button {
+    justify-self: start;
+    padding-left: 0;
+  }
+}
+
+/* Роли процесса (спринт 57): группа — подпись роли и должности; в правке справа от подписи —
+   «Добавить должность», у строки — «Удалить». Название должности переносится */
+.raciSection,
+.raciGroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.raciSection {
+  gap: var(--sp-3);
+}
+
+.raciGroup {
+  gap: var(--sp-1);
+}
+
+.raciHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.raciHead > button {
+  flex: none;
+}
+
+.raciLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+}
+
+/* без полей заголовков браузера: подпись роли — вровень с первой должностью */
+.raciSection > h4,
+.raciHead h5 {
+  margin: 0;
+}
+
+.raciHead h5 {
+  line-height: var(--lh-table);
+}
+
+/* пометка после переноса — от левого края */
+.raciText > .roleChips {
+  margin-left: 0;
+}
+
+.raciList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.raciRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+}
+
+.raciRow > button {
+  flex: none;
+}
+
+.raciText {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+.raciEmpty {
+  font-size: var(--fs-table);
+  color: var(--grey-500);
+}
+
+/* правка: строки отделены линией, первая строка текста — вровень с текстом кнопки */
+.raciRowEdit {
+  border-top: 1px solid var(--grey-200);
+}
+
+.raciRowEdit > .raciText {
+  padding-block: calc((var(--control-height) - var(--lh-table)) / 2);
+}
+
+/* просмотр: подпись роли слева, должности справа; на телефоне — друг под другом */
+@media (min-width: 768px) {
+  .raciGroupView {
+    display: grid;
+    grid-template-columns: calc(var(--sp-8) * 2) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 var(--sp-4);
+  }
+
+  .raciGroupView > .raciHead,
+  .raciGroupView > .raciEmpty {
+    padding: var(--sp-1) 0;
+  }
+}
+
+/* Заполнение ролей из функциональной матрицы: процесс и его должности */
+.fillStack,
+.fillList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.fillList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fillItem {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--grey-200);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+.fillPositions {
+  margin: var(--sp-1) 0 0;
+  padding-left: var(--sp-4);
+}
+
+/* сообщение формы карточки: этапы изменил кто-то ещё */
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  color: var(--ink-900);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.notice:focus {
+  outline: 0;
 }

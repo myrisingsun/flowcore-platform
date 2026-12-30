@@ -13,6 +13,7 @@ import { buildModelGraph } from '../../src/features/process-model/graph'
 import { flow, output } from '../fixtures/processes'
 import { conditionsFixture, processConditionsRow, scenariosFixture } from '../fixtures/scenario'
 import { pdfText } from './support/pdfText'
+import { openPanel } from './support/modelToolbar'
 
 /**
  * Процессная модель, спринт 40 (ADR-30): полный PDF (обзор, листы по участкам, приложения) и
@@ -195,8 +196,7 @@ test('демо спринта 40: PDF со сценарием, участкам�
   expect(pages(readFileSync(await (await one).path()).toString('latin1'))).toBe(1)
 
   // 2. «Проверка модели»: группы с числами, без сценария (2.8 неактивен, но проверяется)
-  await page.getByRole('button', { name: 'Проверка модели' }).click()
-  const side = page.getByRole('complementary', { name: 'Проверка модели' })
+  const side = await openPanel(page, 'Проверка модели')
   await expect(side.getByRole('heading', { name: 'Проверка модели' })).toBeFocused()
   const warnings = side.getByRole('region', { name: 'Замечания' })
   const info = side.getByRole('region', { name: 'Сведения' })

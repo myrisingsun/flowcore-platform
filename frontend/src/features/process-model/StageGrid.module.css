@@ -1,0 +1,1165 @@
+/* Вид «Этапы и гейты» процессной модели (спринт 58, ADR-47). Слои сетки снизу вверх: фон строки,
+   линии границ этапов и связей (1), карточки (2), столбец владельцев (3), шапка (4). Песочный цвет — только
+   у гейтов и отметок «даёт артефакт». */
+
+.area {
+  --label-width: 220px;
+  /* половина промежутка между карточками соседних столбцов: по середине — граница этапа */
+  --gutter: 14px;
+  --card-height: 58px;
+  /* между линиями карточек: здесь идут связи и помещается метка условия */
+  --corridor: 18px;
+  --stage-height: var(--sp-6);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* подсказка мыши — на всю кнопку */
+.tip {
+  position: absolute;
+  inset: 0;
+}
+
+/* «Пропустить сетку» и «К началу сетки»: видны только в фокусе и места не занимают */
+.skip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+}
+
+.skipBack {
+  top: auto;
+  bottom: 0;
+}
+
+.skip:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.full {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.full .board {
+  max-height: none;
+}
+
+.full .frame {
+  flex: 0 1 auto;
+  min-height: 240px;
+}
+
+/* карточка, показанная прокруткой страницы, — не под верхней панелью и не у самого края */
+:global(html):has(.board) {
+  scroll-padding: calc(var(--topbar-height) + var(--sp-2)) 0 var(--sp-3);
+}
+
+.full .listHead {
+  top: 0;
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Прокрутка в обе стороны — внутри сетки: шапка и первый столбец закреплены в ней же. Высота — до
+   нижнего края окна: `--board-top` (верх сетки на странице) измеряет `Board`. Поля прокрутки —
+   закреплённые шапка и столбец, справа и снизу — затухание края: карточка в фокусе видна целиком */
+.board {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  max-height: max(280px, calc(100dvh - var(--board-top, 312px) - var(--content-padding-y)));
+  overflow: auto;
+  scroll-padding: calc(var(--head-height, 148px) + var(--sp-2)) var(--sp-6) var(--sp-6)
+    calc(var(--label-width) + var(--gutter));
+  overscroll-behavior-x: contain;
+  border-radius: var(--radius-card);
+  background: var(--grey-canvas);
+}
+
+.grid {
+  /* этап — не уже 160 px */
+  min-width: max(1580px, calc(var(--label-width) + var(--gutter) + var(--columns) * 160px));
+}
+
+/* ---------- разрез «По структуре» (спринт 60, ADR-48) ---------- */
+
+/* столбец дерева — 300 px; когда панель рядом и на три этапа места не хватает — 220 px. Ширина этапов
+   от этого не меняется: карточки остаются прежней высоты */
+.byStructure {
+  --label-narrow: 300px;
+  --label-width: 300px;
+}
+
+.byStructure .grid {
+  min-width: calc(var(--label-width) + var(--gutter) + var(--columns) * 160px);
+}
+
+@container (min-width: 1090px) and (max-width: 1229px) {
+  .byStructure {
+    --label-narrow: 220px;
+  }
+
+  .byStructure.beside {
+    --label-width: var(--label-narrow);
+  }
+}
+
+/* затухание у края, за которым сетка продолжается */
+.moreRight,
+.moreBottom {
+  position: absolute;
+  pointer-events: none;
+}
+
+.moreRight {
+  top: 0;
+  width: var(--sp-6);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  background: linear-gradient(to right, transparent, var(--grey-canvas));
+}
+
+.moreBottom {
+  left: 0;
+  height: var(--sp-6);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: linear-gradient(to bottom, transparent, var(--grey-canvas));
+}
+
+/* ---------- шапка ---------- */
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr);
+  border-bottom: 1px solid var(--grey-400);
+  background: var(--grey-canvas);
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: var(--stage-height) 1fr;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border-right: 1px solid var(--grey-300);
+  background: var(--grey-canvas);
+}
+
+.corner > :global(.label) {
+  color: var(--graphite-700);
+}
+
+.headTrack,
+.track,
+.lines {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  padding-right: var(--gutter);
+}
+
+.column {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--stage-height) 1fr;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3) var(--gutter);
+}
+
+/* этап — кнопка окна с полным названием; вид задаёт плашка этапа */
+.info {
+  display: grid;
+  min-width: 0;
+}
+
+.info > .infoButton {
+  display: grid;
+  gap: var(--sp-2);
+  align-items: stretch;
+  justify-content: stretch;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  font-weight: var(--fw-regular);
+  text-align: left;
+}
+
+.info > .infoButton:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.infoButton:hover .stage {
+  background: var(--ink-900);
+}
+
+.infoBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-small);
+  background: var(--graphite-700);
+  color: var(--white);
+}
+
+.stageName {
+  overflow: hidden;
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-table);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px var(--sp-2);
+  border: 1px solid var(--sand-400);
+  border-radius: var(--radius-small);
+  background: var(--white);
+  color: var(--ink-900);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gate:hover {
+  border-color: var(--graphite-700);
+}
+
+.gate:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.gateChosen,
+.gateChosen:hover {
+  border-color: var(--ink-900);
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.gateChosen .gateHead,
+.gateChosen .gateHead b {
+  color: inherit;
+}
+
+.gateHead {
+  overflow: hidden;
+  color: var(--graphite-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gateHead b {
+  color: var(--ink-900);
+}
+
+.gateName {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mark {
+  flex: none;
+  color: var(--sand-400);
+}
+
+/* ромб — точно на границе этапа, от него вниз идёт линия гейта */
+.gatePin {
+  position: absolute;
+  top: calc(var(--sp-3) + var(--stage-height) + var(--sp-2));
+  right: -7px;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 14px;
+}
+
+.gatePin::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  left: 6px;
+  border-left: 1px dashed var(--sand-400);
+}
+
+.gatePin .mark {
+  position: relative;
+  margin-bottom: var(--sp-3);
+}
+
+/* ---------- строки ---------- */
+
+.body {
+  position: relative;
+}
+
+.lines {
+  position: absolute;
+  inset: 0 0 0 var(--label-width);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stageLine,
+.gateLine {
+  border-right: 1px solid var(--grey-300);
+}
+
+.gateLine {
+  border-right: 1px dashed var(--sand-400);
+}
+
+.row {
+  --row: var(--grey-200);
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr);
+  background: var(--row);
+}
+
+.row:nth-child(odd) {
+  --row: var(--grey-canvas);
+}
+
+.owner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-right: 1px solid var(--grey-300);
+  background: var(--row);
+  overflow-wrap: anywhere;
+}
+
+.ownerName {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-label);
+}
+
+.ownerNote {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  color: var(--graphite-700);
+}
+
+.ownerUnit {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+}
+
+/* «вакансия» приходит со строчной буквы */
+.ownerNote::first-letter {
+  text-transform: uppercase;
+}
+
+.track {
+  /* длинное название — в три строки: растёт вся линия карточек */
+  grid-auto-rows: minmax(var(--card-height), auto);
+  row-gap: var(--corridor);
+  align-content: center;
+  padding-block: calc(var(--corridor) / 2);
+}
+
+/* дерево структуры: блок — темнее, раскрытый узел — строка-заголовок без карточек */
+.nodeRow,
+.nodeRow:nth-child(odd) {
+  --row: var(--grey-200);
+  border-top: 1px solid var(--grey-300);
+}
+
+.nodeRow.blockRow {
+  --row: var(--grey-300);
+  border-top-color: var(--grey-400);
+}
+
+.nodeCell {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.nodeCell:has(.nodeChosen) {
+  background: var(--sky-300);
+}
+
+.openRow .track {
+  padding: 0;
+}
+
+/* подпись высокой строки остаётся на виду под шапкой, пока видны её карточки */
+.node {
+  position: sticky;
+  top: var(--head-height, 148px);
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) calc(var(--sp-3) + var(--depth, 0) * var(--sp-3));
+  border: 0;
+  background: none;
+  color: var(--ink-900);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nodePlain {
+  cursor: default;
+}
+
+/* название — вровень с названиями узлов: место стрелки раскрытия */
+.nodeCell > .node:not([aria-expanded]) {
+  padding-left: calc(var(--sp-3) + var(--depth, 0) * var(--sp-3) + var(--sp-5));
+}
+
+.node > .chevron {
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: calc(var(--sp-5) - var(--sp-1));
+  height: var(--lh-label);
+}
+
+button.node:hover .ownerName {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.node:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* Место под подпись — без сценария (`data-size`) и по ширине столбца рядом с панелью, если он там
+   сужается: открытая панель и сценарий не меняют высоту строки. Всё полужирным — с запасом */
+.nodeText {
+  display: grid;
+  flex: 1;
+  align-items: start;
+  min-width: 0;
+}
+
+.nodeText::before {
+  content: attr(data-size);
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: calc(
+    var(--label-narrow, 100%) - 2 * var(--sp-3) - var(--depth, 0) * var(--sp-3) - var(--sp-5)
+  );
+  visibility: hidden;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-label);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.openRow .nodeText,
+.openRow .node {
+  align-items: center;
+}
+
+.nodeLines {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nodeCaption {
+  color: var(--graphite-700);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+}
+
+/* ---------- связи ---------- */
+
+.links {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.transfer {
+  color: var(--graphite-700);
+}
+
+.own {
+  color: var(--grey-500);
+}
+
+/* не действует в сценарии — как в графе: светлее, пунктиром; в фокусе — пунктир своего цвета */
+.offLine {
+  color: var(--grey-400);
+}
+
+.wire {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+}
+
+.arrow {
+  fill: currentColor;
+}
+
+.normal {
+  opacity: 1;
+}
+
+.faint {
+  opacity: 0.18;
+}
+
+/* линий больше ста (`MANY_LINES`): без выбора все бледнее, выбранное и подсвеченное — как обычно.
+   Передача другому владельцу остаётся заметнее. Прозрачность — у группы: сошедшиеся линии не темнеют */
+.many [data-kind='transfer'] {
+  opacity: 0.45;
+}
+
+.many [data-kind='own'],
+.many [data-kind='off'] {
+  opacity: 0.3;
+}
+
+.bright .transfer {
+  color: var(--ink-900);
+}
+
+.bright .own {
+  color: var(--grey-500);
+}
+
+.bright .wire {
+  stroke-width: 2px;
+}
+
+.linkTag {
+  pointer-events: auto;
+}
+
+.linkTag rect {
+  fill: var(--white);
+  stroke: var(--grey-400);
+}
+
+.linkTag text {
+  fill: var(--ink-900);
+  font-size: var(--fs-label);
+}
+
+.explain {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: flex-start;
+  gap: 0 var(--sp-4);
+  padding: var(--sp-1) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.explainText {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.explainActions {
+  display: flex;
+  flex: none;
+  gap: var(--sp-4);
+}
+
+.explainButton {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink-900);
+  font-size: inherit;
+  font-weight: var(--fw-semibold);
+  line-height: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.explainButton:hover {
+  text-decoration-thickness: 2px;
+}
+
+.explainButton:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+/* панель под сеткой — тот же порог, что у `.withStages.withPanel` (ProcessModel.module.css) */
+.toPanel {
+  display: none;
+}
+
+@container (max-width: 1089px) {
+  .toPanel {
+    display: inline;
+  }
+}
+
+@media (pointer: coarse) {
+  .explainButton {
+    min-height: var(--control-height-lg);
+  }
+}
+
+/* ---------- карточка ---------- */
+
+.card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0 var(--gutter);
+  padding: 4px var(--sp-2);
+  border: 1px solid var(--grey-300);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--graphite-700);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+/* у длинной карточки текст остаётся на виду, когда её начало ушло под столбец владельцев */
+.cardText {
+  position: sticky;
+  left: calc(var(--label-width) + var(--gutter) + var(--sp-2));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* панель меняет ширину столбца на доли пикселя: текст переносится по наименьшей, чтобы карточка не
+   меняла высоту */
+@container (max-width: 1700px) {
+  .dense .track .cardText {
+    max-width: calc(var(--span, 1) * 160px - 2 * var(--gutter) - 2 * var(--sp-2) - 2px);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  /* высота метки с рамкой: с меткой и без неё карточка одинаковая */
+  min-height: calc(var(--lh-label) + 2px);
+  overflow: hidden;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  white-space: nowrap;
+}
+
+.code {
+  flex: none;
+  color: var(--graphite-700);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.condition,
+.off {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--sp-1);
+  background: var(--grey-200);
+  color: var(--ink-900);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+
+.off {
+  border-color: var(--grey-400);
+  background: none;
+}
+
+/* не действует в сценарии; номер повтора и метки не зачёркнуты */
+.struck .codeText,
+.struck .name {
+  text-decoration: line-through;
+}
+
+.gives {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ink-900);
+  font-size: var(--fs-caption);
+}
+
+.givesCode {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-label);
+}
+
+/* узкая карточка с несколькими отметками */
+.tight {
+  gap: var(--sp-1);
+}
+
+.tight .condition,
+.tight .off {
+  padding: 0 3px;
+}
+
+/* образец в «Как читать» */
+.sample {
+  padding: 0 6px;
+  border: 1px solid var(--grey-300);
+  border-radius: var(--radius-small);
+}
+
+/* роли в процессе: рамка и фон — вид, буква — метка, слово — в подсказке и «Как читать» */
+.role {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border: 1px solid currentColor;
+  border-radius: var(--sp-1);
+  font-size: var(--fs-label);
+  line-height: calc(var(--lh-label) - 2px);
+}
+
+.glyph::before {
+  content: attr(data-glyph);
+}
+
+.executor {
+  border-color: var(--grey-500);
+}
+
+.participant {
+  border: 1px dashed var(--graphite-700);
+}
+
+.informed {
+  border-color: var(--grey-500);
+  background: var(--grey-300);
+}
+
+.roleOwner {
+  border-color: var(--graphite-700);
+}
+
+.roleOwner:not(.dim, .selected) {
+  background: var(--graphite-700);
+  color: var(--white);
+}
+
+.roleOwner:not(.dim, .selected) :is(.code, .gives, .listNote) {
+  color: inherit;
+}
+
+.below {
+  box-shadow: 3px 3px 0 var(--grey-500);
+}
+
+/* фон непрозрачный: линии гейтов не проходят через текст. Начертание названия — прежнее: иначе
+   меняется число строк, и сетка прыгает. Вид один на все роли: бледные рамка и метка, без тени */
+.dim {
+  border-color: var(--grey-300);
+  border-style: solid;
+  background: var(--grey-100);
+  box-shadow: none;
+  color: var(--graphite-700);
+}
+
+.dim .code,
+.dim .mark,
+.dim .gives,
+.dim .condition,
+.dim .off,
+.dim .listNote {
+  color: inherit;
+}
+
+.dim .condition {
+  background: none;
+}
+
+.dim .role {
+  border-color: var(--grey-300);
+}
+
+.selected {
+  border-color: var(--ink-900);
+  background: var(--sky-300);
+}
+
+/* ---------- «Без этапа» ---------- */
+
+.unstaged {
+  flex: none;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.unstagedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--sp-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  text-align: left;
+}
+
+button.unstagedHead {
+  cursor: pointer;
+}
+
+.unstagedHead:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.unstagedHint {
+  color: var(--grey-500);
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--graphite-700);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.chevronClosed {
+  transform: rotate(-90deg);
+}
+
+.unstagedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-2);
+  max-height: 212px;
+  margin: var(--sp-2) 0 var(--sp-1);
+  overflow-y: auto;
+}
+
+.unstagedList .card {
+  margin: 0;
+  min-height: var(--card-height);
+}
+
+.unstagedList .cardText {
+  position: static;
+}
+
+/* ---------- телефон: список по этапам ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.listStage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.listStage > * + * {
+  margin-top: var(--sp-2);
+}
+
+.listHead {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--graphite-700);
+  color: var(--white);
+  list-style: none;
+  cursor: pointer;
+}
+
+.listHead::-webkit-details-marker {
+  display: none;
+}
+
+.listHead .stageName {
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.listStage .gate {
+  /* не под закреплённой шапкой этапа, когда на гейт возвращается фокус */
+  scroll-margin-top: calc(var(--topbar-height) + var(--sp-8));
+}
+
+.listStage .gateName {
+  display: block;
+}
+
+.listCount {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-table);
+}
+
+.listCount .chevron {
+  color: inherit;
+}
+
+.listStage:not([open]) .chevron {
+  transform: rotate(-90deg);
+}
+
+.listCard {
+  width: 100%;
+  min-height: var(--card-height);
+  margin-inline: 0;
+  padding: var(--sp-2) var(--sp-3);
+  /* карточка не под закреплённой шапкой этапа, когда на неё возвращается фокус */
+  scroll-margin-top: calc(var(--topbar-height) + var(--sp-8));
+}
+
+.listCard .cardText {
+  position: static;
+}
+
+.listCard .name {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.listNote,
+.note {
+  color: var(--graphite-700);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-label);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  padding: var(--sp-1) var(--sp-4);
+}
+
+/* разрез «По структуре»: под этапом — строки дерева с их процессами */
+.listGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.listGroup > .node {
+  position: relative;
+  top: auto;
+  align-items: center;
+  min-height: var(--control-height-lg);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--grey-300);
+}
+
+.listGroup > .nodeChosen {
+  background: var(--sky-300);
+}
+
+.listGroup .nodeText::before {
+  content: none;
+}
+
+/* ---------- пустое состояние и «Как читать» ---------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.empty h3 {
+  font-size: var(--fs-block);
+  line-height: var(--lh-block);
+}
+
+.empty p {
+  max-width: 640px;
+  color: var(--graphite-700);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.legend dt {
+  font-weight: var(--fw-semibold);
+}
+
+.legend dt .gives {
+  font-size: inherit;
+}
+
+.legend dd {
+  margin: 0;
+  color: var(--graphite-700);
+}
+
+.legend .legendNote {
+  grid-column: 1 / -1;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--grey-200);
+}
+
+/* узкая сетка с панелью: пояснение в две строки помещается без сдвига сетки */
+@media (min-width: 768px) and (max-width: 1599px) {
+  .explain {
+    min-height: calc(2 * var(--lh-table) + 2 * var(--sp-1));
+  }
+}
+
+@media (pointer: coarse) {
+  .area {
+    --stage-height: var(--control-height-lg);
+  }
+
+  /* кнопки «К паспорту» и «Снять выбор» помещаются без сдвига сетки */
+  .explain {
+    align-items: center;
+    min-height: calc(var(--control-height-lg) + 2 * var(--sp-1));
+  }
+}
+
+/* Разрез «По структуре», узкая сетка: кнопки пояснения уходят под текст — место под них отведено
+   заранее, и выбор не сдвигает сетку */
+@container (max-width: 660px) {
+  .explainStructure {
+    --explain-lines: 2;
+    --explain-action: var(--lh-table);
+
+    min-height: calc(
+      var(--explain-lines) * var(--lh-table) + var(--explain-action) + 2 * var(--sp-1)
+    );
+  }
+}
+
+@container (max-width: 400px) {
+  .explainStructure {
+    --explain-lines: 3;
+  }
+}
+
+@media (pointer: coarse) {
+  @container (max-width: 660px) {
+    .explainStructure {
+      --explain-action: var(--control-height-lg);
+    }
+  }
+}

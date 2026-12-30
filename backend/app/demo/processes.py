@@ -1,10 +1,17 @@
 """Демо-процессы Застройщика: книга для обычной загрузки процессов (`import_processes`) —
-перечень, связи, контрольные точки и условия."""
+перечень, связи, контрольные точки, условия и роли, при загрузке демо-набора — и этапы."""
 
 from typing import Any
 
 from app.demo.xlsx import book_bytes
-from app.services import control_points, process_conditions, process_flows, process_import
+from app.services import (
+    control_points,
+    process_conditions,
+    process_flows,
+    process_import,
+    process_role_sets,
+    process_stages,
+)
 
 UDA = "Управление делами акционера"
 FIN = "Финансовый департамент"
@@ -452,6 +459,162 @@ CONDITIONS: list[tuple[str, str, list[str]]] = [
     ("Финансирование", "Источник финансирования строительства", ["Проектное", "Собственное"]),
 ]
 
+# процесс -> (исполняют, участвуют, информируются). У «Развития информационных систем» (7.1)
+# исполнителя нет намеренно: на нём видна проверка модели «Процесс без исполнителя»
+RoleSet = tuple[list[Role], list[Role], list[Role]]
+ANALYST = _role("Главный инвестиционный аналитик", UDA)
+ACCOUNTANT = _role("Бухгалтер", FIN)
+BUYER_MANAGER = _role("Менеджер по работе с клиентами", COM)
+CEO: Role = ("CEO", "Акционер")
+CFO = _role("Финансовый директор", FIN)
+COO = _role("Операционный директор", OPS)
+HR_HEAD = _role("Директор по персоналу", HR)
+LAWYER = _role("Старший юрист", LAW)
+SITE = _role("Менеджер по строительству", OPS)
+ROLES: dict[str, RoleSet] = {
+    "1.1": ([ANALYST], [_role("Финансовый аналитик", ECO)], [CEO]),
+    "1.1.1": (
+        [ANALYST, _role("Инвестиционный менеджер", UDA)],
+        [_role("Инвестиционный юрист", UDA)],
+        [CFO],
+    ),
+    "1.1.2": ([_role("Экономист-аналитик", ECO)], [INV], [CFO]),
+    "1.2": (
+        [_role("Менеджер проектов отдела исходно-разрешительной документации", OPS)],
+        [LAWYER],
+        [COO],
+    ),
+    "1.2.1": ([_role("Главный специалист по регистрации", LAW)], [LAWYER], [INV]),
+    "1.2.2": (
+        [_role("Специалист ИРД", OPS)],
+        [_role("Главный архитектор проекта", OPS)],
+        [_role("Руководитель отдела проектирования", OPS)],
+    ),
+    "2.1": (
+        [
+            _role("Главный инженер проекта", OPS),
+            _role("Главный архитектор проекта", OPS),
+        ],
+        [_role("Главный конструктор", OPS)],
+        [COO],
+    ),
+    "2.1.1": (
+        [_role("Техник-архитектор", OPS)],
+        [_role("Главный конструктор", OPS)],
+        [_role("Директор по продукту", COM)],
+    ),
+    "2.1.2": (
+        [_role("Главный специалист ОВиК", OPS), _role("Инженер-сметчик", OPS)],
+        [_role("Главный специалист по электроснабжению", OPS)],
+        [_role("Главный инженер проекта", OPS)],
+    ),
+    "2.2": (
+        [_role("Главный инженер проекта", OPS)],
+        [_role("Главный архитектор проекта", OPS)],
+        [_role("Руководитель строительства", OPS)],
+    ),
+    "3.1": ([SITE], [_role("Ведущий инженер ПТО", OPS)], [COO]),
+    "3.1.1": (
+        [_role("Главный специалист по тендерам", SEC)],
+        [_role("Ведущий специалист по договорной работе", OPS)],
+        [_role("Руководитель строительства", OPS)],
+    ),
+    "3.2": (
+        [SITE, _role("Инженер ПТО", OPS)],
+        [_role("Ведущий инженер строительного контроля", SEC)],
+        [COO],
+    ),
+    "3.2.1": (
+        [_role("Главный специалист по календарно-сетевому планированию", OPS)],
+        [SITE],
+        [_role("Руководитель проектов", OPS)],
+    ),
+    "3.2.2": (
+        [_role("Инженер строительного контроля", SEC)],
+        [_role("Инженер-геодезист", SEC)],
+        [_role("Руководитель строительства", OPS)],
+    ),
+    "3.3": (
+        [_role("Главный инженер", COM)],
+        [_role("Руководитель строительства", OPS)],
+        [_role("Коммерческий директор", COM)],
+    ),
+    "3.3.1": (
+        [_role("Специалист по регистрации", LAW)],
+        [_role("Начальник Производственно-технического отдела", OPS)],
+        [COO],
+    ),
+    "4.1": (
+        [_role("Менеджер по продажам", COM)],
+        [_role("Старший менеджер по сопровождению продаж", COM)],
+        [CFO],
+    ),
+    "4.1.1": (
+        [_role("Ведущий юрист", LAW)],
+        [_role("Менеджер по продажам", COM)],
+        [_role("Главный бухгалтер", FIN)],
+    ),
+    "4.1.2": (
+        [BUYER_MANAGER],
+        [_role("Специалист отдела телефонных продаж", COM)],
+        [_role("Директор по продажам", COM)],
+    ),
+    "4.2": (
+        [_role("Ведущий бренд-менеджер", COM)],
+        [_role("Ведущий дизайнер", COM)],
+        [_role("Коммерческий директор", COM)],
+    ),
+    "4.2.1": (
+        [_role("Интернет-маркетолог", COM)],
+        [_role("Дизайнер", COM)],
+        [_role("Директор по продажам", COM)],
+    ),
+    "4.3": ([BUYER_MANAGER], [_role("Техник", COM)], [_role("Коммерческий директор", COM)]),
+    "4.3.1": (
+        [_role("Менеджер", COM)],
+        [_role("Главный инженер", COM)],
+        [_role("Руководитель строительства", OPS)],
+    ),
+    "5.1": (
+        [_role("Финансовый менеджер", FIN)],
+        [_role("Руководитель планово-экономического отдела", OPS)],
+        [CEO],
+    ),
+    "5.1.1": (
+        [_role("Финансовый аналитик", ECO), _role("Специалист ПЭО", OPS)],
+        [_role("Инженер-сметчик", OPS)],
+        [CFO],
+    ),
+    "5.2": (
+        [_role("Старший финансовый менеджер", FIN)],
+        [_role("Кредитный менеджер", ECO)],
+        [CFO],
+    ),
+    "5.2.1": ([_role("Ведущий кредитный менеджер", ECO)], [LAWYER], [CFO]),
+    "5.2.2": (
+        [_role("Специалист казначейства", FIN)],
+        [ACCOUNTANT],
+        [_role("Руководитель строительства", OPS)],
+    ),
+    "5.3": (
+        [ACCOUNTANT],
+        [_role("Руководитель направления казначейства", FIN)],
+        [CFO],
+    ),
+    "6.1": (
+        [_role("Ведущий менеджер по персоналу", HR)],
+        [_role("Ведущий специалист по компенсациям и льготам", HR)],
+        [HR_HEAD],
+    ),
+    "6.2": ([_role("Специалист по документообороту", HR)], [ACCOUNTANT], [HR_HEAD]),
+    "6.2.1": (
+        [_role("Специалист по документообороту", HR)],
+        [_role("Бухгалтер по расчёту заработной платы", FIN)],
+        [HR_HEAD],
+    ),
+    "7.1": ([], [_role("Бизнес-аналитик", OPS)], [COO]),
+}
+
 
 class _Labels:
     """Подписи должностей seed по (департамент, должность)."""
@@ -470,9 +633,11 @@ class _Labels:
             raise LookupError("demo_position_missing") from None  # без названий в тексте
 
 
-def _processes(labels: _Labels) -> list[list[Any]]:
+def _processes(labels: _Labels, stages: dict[str, str] | None) -> list[list[Any]]:
     titles = process_import.TITLES
     head: list[Any] = [*titles.values(), process_conditions.COLUMN]
+    if stages is not None:
+        head.append(process_stages.COLUMN)
     rows: list[list[Any]] = [head]
     for number, name, owner, manager, methodologist, days, trigger, conditions in PROCESSES:
         top = number.split(".")[0]
@@ -493,7 +658,8 @@ def _processes(labels: _Labels) -> list[list[Any]]:
         }
         if days is None:
             values["duration_unit"] = None
-        rows.append([values.get(f) for f in titles] + [conditions])
+        cells = [values.get(f) for f in titles] + [conditions]
+        rows.append(cells if stages is None else [*cells, stages.get(number)])
     return rows
 
 
@@ -527,6 +693,16 @@ def _points(labels: _Labels) -> list[list[Any]]:
     return rows
 
 
+def role_rows(roles: dict[str, tuple[list[str], list[str], list[str]]]) -> list[list[Any]]:
+    """Лист «Роли» с шапкой: процесс -> подписи должностей (исполняют, участвуют,
+    информируются)."""
+    rows: list[list[Any]] = [list(process_role_sets.TITLES.values())]
+    for number, labels in roles.items():
+        for title, positions in zip(process_role_sets.LABELS.values(), labels, strict=True):
+            rows += [[number, None, label, title] for label in positions]
+    return rows
+
+
 def condition_rows(conditions: list[tuple[str, str, list[str]]]) -> list[list[Any]]:
     """Лист «Условия» с шапкой: строка на значение, описание — в первой строке условия."""
     rows: list[list[Any]] = [list(process_conditions.TITLES.values())]
@@ -536,15 +712,22 @@ def condition_rows(conditions: list[tuple[str, str, list[str]]]) -> list[list[An
     return rows
 
 
-def developer_processes_xlsx(labels: list[str]) -> bytes:
-    """Книга процессов: листы «Бизнес-процессы», «Входы и выходы», «Контрольные точки» и
-    «Условия». labels — подписи должностей загруженной оргструктуры (org.position_labels)."""
+def developer_processes_xlsx(labels: list[str], stages: dict[str, str] | None = None) -> bytes:
+    """Книга процессов: листы «Бизнес-процессы», «Входы и выходы», «Контрольные точки»,
+    «Условия» и «Роли». labels — подписи должностей загруженной оргструктуры (org.position_labels);
+    stages — столбец «Этапы» (номер процесса -> ячейка), None — столбца нет."""
     pick = _Labels(labels)
     return book_bytes(
         {
-            process_import.SHEET: _processes(pick),
+            process_import.SHEET: _processes(pick, stages),
             process_flows.SHEET: _flows(),
             control_points.SHEET: _points(pick),
             process_conditions.SHEET: condition_rows(CONDITIONS),
+            process_role_sets.SHEET: role_rows(
+                {
+                    n: ([pick(r) for r in a], [pick(r) for r in b], [pick(r) for r in c])
+                    for n, (a, b, c) in ROLES.items()
+                }
+            ),
         }
     )

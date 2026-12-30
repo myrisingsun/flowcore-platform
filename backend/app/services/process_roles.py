@@ -139,13 +139,21 @@ def key_label(key: str, positions: dict[str, MergedPosition]) -> str | None:
     return position_label(parts[0], parts[1] or None, parts[2])
 
 
+def label_text(label: str) -> str:
+    """Подпись без лишних пробелов — для точного сравнения с ячейкой Excel."""
+    return " ".join(label.split())
+
+
 @dataclass
 class LabelIndex:
     """Подписи должностей последней загрузки оргструктуры контура (загрузка Excel карты
     процессов): ключ сравнения подписи (label_match_key) -> ключ первой строки должности;
-    подпись, совпавшая с несколькими должностями, — None (ключ не назначается)."""
+    подпись, совпавшая с несколькими должностями, — None (ключ не назначается). exact — то же
+    по точному тексту подписи (label_text): различает должности, у которых ключи сравнения
+    равны, — уточнения в скобках ключ отбрасывает."""
 
     by_label: dict[str, str | None] = field(default_factory=dict)
+    exact: dict[str, str | None] = field(default_factory=dict)
     names: dict[str, str] = field(default_factory=dict)  # ключ -> название должности
 
 
@@ -159,16 +167,20 @@ async def label_index(session: AsyncSession, contour: str) -> LabelIndex:
     )
     first: dict[tuple[str, str, str], str] = {}
     groups: dict[str, set[tuple[str, str, str]]] = {}
+    exact: dict[str, set[tuple[str, str, str]]] = {}
     index = LabelIndex()
     for key, department, block, name in rows.all():
         pos = (department, _block_key(block), name)
         first.setdefault(pos, key)
         index.names.setdefault(key, name)
-        groups.setdefault(label_match_key(position_label(department, block, name)), set()).add(pos)
-    index.by_label = {
-        label: first[next(iter(found))] if len(found) == 1 else None
-        for label, found in groups.items()
-    }
+        label = position_label(department, block, name)
+        groups.setdefault(label_match_key(label), set()).add(pos)
+        exact.setdefault(label_text(label), set()).add(pos)
+
+    def single(found: dict[str, set[tuple[str, str, str]]]) -> dict[str, str | None]:
+        return {k: first[next(iter(v))] if len(v) == 1 else None for k, v in found.items()}
+
+    index.by_label, index.exact = single(groups), single(exact)
     return index
 
 

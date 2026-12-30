@@ -40,7 +40,9 @@ from app.services import (
     process_import,
     process_links,
     process_owners,
+    process_role_sets,
     process_roles,
+    process_stages,
     reference,
 )
 from app.services.export import content_disposition
@@ -72,11 +74,15 @@ def _with_level(
     it: it_maturity.ItState,
     roles: process_roles.RoleView,
     triggers: dict[str, dict[str, Any]],
+    stages: dict[str, list[dict[str, int]]],
+    role_sets: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
     return {
         **ProcessOut.model_validate(p).model_dump(),
         **roles.fields(p),
         "trigger_input": triggers.get(p.number),
+        "stages": stages.get(p.number, []),
+        "roles": role_sets.get(p.number, []),
         "clarify_fields": process_import.clarify_fields(p),
         "maturity_level": levels.get(p.number),
         **it.fields(p.number),
@@ -99,7 +105,9 @@ async def list_processes(
     it = await it_maturity.state(session, contour)
     roles = await process_roles.role_view(session, contour, rows)
     triggers = await process_flows.trigger_inputs(session, contour)
-    return [_with_level(p, levels, it, roles, triggers) for p in rows]
+    stages = await process_stages.process_intervals(session, contour)
+    role_sets = await process_role_sets.process_roles(session, contour)
+    return [_with_level(p, levels, it, roles, triggers, stages, role_sets) for p in rows]
 
 
 @router.post("", response_model=ProcessOut, status_code=201)
@@ -167,6 +175,8 @@ async def process_tree(
     levels = await maturity.current_levels(session, contour)
     it = await it_maturity.state(session, contour)
     triggers = await process_flows.trigger_inputs(session, contour)
+    stages = await process_stages.process_intervals(session, contour)
+    role_sets = await process_role_sets.process_roles(session, contour)
     return await process_import.process_tree(
         session,
         contour,
@@ -174,6 +184,8 @@ async def process_tree(
             "maturity_level": levels.get(n),
             **it.fields(n),
             "trigger_input": triggers.get(n),
+            "stages": stages.get(n, []),
+            "roles": role_sets.get(n, []),
         },
     )
 
@@ -206,7 +218,9 @@ async def _one(session: AsyncSession, contour: str, p: Process) -> dict[str, Any
     # подпись «выбрано через Фамилия И.О.» — только в карточке, не в перечне и дереве
     roles = await process_roles.role_view(session, contour, [p], with_via=True)
     triggers = await process_flows.trigger_inputs(session, contour, p.number)
-    return _with_level(p, levels, it, roles, triggers)
+    stages = await process_stages.process_intervals(session, contour, p.number)
+    role_sets = await process_role_sets.process_roles(session, contour, p.number)
+    return _with_level(p, levels, it, roles, triggers, stages, role_sets)
 
 
 @router.patch("/{number}", response_model=ProcessOut)
@@ -225,7 +239,13 @@ async def edit_process(
     занятый другим процессом контура, — 409 «Код … уже у процесса …» (ADR-24).
     trigger_flow_id (ADR-25): id входа этого процесса — он становится триггером, отметка
     с других входов снимается (не вход процесса — 422), null — триггера-входа нет; в истории
-    правок не отражается, в журнале — номер связи."""
+    правок не отражается, в журнале — номер связи.
+    stages (ADR-45): интервалы этапов заменяют текущие, [] — этапов нет; версия в истории
+    правок — номера этапов («2; 4–5»). 422 — тип процессов (уровень 1), конец интервала раньше
+    начала, интервалы пересекаются; 404 — этапа нет в контуре.
+    roles (ADR-46): набор {role, position_key} заменяет текущий, [] — ролей нет; версия
+    в истории правок. 422 — роль owner (владелец — owner_key), тип процессов, должность дважды
+    в одной роли, новая должность вне текущей оргструктуры контура."""
     p = await process_edit.edit_process(
         session, contour, number, body.model_dump(exclude_unset=True), user
     )

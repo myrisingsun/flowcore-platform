@@ -6,6 +6,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  /* нажатие проходит сквозь уведомление к тому, что под ним */
+  pointer-events: none;
 }
 
 .toast {
@@ -25,6 +27,7 @@
   font-weight: var(--fw-semibold);
   color: var(--white);
   text-decoration: underline;
+  pointer-events: auto;
 }
 
 .link:hover {
@@ -39,6 +42,12 @@
 
 .toast {
   animation: toast-in var(--motion-base) var(--ease-out) backwards;
+}
+
+/* открыто окно `Modal`: его кнопки внизу — уведомление сверху, чтобы не закрывать их */
+:global(body):has([data-modal]) .stack {
+  top: var(--sp-5);
+  bottom: auto;
 }
 
 /* Телефон: уведомления по ширине экрана */

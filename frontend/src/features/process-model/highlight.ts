@@ -91,8 +91,18 @@ export function isOwnedBy(p: ProcessNode, owner: OwnerRef): boolean {
   return !p.owner_key && text !== '' && textKey(p.owner) === text
 }
 
+/**
+ * Владельцы двух процессов (спринт 59): `same` — один и тот же (слитые должности — один владелец),
+ * `transfer` — разные, `unknown` — у одного из процессов владелец не указан.
+ */
+export function ownerRelation(a: ProcessNode, b: ProcessNode): 'same' | 'transfer' | 'unknown' {
+  const owner = ownerOf(a)
+  if (!owner || !ownerOf(b)) return 'unknown'
+  return isOwnedBy(b, owner) ? 'same' : 'transfer'
+}
+
 /** Процесс сам отвечает условию подсветки. */
-function matches(p: ProcessNode, highlight: Exclude<Highlight, { kind: 'trace' }>): boolean {
+export function matches(p: ProcessNode, highlight: Exclude<Highlight, { kind: 'trace' }>): boolean {
   switch (highlight.kind) {
     case 'direction': {
       const value = textKey(highlight.value)
@@ -294,16 +304,16 @@ export type OwnerScope = 'result' | 'all'
 
 /** Номера процессов владельца для подсветки (`Highlight` вида `processes`). */
 export function ownerScopeNumbers(groups: OwnerProcesses, scope: OwnerScope): Set<string> {
-  const items = scope === 'all' ? [...groups.result, ...groups.participant] : groups.result
+  const items = scope === 'all' ? Object.values(groups).flat() : groups.result
   return new Set(items.map((item) => item.number))
 }
 
 /**
- * Выбор «Отвечает за результат» не действует: таких процессов у владельца нет, а участие есть —
+ * Выбор «Отвечает за результат» не действует: таких процессов у владельца нет, а другие роли есть —
  * подсвечиваются все его процессы.
  */
 export const ownerScopeForced = (groups: OwnerProcesses): boolean =>
-  groups.result.length === 0 && groups.participant.length > 0
+  groups.result.length === 0 && Object.values(groups).some((items) => items.length > 0)
 
 /** Что подсвечивается на деле: выбор пользователя, кроме случая `ownerScopeForced`. */
 export const effectiveOwnerScope = (groups: OwnerProcesses, scope: OwnerScope): OwnerScope =>
@@ -311,7 +321,7 @@ export const effectiveOwnerScope = (groups: OwnerProcesses, scope: OwnerScope): 
 
 /**
  * Процессы владельца, записанного текстом, по перечню (без типов): «отвечает за результат» —
- * поле «Владелец», «участвует» — поля «Менеджер» и «Методолог». Поле сравнивается как текст,
+ * поле «Владелец», «менеджер и методолог» — поля «Менеджер» и «Методолог». Поле сравнивается как текст,
  * только когда его должность не указана (`*_key`). Для владельца-должности список — из карточки
  * должности (`positionProcessGroups`): в нём есть и роли функциональной матрицы.
  */

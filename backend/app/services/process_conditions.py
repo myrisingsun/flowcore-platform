@@ -7,11 +7,15 @@
 Условие элемента — набор допустимых значений одного условия; хранится строками «элемент —
 значение», условие следует из значения: process_applicability (номер процесса без FK —
 удаление процесса строки не трогает, «разрыв», process_missing; типам условия не ставятся)
-и process_flow_condition (удаляются вместе со связью). Сценарий process_scenario — одно
-значение на условие (process_scenario_value), условие без значения — «Любое». Активность
-элементов считает клиент; сервер проверяет только ссылки (значения и условия контура).
+и process_flow_condition (удаляются вместе со связью); у артефактов гейтов —
+gate_artifact_condition (спринт 56, ADR-45, services.process_stages). Сценарий
+process_scenario — одно значение на условие (process_scenario_value), условие без значения —
+«Любое». Активность элементов на экране считает клиент, сервер проверяет ссылки (значения
+и условия контура); для выгрузки матрицы RACI применимость процессов считает domain/raci.py
+(ADR-48).
 
-Используемое значение не удаляется (409 с числами процессов, связей и сценариев); последнее
+Используемое значение не удаляется (409 с числами процессов, связей, сценариев и артефактов
+гейтов); последнее
 значение условия не удаляется; условие с использованием удаляется только с подтверждением —
 вместе со значениями, строками процессов и связей и значениями сценариев. Изменения — под
 блокировкой перечня контура (process_import.contour_lock).
@@ -39,6 +43,8 @@ from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.db.models import (
     ChangeLog,
+    GateArtifact,
+    GateArtifactCondition,
     Process,
     ProcessApplicability,
     ProcessCondition,
@@ -111,10 +117,12 @@ def counts_comment(added: int, removed: int) -> str:
 
 
 def uses_text(what: str, uses: Mapping[str, int]) -> str:
-    return (
+    text = (
         f"{what} используется: процессов {uses['processes']}, связей {uses['flows']}, "
         f"сценариев {uses['scenarios']}"
     )
+    gates = uses["gate_artifacts"]
+    return f"{text}, артефактов гейтов {gates}" if gates else text
 
 
 def _journal(
@@ -236,19 +244,21 @@ async def dictionary(session: AsyncSession, contour: str) -> Dictionary:
 
 
 def _zero() -> dict[str, int]:
-    return {"processes": 0, "flows": 0, "scenarios": 0}
+    return {"processes": 0, "flows": 0, "scenarios": 0, "gate_artifacts": 0}
 
 
 async def _value_uses(
     session: AsyncSession, contour: str, value_ids: Iterable[int] | None = None
 ) -> dict[int, dict[str, int]]:
-    """id значения -> число процессов, связей и сценариев контура, где оно выбрано."""
+    """id значения -> число процессов, связей, сценариев и артефактов гейтов контура, где оно
+    выбрано."""
     wanted = None if value_ids is None else list(value_ids)
     out: dict[int, dict[str, int]] = {}
     for key, model in (
         ("processes", ProcessApplicability),
         ("flows", ProcessFlowCondition),
         ("scenarios", ProcessScenarioValue),
+        ("gate_artifacts", GateArtifactCondition),
     ):
         stmt = (
             select(model.value_id, func.count())
@@ -735,13 +745,19 @@ async def _impact(session: AsyncSession, contour: str, condition_id: int) -> dic
             ProcessScenarioValue,
             ProcessScenarioValue.condition_id == condition_id,
         ),
+        "gate_artifacts": await distinct(
+            GateArtifactCondition.gate_artifact_id,
+            GateArtifactCondition,
+            GateArtifactCondition.value_id.in_(values),
+        ),
     }
 
 
 async def condition_impact(
     session: AsyncSession, contour: str, condition_id: int
 ) -> dict[str, int]:
-    """Сводка перед удалением условия: процессов, связей и сценариев с его значениями."""
+    """Сводка перед удалением условия: процессов, связей, сценариев и артефактов гейтов с его
+    значениями."""
     await _get_condition(session, contour, condition_id)
     return await _impact(session, contour, condition_id)
 
@@ -788,6 +804,14 @@ async def delete_condition(
         .returning(ProcessScenarioValue.scenario_id)
     )
     scenarios = sorted(set(gone_scenarios.scalars()))
+    gone_gates = await session.execute(  # строки условий удалятся каскадом со значениями
+        select(GateArtifact.gate_id, func.count(func.distinct(GateArtifact.id)))
+        .join(GateArtifactCondition, GateArtifactCondition.gate_artifact_id == GateArtifact.id)
+        .where(GateArtifact.contour == contour, GateArtifactCondition.value_id.in_(values))
+        .group_by(GateArtifact.gate_id)
+        .order_by(GateArtifact.gate_id)
+    )
+    per_gate = [(gate_id, int(n)) for gate_id, n in gone_gates.all()]
     await session.delete(condition)
     comment = f"значений: {n_values}"
     if any(impact.values()):
@@ -795,6 +819,8 @@ async def delete_condition(
             f", процессов {impact['processes']}, связей {impact['flows']}, "
             f"сценариев {impact['scenarios']}"
         )
+        if impact["gate_artifacts"]:
+            comment += f", артефактов гейтов {impact['gate_artifacts']}"
     session.add(_journal(contour, user.id, CONDITION_ENTITY, str(condition_id), "deleted", comment))
     for number in sorted(per_process, key=number_key):
         session.add(
@@ -822,6 +848,9 @@ async def delete_condition(
         session.add(
             _journal(contour, user.id, SCENARIO_ENTITY, str(scenario_id), "updated", "поля: values")
         )
+    for gate_id, n in per_gate:
+        comment = f"условия сняты с артефактов: {n}"
+        session.add(_journal(contour, user.id, "project_gate", str(gate_id), "artifacts", comment))
     await session.commit()
     log.info(
         "condition_deleted",

@@ -139,6 +139,15 @@ def _table(
     _autowidth(ws)
 
 
+def text_column(ws: Worksheet, column: int, rows: int) -> None:
+    """Столбец номеров процессов или этапов — текстом: Excel не превратит введённое 2.10 в число
+    2.1, а 4-5 — в дату.
+    Формат — у столбца целиком (новые строки под данными) и у ячеек с данными."""
+    ws.column_dimensions[get_column_letter(column)].number_format = "@"
+    for r in range(2, rows + 2):
+        ws.cell(row=r, column=column).number_format = "@"
+
+
 def _light_table(ws: Worksheet, columns: list[Column], rows: list[list[Any]], first: int) -> None:
     """Строки данных _table лёгкими строками: значение и тип — как у _put, стиль — общий
     для ячеек одного вида (формат числа, quotePrefix), получен штатным _put."""

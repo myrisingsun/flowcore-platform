@@ -1,0 +1,4911 @@
+{
+  "about": "Матрица RACI: общий набор для pytest и vitest (спринт 61). Описание — README.md рядом.",
+  "input": {
+    "structure": {
+      "import": {"id": 1, "file_name": "synthetic.xlsx", "structure_date": null},
+      "blocks": [
+        {
+          "id": "Синт-Деп 1",
+          "name": "Синт-Деп 1",
+          "directions": [
+            {
+              "id": "",
+              "name": "Руководство департамента",
+              "positions": [
+                {
+                  "key": "Синт-Деп 1||Синт-Директор",
+                  "keys": ["Синт-Деп 1||Синт-Директор", "Синт-Деп 1|Руководство департамента|Синт-Директор"],
+                  "name": "Синт-Директор",
+                  "employees": [{"fio": "Синт-Первый Иван Иванович"}, {"fio": "Синт-Третий Иван Иванович"}],
+                  "vacant": false
+                }
+              ]
+            },
+            {
+              "id": "Синт-Блок 1",
+              "name": "Синт-Блок 1",
+              "positions": [
+                {
+                  "key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+                  "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+                  "name": "Синт-Инженер",
+                  "employees": [{"fio": "Синт-Второй Иван Иванович"}],
+                  "vacant": false
+                },
+                {
+                  "key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+                  "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+                  "name": "Синт-Аналитик",
+                  "employees": [],
+                  "vacant": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "Синт-Деп 2",
+          "name": "Синт-Деп 2",
+          "directions": [
+            {
+              "id": "Синт-Блок 1",
+              "name": "Синт-Блок 1",
+              "positions": [
+                {
+                  "key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+                  "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+                  "name": "Синт-Юрист",
+                  "employees": [{"fio": "Синт-Пятый Пётр Петрович"}],
+                  "vacant": false
+                },
+                {
+                  "key": "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус",
+                  "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+                  "name": "Синт-Архивариус",
+                  "employees": [{"fio": "Синт-Шестой Пётр Петрович"}],
+                  "vacant": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "Синт-Деп 3",
+          "name": "Синт-Деп 3",
+          "directions": [
+            {
+              "id": "Синт-Блок 3",
+              "name": "Синт-Блок 3",
+              "positions": [
+                {
+                  "key": "Синт-Деп 3|Синт-Блок 3|Синт-Сторож",
+                  "keys": ["Синт-Деп 3|Синт-Блок 3|Синт-Сторож"],
+                  "name": "Синт-Сторож",
+                  "employees": [{"fio": "Синт-Седьмой Пётр Петрович"}],
+                  "vacant": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "processes": [
+      {"number": "1", "name": "Синт-Тип", "map_code": null, "owner_key": null, "owner": null, "roles_meta": []},
+      {
+        "number": "1.10",
+        "name": "Синт-Процесс 1.10",
+        "map_code": "—",
+        "owner_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+        "owner": "Синт-Инженер",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          }
+        ]
+      },
+      {
+        "number": "1.2",
+        "name": "Синт-Процесс 1.2",
+        "map_code": null,
+        "owner_key": "Синт-Деп 1|Руководство департамента|Синт-Директор",
+        "owner": "Синт-Директор",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 1|Руководство департамента|Синт-Директор",
+            "keys": ["Синт-Деп 1||Синт-Директор", "Синт-Деп 1|Руководство департамента|Синт-Директор"],
+            "position": "Синт-Директор"
+          }
+        ]
+      },
+      {
+        "number": "1.3",
+        "name": "Синт-Процесс 1.3",
+        "map_code": "Б.1",
+        "owner_key": null,
+        "owner": "Синт-Отдел [уточнить]",
+        "roles_meta": []
+      },
+      {
+        "number": "1.4",
+        "name": "Синт-Процесс 1.4",
+        "map_code": null,
+        "owner_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+        "owner": "Синт-Юрист",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      },
+      {
+        "number": "1.5",
+        "name": "Синт-Процесс 1.5",
+        "map_code": null,
+        "owner_key": "Синт-Деп 9|Синт-Блок 9|Синт-Монтажник",
+        "owner": "Синт-Монтажник",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 9|Синт-Блок 9|Синт-Монтажник",
+            "keys": ["Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+            "position": "Синт-Монтажник"
+          }
+        ]
+      },
+      {
+        "number": "1.6",
+        "name": "Синт-Процесс 1.6",
+        "map_code": null,
+        "owner_key": null,
+        "owner": "  ",
+        "roles_meta": []
+      },
+      {
+        "number": "1.6.1",
+        "name": "Синт-Процесс 1.6.1",
+        "map_code": null,
+        "owner_key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+        "owner": "Синт-Аналитик",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "position": "Синт-Аналитик"
+          }
+        ]
+      },
+      {
+        "number": "1.7",
+        "name": "Синт-Процесс 1.7",
+        "map_code": null,
+        "owner_key": null,
+        "owner": null,
+        "roles_meta": []
+      },
+      {
+        "number": "1.8.1",
+        "name": "Синт-Процесс 1.8.1",
+        "map_code": null,
+        "owner_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+        "owner": "Синт-Юрист",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      },
+      {
+        "number": "1.11",
+        "name": "Синт-Процесс 1.11",
+        "map_code": null,
+        "owner_key": null,
+        "owner": null,
+        "roles_meta": []
+      },
+      {"number": "2", "name": "Синт-Тип 2", "map_code": null, "owner_key": null, "owner": null, "roles_meta": []},
+      {
+        "number": "2.1",
+        "name": "Синт-Процесс 2.1",
+        "map_code": null,
+        "owner_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+        "owner": "Синт-Инженер",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          }
+        ]
+      },
+      {
+        "number": "2.1.5.1",
+        "name": "Синт-Процесс 2.1.5.1",
+        "map_code": null,
+        "owner_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+        "owner": "Синт-Юрист",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      },
+      {
+        "number": "2.2",
+        "name": "Синт-Процесс 2.2",
+        "map_code": null,
+        "owner_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+        "owner": "Синт-Юрист",
+        "roles_meta": [
+          {
+            "role": "owner",
+            "key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": 1,
+        "name": "Синт-Генподряд",
+        "sort": 1,
+        "values": [
+          {"id": 11, "condition_id": 1, "name": "свой", "sort": 1},
+          {"id": 12, "condition_id": 1, "name": "внешний", "sort": 2}
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Синт-Паркинг",
+        "sort": 2,
+        "values": [
+          {"id": 21, "condition_id": 2, "name": "есть", "sort": 1},
+          {"id": 22, "condition_id": 2, "name": "нет", "sort": 2}
+        ]
+      }
+    ],
+    "process_conditions": [
+      {"process_number": "1.4", "value_ids": [11, 12], "process_missing": false},
+      {"process_number": "1.5", "value_ids": [21], "process_missing": false},
+      {"process_number": "1.6", "value_ids": [11], "process_missing": false},
+      {"process_number": "1.8", "value_ids": [11], "process_missing": true},
+      {"process_number": "2.1", "value_ids": [12, 21], "process_missing": false}
+    ],
+    "stages": [
+      {"id": 103, "number": 1, "name": "Синт-Этап 1", "description": null},
+      {"id": 101, "number": 2, "name": "Синт-Этап 2", "description": null},
+      {"id": 102, "number": 3, "name": "Синт-Этап 3", "description": null},
+      {"id": 105, "number": 4, "name": "Синт-Этап 4", "description": null},
+      {"id": 104, "number": 5, "name": "Синт-Этап 5", "description": null},
+      {"id": 106, "number": 6, "name": "Синт-Этап 6", "description": null}
+    ],
+    "process_stages": [
+      {
+        "process_number": "1.2",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 101, "to_stage_id": 102, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.3",
+        "process_missing": false,
+        "intervals": [
+          {"from_stage_id": 105, "to_stage_id": 104, "index": 1, "total": 2},
+          {"from_stage_id": 103, "to_stage_id": 103, "index": 2, "total": 2}
+        ]
+      },
+      {
+        "process_number": "1.5",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 104, "to_stage_id": 104, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.6.1",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 102, "to_stage_id": 102, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.8",
+        "process_missing": true,
+        "intervals": [{"from_stage_id": 103, "to_stage_id": 103, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.8.1",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 102, "to_stage_id": 102, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.10",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 101, "to_stage_id": 101, "index": 1, "total": 1}]
+      },
+      {
+        "process_number": "1.11",
+        "process_missing": false,
+        "intervals": [{"from_stage_id": 999, "to_stage_id": 999, "index": 1, "total": 1}]
+      }
+    ],
+    "process_roles": [
+      {
+        "process_number": "1.2",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          },
+          {
+            "role": "participant",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "position": "Синт-Аналитик"
+          },
+          {
+            "role": "informed",
+            "position_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      },
+      {
+        "process_number": "1.3",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          },
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 2|Синт-Блок 1|Синт-Юрист",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "position": "Синт-Юрист"
+          }
+        ]
+      },
+      {
+        "process_number": "1.4",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 9|Синт-Блок 9|Синт-Монтажник",
+            "keys": ["Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+            "position": "Синт-Монтажник"
+          }
+        ]
+      },
+      {
+        "process_number": "1.5",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 9|Синт-Блок 9|Синт-Монтажник",
+            "keys": ["Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+            "position": "Синт-Монтажник"
+          },
+          {
+            "role": "participant",
+            "position_key": "Синт-Деп 1||Синт-Директор",
+            "keys": ["Синт-Деп 1||Синт-Директор", "Синт-Деп 1|Руководство департамента|Синт-Директор"],
+            "position": "Синт-Директор"
+          }
+        ]
+      },
+      {
+        "process_number": "1.6",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "informed",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "position": "Синт-Аналитик"
+          }
+        ]
+      },
+      {
+        "process_number": "1.6.1",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "informed",
+            "position_key": "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус",
+            "keys": ["Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+            "position": "Синт-Архивариус"
+          }
+        ]
+      },
+      {
+        "process_number": "1.7",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 9|Синт-Блок 9|Синт-Монтажник",
+            "keys": ["Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+            "position": "Синт-Монтажник"
+          }
+        ]
+      },
+      {
+        "process_number": "1.8",
+        "process_missing": true,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 3|Синт-Блок 3|Синт-Сторож",
+            "keys": ["Синт-Деп 3|Синт-Блок 3|Синт-Сторож"],
+            "position": "Синт-Сторож"
+          }
+        ]
+      },
+      {
+        "process_number": "1.10",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          },
+          {
+            "role": "executor",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "position": "Синт-Аналитик"
+          }
+        ]
+      },
+      {
+        "process_number": "2.2",
+        "process_missing": false,
+        "roles": [
+          {
+            "role": "participant",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "position": "Синт-Аналитик"
+          },
+          {
+            "role": "informed",
+            "position_key": "Синт-Деп 1|Синт-Блок 1|Синт-Инженер",
+            "keys": ["Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "position": "Синт-Инженер"
+          }
+        ]
+      }
+    ],
+    "gates": [
+      {
+        "id": 201,
+        "stage_id": 103,
+        "code": "G1",
+        "name": "Синт-Гейт 1",
+        "decided_by": "Синт-Комитет",
+        "artifacts": [
+          {"id": 1, "artifact_id": 1, "name": "Синт-Документ A", "source_number": "1.2", "source_missing": false, "condition_value_ids": []},
+          {"id": 2, "artifact_id": 2, "name": "Синт-Документ B", "source_number": null, "source_missing": false, "condition_value_ids": []},
+          {"id": 3, "artifact_id": 3, "name": "Синт-Документ C", "source_number": "9.9", "source_missing": true, "condition_value_ids": []}
+        ]
+      },
+      {
+        "id": 204,
+        "stage_id": 105,
+        "code": "G4",
+        "name": "Синт-Гейт 4",
+        "decided_by": null,
+        "artifacts": [
+          {"id": 4, "artifact_id": 4, "name": "Синт-Документ D", "source_number": "1.3", "source_missing": false, "condition_value_ids": [11]},
+          {"id": 5, "artifact_id": 5, "name": "Синт-Документ E", "source_number": "1.6.1", "source_missing": false, "condition_value_ids": []},
+          {"id": 6, "artifact_id": 6, "name": "Синт-Документ F", "source_number": "2.2", "source_missing": false, "condition_value_ids": [12, 21]}
+        ]
+      },
+      {
+        "id": 205,
+        "stage_id": 104,
+        "code": "G5",
+        "name": "Синт-Гейт 5",
+        "decided_by": "Синт-Директор",
+        "artifacts": [
+          {"id": 7, "artifact_id": 7, "name": "Синт-Документ G", "source_number": "2.1.5.1", "source_missing": false, "condition_value_ids": [22]}
+        ]
+      },
+      {
+        "id": 206,
+        "stage_id": 106,
+        "code": "G6",
+        "name": "Синт-Гейт 6",
+        "decided_by": null,
+        "artifacts": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["I", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A"]
+          }
+        ],
+        "totals": {"A": [4, 4], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "block",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null},
+          {"id": ["Синт-Деп 3"], "name": "Синт-Деп 3", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", "", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["A", "I", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["I", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["A", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A", ""]
+          }
+        ],
+        "totals": {"A": [4, 4, 0], "R": [1, 1, 0], "C": [2, 0, 0], "I": [1, 2, 0]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "block",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A"]
+          }
+        ],
+        "totals": {"A": [3, 4], "R": [1, 1], "C": [2, 0], "I": [0, 1]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "block",
+      "value_ids": [12],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null},
+          {"id": ["Синт-Деп 3"], "name": "Синт-Деп 3", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", "", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["A", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A", ""]
+          }
+        ],
+        "totals": {"A": [3, 4, 0], "R": [1, 1, 0], "C": [2, 0, 0], "I": [0, 1, 0]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "block",
+      "value_ids": [12, 22],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A"]
+          }
+        ],
+        "totals": {"A": [2, 3], "R": [1, 1], "C": [1, 0], "I": [0, 1]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "block",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["I", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "A"]
+          }
+        ],
+        "totals": {"A": [3, 3], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "I", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 3, 4], "R": [0, 2, 1], "C": [1, 1, 0], "I": [0, 1, 2]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null},
+          {"id": ["Синт-Деп 3", "Синт-Блок 3"], "name": "Синт-Блок 3", "path": ["Синт-Деп 3"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", "I", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "I", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A", ""]
+          }
+        ],
+        "totals": {"A": [1, 3, 4, 0], "R": [0, 2, 1, 0], "C": [1, 1, 0, 0], "I": [0, 1, 2, 0]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 2, 4], "R": [0, 2, 1], "C": [1, 1, 0], "I": [0, 0, 1]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [12],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null},
+          {"id": ["Синт-Деп 3", "Синт-Блок 3"], "name": "Синт-Блок 3", "path": ["Синт-Деп 3"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A", ""]
+          }
+        ],
+        "totals": {"A": [1, 2, 4, 0], "R": [0, 2, 1, 0], "C": [1, 1, 0, 0], "I": [0, 0, 1, 0]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [12, 22],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 1, 3], "R": [0, 2, 1], "C": [0, 1, 0], "I": [0, 0, 1]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "direction",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "I", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 2, 3], "R": [0, 2, 1], "C": [1, 1, 0], "I": [0, 1, 2]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+            "name": "Синт-Архивариус",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Шестой П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", "", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A", "", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "I", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A", ""]
+          }
+        ],
+        "totals": {"A": [1, 2, 1, 4, 0], "R": [0, 2, 1, 1, 0], "C": [1, 0, 2, 0, 0], "I": [0, 1, 1, 1, 1]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+            "name": "Синт-Архивариус",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Шестой П.П."
+          },
+          {
+            "id": ["Синт-Деп 3", "Синт-Блок 3", "Синт-Деп 3|Синт-Блок 3|Синт-Сторож"],
+            "name": "Синт-Сторож",
+            "path": ["Синт-Деп 3", "Синт-Блок 3"],
+            "person": "Синт-Седьмой П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R", "", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I", "", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", "", "", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A", "", "I", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "I", "", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", "", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A", "", ""]
+          }
+        ],
+        "totals": {"A": [1, 2, 1, 4, 0, 0], "R": [0, 2, 1, 1, 0, 0], "C": [1, 0, 2, 0, 0, 0], "I": [0, 1, 1, 1, 1, 0]},
+        "empty_columns": 1
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 2, 0, 4], "R": [0, 2, 1, 1], "C": [1, 0, 2, 0], "I": [0, 1, 0, 1]},
+        "empty_columns": 2
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [12],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+            "name": "Синт-Архивариус",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Шестой П.П."
+          },
+          {
+            "id": ["Синт-Деп 3", "Синт-Блок 3", "Синт-Деп 3|Синт-Блок 3|Синт-Сторож"],
+            "name": "Синт-Сторож",
+            "path": ["Синт-Деп 3", "Синт-Блок 3"],
+            "person": "Синт-Седьмой П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R", "", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I", "", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", "", "", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", "", "", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "", "", "", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "", "", "A", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A", "", ""]
+          }
+        ],
+        "totals": {"A": [1, 2, 0, 4, 0, 0], "R": [0, 2, 1, 1, 0, 0], "C": [1, 0, 2, 0, 0, 0], "I": [0, 1, 0, 1, 0, 0]},
+        "empty_columns": 2
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [12, 22],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A"]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A"]
+          }
+        ],
+        "totals": {"A": [1, 1, 0, 3], "R": [0, 2, 1, 1], "C": [0, 0, 2, 0], "I": [0, 1, 0, 1]},
+        "empty_columns": 2
+      }
+    },
+    {
+      "level": "position",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {
+            "id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"],
+            "name": "Синт-Директор",
+            "path": ["Синт-Деп 1", "Руководство департамента"],
+            "person": "Синт-Первый И.И. и ещё 1"
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+            "name": "Синт-Инженер",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Синт-Второй И.И."
+          },
+          {
+            "id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"],
+            "name": "Синт-Аналитик",
+            "path": ["Синт-Деп 1", "Синт-Блок 1"],
+            "person": "Вакансия"
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"],
+            "name": "Синт-Юрист",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Пятый П.П."
+          },
+          {
+            "id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+            "name": "Синт-Архивариус",
+            "path": ["Синт-Деп 2", "Синт-Блок 1"],
+            "person": "Синт-Шестой П.П."
+          }
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C", "I", ""]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R", "", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A", "", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", "", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "", "", "A", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "I", "", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", "", "", "", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "", "", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C", "A", ""]
+          }
+        ],
+        "totals": {"A": [1, 1, 1, 3, 0], "R": [0, 2, 1, 1, 0], "C": [1, 0, 2, 0, 0], "I": [0, 1, 1, 1, 1]},
+        "empty_columns": 1
+      }
+    }
+  ],
+  "participant_cases": [
+    {
+      "name": "должность и блок, до блока",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 2]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "должность и блок, до направления",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": false,
+      "level": "direction",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 2"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 2]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "должность и блок, до должности",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"], "name": "Синт-Юрист", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Пятый П.П."},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          }
+        ],
+        "totals": {"A": [1, 4, 0], "R": [0, 1, 0], "C": [1, 0, 0], "I": [0, 1, 1]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "обратный порядок участников",
+      "participants": ["b:Синт-Деп 2", "p:Синт-Деп 1||Синт-Директор"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 2]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "блок и должность в нём, до блока",
+      "participants": ["b:Синт-Деп 1", "p:Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["A", "A"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["I", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["A", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["C", "I"]
+          }
+        ],
+        "totals": {"A": [4, 2], "R": [1, 2], "C": [2, 0], "I": [1, 1]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "блок и должность в нём, до направления",
+      "participants": ["b:Синт-Деп 1", "p:Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+      "all_rows": false,
+      "level": "direction",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1"], "name": "Синт-Блок 1", "path": ["Синт-Деп 1"], "person": null},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "R"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "A"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "I", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "C", "I"]
+          }
+        ],
+        "totals": {"A": [1, 3, 2], "R": [0, 2, 2], "C": [1, 1, 0], "I": [0, 1, 1]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "блок и должность в нём, до должности",
+      "participants": ["b:Синт-Деп 1", "p:Синт-Деп 1|Синт-Блок 1|Синт-Инженер"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"], "name": "Синт-Аналитик", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Вакансия"}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R", ""]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "R", "C"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", "A", "R"]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", "", ""]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", "", "I"]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A", ""]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "I", "C"]
+          }
+        ],
+        "totals": {"A": [1, 2, 1], "R": [0, 2, 1], "C": [1, 0, 2], "I": [0, 1, 1]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "направление с пустым id, до блока",
+      "participants": ["d:Синт-Деп 1|"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", ""], "name": "Руководство департамента", "path": ["Синт-Деп 1"], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C"]
+          }
+        ],
+        "totals": {"A": [1], "R": [0], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 11,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "направление с пустым id, до должности",
+      "participants": ["d:Синт-Деп 1|"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"}
+        ],
+        "rows": [
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C"]
+          }
+        ],
+        "totals": {"A": [1], "R": [0], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 11,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "оба ключа слитой должности",
+      "participants": ["p:Синт-Деп 1|Руководство департамента|Синт-Директор", "p:Синт-Деп 1||Синт-Директор"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"}
+        ],
+        "rows": [
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C"]
+          }
+        ],
+        "totals": {"A": [1], "R": [0], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 11,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "отмеченный блок без ролей",
+      "participants": ["b:Синт-Деп 3", "p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."},
+          {"id": ["Синт-Деп 3"], "name": "Синт-Деп 3", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["I", ""]
+          }
+        ],
+        "totals": {"A": [0, 0], "R": [0, 0], "C": [0, 0], "I": [1, 0]},
+        "empty_columns": 0,
+        "hidden_rows": 12,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "столбец из раскрытия без ролей скрыт",
+      "participants": ["b:Синт-Деп 3", "p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["I"]
+          }
+        ],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [1]},
+        "empty_columns": 1,
+        "hidden_rows": 12,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "столбец из раскрытия без ролей с пустыми",
+      "participants": ["b:Синт-Деп 3", "p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."},
+          {"id": ["Синт-Деп 3", "Синт-Блок 3", "Синт-Деп 3|Синт-Блок 3|Синт-Сторож"], "name": "Синт-Сторож", "path": ["Синт-Деп 3", "Синт-Блок 3"], "person": "Синт-Седьмой П.П."}
+        ],
+        "rows": [
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["I", ""]
+          }
+        ],
+        "totals": {"A": [0, 0], "R": [0, 0], "C": [0, 0], "I": [1, 0]},
+        "empty_columns": 1,
+        "hidden_rows": 12,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "должность без ролей отмечена вместе с блоком",
+      "participants": ["b:Синт-Деп 3", "p:Синт-Деп 3|Синт-Блок 3|Синт-Сторож"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 3", "Синт-Блок 3", "Синт-Деп 3|Синт-Блок 3|Синт-Сторож"], "name": "Синт-Сторож", "path": ["Синт-Деп 3", "Синт-Блок 3"], "person": "Синт-Седьмой П.П."}
+        ],
+        "rows": [],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 13,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "все процессы",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": true,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.6.1",
+            "code": "1.6.1",
+            "name": "Синт-Процесс 1.6.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.6",
+            "code": "1.6",
+            "name": "Синт-Процесс 1.6",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 2]},
+        "empty_columns": 0,
+        "hidden_rows": 5,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "сценарий",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"], "name": "Синт-Юрист", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Пятый П.П."}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 1]},
+        "empty_columns": 1,
+        "hidden_rows": 4,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "сценарий и все процессы",
+      "participants": ["p:Синт-Деп 1||Синт-Директор", "b:Синт-Деп 2"],
+      "all_rows": true,
+      "level": "block",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {
+            "number": "1.3",
+            "code": "Б.1",
+            "name": "Синт-Процесс 1.3",
+            "stages": [[1, 1], [4, 5]],
+            "mark": "A вне структуры",
+            "cells": ["", "R"]
+          },
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A", "I"]
+          },
+          {
+            "number": "1.10",
+            "code": "1.10",
+            "name": "Синт-Процесс 1.10",
+            "stages": [[2, 2]],
+            "mark": null,
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.8.1",
+            "code": "1.8.1",
+            "name": "Синт-Процесс 1.8.1",
+            "stages": [[3, 3]],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C", ""]
+          },
+          {
+            "number": "1.4",
+            "code": "1.4",
+            "name": "Синт-Процесс 1.4",
+            "stages": [],
+            "mark": "R вне структуры",
+            "cells": ["", "A"]
+          },
+          {
+            "number": "1.7",
+            "code": "1.7",
+            "name": "Синт-Процесс 1.7",
+            "stages": [],
+            "mark": "A нет · R вне структуры",
+            "cells": ["", ""]
+          },
+          {
+            "number": "1.11",
+            "code": "1.11",
+            "name": "Синт-Процесс 1.11",
+            "stages": [],
+            "mark": "A нет",
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.1",
+            "code": "2.1",
+            "name": "Синт-Процесс 2.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", ""]
+          },
+          {
+            "number": "2.1.5.1",
+            "code": "2.1.5.1",
+            "name": "Синт-Процесс 2.1.5.1",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          },
+          {
+            "number": "2.2",
+            "code": "2.2",
+            "name": "Синт-Процесс 2.2",
+            "stages": [],
+            "mark": null,
+            "cells": ["", "A"]
+          }
+        ],
+        "totals": {"A": [1, 4], "R": [0, 1], "C": [1, 0], "I": [0, 1]},
+        "empty_columns": 0,
+        "hidden_rows": 4,
+        "unknown": 0
+      }
+    },
+    {
+      "name": "неизвестный участник вместе с известным",
+      "participants": ["p:Синт-Деп 9|Синт-Блок 9|Синт-Монтажник", "p:Синт-Деп 1||Синт-Директор"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"}
+        ],
+        "rows": [
+          {
+            "number": "1.2",
+            "code": "1.2",
+            "name": "Синт-Процесс 1.2",
+            "stages": [[2, 3]],
+            "mark": null,
+            "cells": ["A"]
+          },
+          {
+            "number": "1.5",
+            "code": "1.5",
+            "name": "Синт-Процесс 1.5",
+            "stages": [[5, 5]],
+            "mark": "A, R вне структуры",
+            "cells": ["C"]
+          }
+        ],
+        "totals": {"A": [1], "R": [0], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 11,
+        "unknown": 1
+      }
+    },
+    {
+      "name": "только неизвестный участник",
+      "participants": ["p:Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [],
+        "rows": [],
+        "totals": {"A": [], "R": [], "C": [], "I": []},
+        "empty_columns": 0,
+        "hidden_rows": 13,
+        "unknown": 1
+      }
+    },
+    {
+      "name": "только неизвестный участник, все процессы",
+      "participants": ["p:Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+      "all_rows": true,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [],
+        "rows": [],
+        "totals": {"A": [], "R": [], "C": [], "I": []},
+        "empty_columns": 0,
+        "hidden_rows": 13,
+        "unknown": 1
+      }
+    }
+  ],
+  "stage_cases": [
+    {
+      "name": "по этапам: процесс в каждом своём этапе",
+      "rows_mode": "stages",
+      "stage": null,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [4, 4], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 1, "name": "Синт-Этап 1", "rows": ["1.3"], "gate": null},
+          {"stage": 2, "name": "Синт-Этап 2", "rows": ["1.2", "1.10"], "gate": null},
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.6.1", "1.8.1"], "gate": null},
+          {"stage": 4, "name": "Синт-Этап 4", "rows": ["1.3"], "gate": null},
+          {"stage": 5, "name": "Синт-Этап 5", "rows": ["1.3", "1.5"], "gate": null},
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.6", "1.7", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "гейты: условия не выбраны, документы обязательны все",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [4, 4], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "I"]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": ["", ""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": ["", ""]}
+              ]
+            }
+          },
+          {"stage": 2, "name": "Синт-Этап 2", "rows": ["1.2", "1.10"], "gate": null},
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.6.1", "1.8.1"], "gate": null},
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ D", "source": "1.3", "code": "Б.1", "process": "Синт-Процесс 1.3", "note": null, "mark": "A вне структуры", "cells": ["R", "R"]},
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": null, "mark": null, "cells": ["A", "I"]},
+                {"name": "Синт-Документ F", "source": "2.2", "code": "2.2", "process": "Синт-Процесс 2.2", "note": null, "mark": null, "cells": ["C", "A"]}
+              ]
+            }
+          },
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3", "1.5"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": [
+                {"name": "Синт-Документ G", "source": "2.1.5.1", "code": "2.1.5.1", "process": "Синт-Процесс 2.1.5.1", "note": null, "mark": null, "cells": ["", "A"]}
+              ]
+            }
+          },
+          {
+            "stage": 6,
+            "name": "Синт-Этап 6",
+            "rows": [],
+            "gate": {
+              "code": "G6",
+              "name": "Синт-Гейт 6",
+              "decided_by": null,
+              "documents": []
+            }
+          },
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.6", "1.7", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "гейты: сценарий, источник документа не действует",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [3, 4], "R": [1, 1], "C": [2, 0], "I": [0, 1]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "I"]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": ["", ""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": ["", ""]}
+              ]
+            }
+          },
+          {"stage": 2, "name": "Синт-Этап 2", "rows": ["1.2", "1.10"], "gate": null},
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.8.1"], "gate": null},
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": "источник не действует в сценарии", "mark": null, "cells": ["", ""]},
+                {"name": "Синт-Документ F", "source": "2.2", "code": "2.2", "process": "Синт-Процесс 2.2", "note": null, "mark": null, "cells": ["C", "A"]}
+              ]
+            }
+          },
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3", "1.5"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": [
+                {"name": "Синт-Документ G", "source": "2.1.5.1", "code": "2.1.5.1", "process": "Синт-Процесс 2.1.5.1", "note": null, "mark": null, "cells": ["", "A"]}
+              ]
+            }
+          },
+          {
+            "stage": 6,
+            "name": "Синт-Этап 6",
+            "rows": [],
+            "gate": {
+              "code": "G6",
+              "name": "Синт-Гейт 6",
+              "decided_by": null,
+              "documents": []
+            }
+          },
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.7", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "гейты: условие документа совпало и не совпало, гейт без документов",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [3, 3], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "I"]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": ["", ""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": ["", ""]}
+              ]
+            }
+          },
+          {"stage": 2, "name": "Синт-Этап 2", "rows": ["1.2", "1.10"], "gate": null},
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.6.1", "1.8.1"], "gate": null},
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ D", "source": "1.3", "code": "Б.1", "process": "Синт-Процесс 1.3", "note": null, "mark": "A вне структуры", "cells": ["R", "R"]},
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": null, "mark": null, "cells": ["A", "I"]}
+              ]
+            }
+          },
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3", "1.5"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": []
+            }
+          },
+          {
+            "stage": 6,
+            "name": "Синт-Этап 6",
+            "rows": [],
+            "gate": {
+              "code": "G6",
+              "name": "Синт-Гейт 6",
+              "decided_by": null,
+              "documents": []
+            }
+          },
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.6", "1.7", "1.11", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "один этап: условие документа совпало, источник исключён через предка",
+      "rows_mode": "gates",
+      "stage": 104,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [12, 22],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]}
+        ],
+        "totals": {"A": [0, 0], "R": [1, 1], "C": [0, 0], "I": [0, 0]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": [
+                {"name": "Синт-Документ G", "source": "2.1.5.1", "code": "2.1.5.1", "process": "Синт-Процесс 2.1.5.1", "note": "источник не действует в сценарии", "mark": null, "cells": ["", ""]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "один этап: столбцы только у документа, источник вне этапа гейта",
+      "rows_mode": "gates",
+      "stage": 103,
+      "participants": [],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"], "name": "Синт-Аналитик", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Вакансия"},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"], "name": "Синт-Юрист", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Пятый П.П."}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["", "R", "", "R"]}
+        ],
+        "totals": {"A": [0, 0, 0, 0], "R": [0, 1, 0, 1], "C": [0, 0, 0, 0], "I": [0, 0, 0, 0]},
+        "empty_columns": 2,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "R", "C", "I"]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": ["", "", "", ""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": ["", "", "", ""]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "один этап с пустыми столбцами",
+      "rows_mode": "gates",
+      "stage": 103,
+      "participants": [],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": true,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"], "name": "Синт-Аналитик", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Вакансия"},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"], "name": "Синт-Юрист", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Пятый П.П."},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."},
+          {"id": ["Синт-Деп 3", "Синт-Блок 3", "Синт-Деп 3|Синт-Блок 3|Синт-Сторож"], "name": "Синт-Сторож", "path": ["Синт-Деп 3", "Синт-Блок 3"], "person": "Синт-Седьмой П.П."}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["", "R", "", "R", "", ""]}
+        ],
+        "totals": {"A": [0, 0, 0, 0, 0, 0], "R": [0, 1, 0, 1, 0, 0], "C": [0, 0, 0, 0, 0, 0], "I": [0, 0, 0, 0, 0, 0]},
+        "empty_columns": 2,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "R", "C", "I", "", ""]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": ["", "", "", "", "", ""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": ["", "", "", "", "", ""]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "один этап без гейтов: столбцов меньше",
+      "rows_mode": "stages",
+      "stage": 103,
+      "participants": [],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."},
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Юрист"], "name": "Синт-Юрист", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Пятый П.П."}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]}
+        ],
+        "totals": {"A": [0, 0], "R": [1, 1], "C": [0, 0], "I": [0, 0]},
+        "empty_columns": 4,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 1, "name": "Синт-Этап 1", "rows": ["1.3"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "один этап, у которого нет гейта",
+      "rows_mode": "gates",
+      "stage": 102,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]}
+        ],
+        "totals": {"A": [2, 1], "R": [0, 0], "C": [0, 0], "I": [0, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.6.1", "1.8.1"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "только без этапа",
+      "rows_mode": "gates",
+      "stage": "none",
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [1, 3], "R": [0, 0], "C": [1, 0], "I": [1, 0]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.6", "1.7", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "этап без процессов, по этапам",
+      "rows_mode": "stages",
+      "stage": 106,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [],
+        "rows": [],
+        "totals": {"A": [], "R": [], "C": [], "I": []},
+        "empty_columns": 3,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": []
+      }
+    },
+    {
+      "name": "этап без процессов, гейт показан",
+      "rows_mode": "gates",
+      "stage": 106,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [],
+        "rows": [],
+        "totals": {"A": [], "R": [], "C": [], "I": []},
+        "empty_columns": 3,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 6,
+            "name": "Синт-Этап 6",
+            "rows": [],
+            "gate": {
+              "code": "G6",
+              "name": "Синт-Гейт 6",
+              "decided_by": null,
+              "documents": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "процессы: этап не действует",
+      "rows_mode": "processes",
+      "stage": 103,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [4, 4], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": []
+      }
+    },
+    {
+      "name": "этап: порядок по номеру, а не по началу процесса",
+      "rows_mode": "stages",
+      "stage": 102,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "input": {"process_stages": [{"process_number": "1.2", "process_missing": false, "intervals": [{"from_stage_id": 102, "to_stage_id": 102, "index": 1, "total": 1}]}, {"process_number": "1.10", "process_missing": false, "intervals": [{"from_stage_id": 101, "to_stage_id": 102, "index": 1, "total": 1}]}]},
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 3]], "mark": null, "cells": ["A", ""]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[3, 3]], "mark": null, "cells": ["A", "I"]}
+        ],
+        "totals": {"A": [2, 0], "R": [0, 0], "C": [0, 0], "I": [0, 1]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.10"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "этапы не заведены",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "input": {"stages": [], "gates": []},
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [], "mark": "A вне структуры", "cells": ["R", "R"]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": ["", "A"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [], "mark": "A, R вне структуры", "cells": ["C", ""]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": ["I", ""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [], "mark": null, "cells": ["A", "I"]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": ["", ""]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": ["", ""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": ["A", ""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": ["", "A"]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": ["C", "A"]}
+        ],
+        "totals": {"A": [4, 4], "R": [1, 1], "C": [2, 0], "I": [1, 2]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": null, "name": "Без этапа", "rows": ["1.2", "1.3", "1.4", "1.5", "1.6", "1.6.1", "1.7", "1.8.1", "1.10", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "участник: гейт остаётся из-за документа, процессов этапа нет",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": ["p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["I"]}
+        ],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [1]},
+        "empty_columns": 0,
+        "hidden_rows": 12,
+        "unknown": 0,
+        "hidden_documents": 6,
+        "groups": [
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.6.1"], "gate": null},
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": [],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": null, "mark": null, "cells": ["I"]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "участник, по этапам: документы не считаются",
+      "rows_mode": "stages",
+      "stage": null,
+      "participants": ["p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["I"]}
+        ],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [1]},
+        "empty_columns": 0,
+        "hidden_rows": 12,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.6.1"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "участник и все процессы",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": ["p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": true,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": [""]},
+          {"number": "1.2", "code": "1.2", "name": "Синт-Процесс 1.2", "stages": [[2, 3]], "mark": null, "cells": [""]},
+          {"number": "1.10", "code": "1.10", "name": "Синт-Процесс 1.10", "stages": [[2, 2]], "mark": null, "cells": [""]},
+          {"number": "1.6.1", "code": "1.6.1", "name": "Синт-Процесс 1.6.1", "stages": [[3, 3]], "mark": null, "cells": ["I"]},
+          {"number": "1.8.1", "code": "1.8.1", "name": "Синт-Процесс 1.8.1", "stages": [[3, 3]], "mark": null, "cells": [""]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": [""]},
+          {"number": "1.4", "code": "1.4", "name": "Синт-Процесс 1.4", "stages": [], "mark": "R вне структуры", "cells": [""]},
+          {"number": "1.6", "code": "1.6", "name": "Синт-Процесс 1.6", "stages": [], "mark": "A нет", "cells": [""]},
+          {"number": "1.7", "code": "1.7", "name": "Синт-Процесс 1.7", "stages": [], "mark": "A нет · R вне структуры", "cells": [""]},
+          {"number": "1.11", "code": "1.11", "name": "Синт-Процесс 1.11", "stages": [], "mark": "A нет", "cells": [""]},
+          {"number": "2.1", "code": "2.1", "name": "Синт-Процесс 2.1", "stages": [], "mark": null, "cells": [""]},
+          {"number": "2.1.5.1", "code": "2.1.5.1", "name": "Синт-Процесс 2.1.5.1", "stages": [], "mark": null, "cells": [""]},
+          {"number": "2.2", "code": "2.2", "name": "Синт-Процесс 2.2", "stages": [], "mark": null, "cells": [""]}
+        ],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [1]},
+        "empty_columns": 0,
+        "hidden_rows": 12,
+        "unknown": 0,
+        "hidden_documents": 6,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": [""]},
+                {"name": "Синт-Документ B", "source": null, "code": null, "process": null, "note": "источник не указан", "mark": null, "cells": [""]},
+                {"name": "Синт-Документ C", "source": "9.9", "code": null, "process": null, "note": "процесса 9.9 нет в перечне", "mark": null, "cells": [""]}
+              ]
+            }
+          },
+          {"stage": 2, "name": "Синт-Этап 2", "rows": ["1.2", "1.10"], "gate": null},
+          {"stage": 3, "name": "Синт-Этап 3", "rows": ["1.2", "1.6.1", "1.8.1"], "gate": null},
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ D", "source": "1.3", "code": "Б.1", "process": "Синт-Процесс 1.3", "note": null, "mark": "A вне структуры", "cells": [""]},
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": null, "mark": null, "cells": ["I"]},
+                {"name": "Синт-Документ F", "source": "2.2", "code": "2.2", "process": "Синт-Процесс 2.2", "note": null, "mark": null, "cells": [""]}
+              ]
+            }
+          },
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3", "1.5"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": [
+                {"name": "Синт-Документ G", "source": "2.1.5.1", "code": "2.1.5.1", "process": "Синт-Процесс 2.1.5.1", "note": null, "mark": null, "cells": [""]}
+              ]
+            }
+          },
+          {
+            "stage": 6,
+            "name": "Синт-Этап 6",
+            "rows": [],
+            "gate": {
+              "code": "G6",
+              "name": "Синт-Гейт 6",
+              "decided_by": null,
+              "documents": []
+            }
+          },
+          {"stage": null, "name": "Без этапа", "rows": ["1.4", "1.6", "1.7", "1.11", "2.1", "2.1.5.1", "2.2"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "участник и один этап: только документ",
+      "rows_mode": "gates",
+      "stage": 105,
+      "participants": ["p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 1,
+        "unknown": 0,
+        "hidden_documents": 2,
+        "groups": [
+          {
+            "stage": 4,
+            "name": "Синт-Этап 4",
+            "rows": [],
+            "gate": {
+              "code": "G4",
+              "name": "Синт-Гейт 4",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ E", "source": "1.6.1", "code": "1.6.1", "process": "Синт-Процесс 1.6.1", "note": null, "mark": null, "cells": ["I"]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "участник и один этап: источник не действует, гейт скрыт",
+      "rows_mode": "gates",
+      "stage": 105,
+      "participants": ["p:Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [12],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 2", "Синт-Блок 1", "Синт-Деп 2|Синт-Блок 1|Синт-Архивариус"], "name": "Синт-Архивариус", "path": ["Синт-Деп 2", "Синт-Блок 1"], "person": "Синт-Шестой П.П."}
+        ],
+        "rows": [],
+        "totals": {"A": [0], "R": [0], "C": [0], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 1,
+        "unknown": 0,
+        "hidden_documents": 2,
+        "groups": []
+      }
+    },
+    {
+      "name": "блок до должности: столбцы без ролей у процессов видны из-за документа",
+      "rows_mode": "gates",
+      "stage": 103,
+      "participants": ["b:Синт-Деп 1"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "", "Синт-Деп 1||Синт-Директор"], "name": "Синт-Директор", "path": ["Синт-Деп 1", "Руководство департамента"], "person": "Синт-Первый И.И. и ещё 1"},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."},
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Аналитик"], "name": "Синт-Аналитик", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Вакансия"}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["", "R", ""]}
+        ],
+        "totals": {"A": [0, 0, 0], "R": [0, 1, 0], "C": [0, 0, 0], "I": [0, 0, 0]},
+        "empty_columns": 0,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 2,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": "Синт-Комитет",
+              "documents": [
+                {"name": "Синт-Документ A", "source": "1.2", "code": "1.2", "process": "Синт-Процесс 1.2", "note": null, "mark": null, "cells": ["A", "R", "C"]}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "блок до должности, по этапам: столбцы без ролей скрыты",
+      "rows_mode": "stages",
+      "stage": 103,
+      "participants": ["b:Синт-Деп 1"],
+      "all_rows": false,
+      "level": "position",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1", "Синт-Блок 1", "Синт-Деп 1|Синт-Блок 1|Синт-Инженер"], "name": "Синт-Инженер", "path": ["Синт-Деп 1", "Синт-Блок 1"], "person": "Синт-Второй И.И."}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R"]}
+        ],
+        "totals": {"A": [0], "R": [1], "C": [0], "I": [0]},
+        "empty_columns": 2,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 1, "name": "Синт-Этап 1", "rows": ["1.3"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "участник: гейт без обязательных документов скрыт",
+      "rows_mode": "gates",
+      "stage": 104,
+      "participants": ["b:Синт-Деп 1"],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C"]}
+        ],
+        "totals": {"A": [0], "R": [1], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {"stage": 5, "name": "Синт-Этап 5", "rows": ["1.3", "1.5"], "gate": null}
+        ]
+      }
+    },
+    {
+      "name": "участник и все процессы: гейт без обязательных документов показан",
+      "rows_mode": "gates",
+      "stage": 104,
+      "participants": ["b:Синт-Деп 1"],
+      "all_rows": true,
+      "level": "block",
+      "value_ids": [11, 21],
+      "show_empty": false,
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R"]},
+          {"number": "1.5", "code": "1.5", "name": "Синт-Процесс 1.5", "stages": [[5, 5]], "mark": "A, R вне структуры", "cells": ["C"]}
+        ],
+        "totals": {"A": [0], "R": [1], "C": [1], "I": [0]},
+        "empty_columns": 0,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 5,
+            "name": "Синт-Этап 5",
+            "rows": ["1.3", "1.5"],
+            "gate": {
+              "code": "G5",
+              "name": "Синт-Гейт 5",
+              "decided_by": "Синт-Директор",
+              "documents": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "только неизвестный участник, все процессы",
+      "rows_mode": "gates",
+      "stage": null,
+      "participants": ["p:Синт-Деп 9|Синт-Блок 9|Синт-Монтажник"],
+      "all_rows": true,
+      "level": "block",
+      "value_ids": [],
+      "show_empty": false,
+      "expected": {
+        "columns": [],
+        "rows": [],
+        "totals": {"A": [], "R": [], "C": [], "I": []},
+        "empty_columns": 0,
+        "hidden_rows": 13,
+        "unknown": 1,
+        "hidden_documents": 7,
+        "groups": []
+      }
+    },
+    {
+      "name": "пометки источников документов: вне структуры, нет владельца, источник не действует",
+      "rows_mode": "gates",
+      "stage": 103,
+      "participants": [],
+      "all_rows": false,
+      "level": "block",
+      "value_ids": [12],
+      "show_empty": false,
+      "input": {
+        "gates": [
+          {
+            "id": 201,
+            "stage_id": 103,
+            "code": "G1",
+            "name": "Синт-Гейт 1",
+            "decided_by": null,
+            "artifacts": [
+              {"id": 1, "artifact_id": 1, "name": "Синт-Документ K", "source_number": "1.5", "source_missing": false, "condition_value_ids": []},
+              {"id": 2, "artifact_id": 2, "name": "Синт-Документ L", "source_number": "1.7", "source_missing": false, "condition_value_ids": []},
+              {"id": 3, "artifact_id": 3, "name": "Синт-Документ M", "source_number": "1.11", "source_missing": false, "condition_value_ids": []},
+              {"id": 4, "artifact_id": 4, "name": "Синт-Документ N", "source_number": "1.6", "source_missing": false, "condition_value_ids": []}
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "columns": [
+          {"id": ["Синт-Деп 1"], "name": "Синт-Деп 1", "path": [], "person": null},
+          {"id": ["Синт-Деп 2"], "name": "Синт-Деп 2", "path": [], "person": null}
+        ],
+        "rows": [
+          {"number": "1.3", "code": "Б.1", "name": "Синт-Процесс 1.3", "stages": [[1, 1], [4, 5]], "mark": "A вне структуры", "cells": ["R", "R"]}
+        ],
+        "totals": {"A": [0, 0], "R": [1, 1], "C": [0, 0], "I": [0, 0]},
+        "empty_columns": 1,
+        "hidden_rows": 0,
+        "unknown": 0,
+        "hidden_documents": 0,
+        "groups": [
+          {
+            "stage": 1,
+            "name": "Синт-Этап 1",
+            "rows": ["1.3"],
+            "gate": {
+              "code": "G1",
+              "name": "Синт-Гейт 1",
+              "decided_by": null,
+              "documents": [
+                {"name": "Синт-Документ K", "source": "1.5", "code": "1.5", "process": "Синт-Процесс 1.5", "note": null, "mark": "A, R вне структуры", "cells": ["C", ""]},
+                {"name": "Синт-Документ L", "source": "1.7", "code": "1.7", "process": "Синт-Процесс 1.7", "note": null, "mark": "A нет · R вне структуры", "cells": ["", ""]},
+                {"name": "Синт-Документ M", "source": "1.11", "code": "1.11", "process": "Синт-Процесс 1.11", "note": null, "mark": "A нет", "cells": ["", ""]},
+                {"name": "Синт-Документ N", "source": "1.6", "code": "1.6", "process": "Синт-Процесс 1.6", "note": "источник не действует в сценарии", "mark": null, "cells": ["", ""]}
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "short_fio": [
+    {"fio": "Синт-Иванова Мария Петровна", "short": "Синт-Иванова М.П."},
+    {"fio": "Синт-Ким Сергей", "short": "Синт-Ким С."},
+    {"fio": "Синт-Моно", "short": "Синт-Моно"},
+    {"fio": "Синт-Орлова-Белова Анна Петровна", "short": "Синт-Орлова-Белова А.П."},
+    {"fio": "Синт-Ли Анна-Мария Петровна", "short": "Синт-Ли А.П."},
+    {"fio": "Синт-Ли Анна Мария", "short": "Синт-Ли А.М."},
+    {"fio": "Синт-Орлов Б. Б.", "short": "Синт-Орлов Б.Б."},
+    {"fio": "Синт-Орлов Б.Б.", "short": "Синт-Орлов Б.Б."},
+    {"fio": "Синт-Орлов Борис Б.", "short": "Синт-Орлов Б.Б."},
+    {"fio": "Синт-Орлов Борис Иванович (и.о.)", "short": "Синт-Орлов Б.И. (и.о.)"},
+    {"fio": "Синт-Ким А.Б. (и.о.)", "short": "Синт-Ким А.Б. (и.о.)"},
+    {"fio": "Синт-Ким А. Б. (по 31.12)", "short": "Синт-Ким А.Б. (по 31.12)"},
+    {"fio": "Синт-Моно (и.о.)", "short": "Синт-Моно (и.о.)"},
+    {"fio": "Синт-Орлова (Синт-Белова) Анна Петровна", "short": "Синт-Орлова А.П."},
+    {"fio": "  Синт-Ли   анна  петровна ", "short": "Синт-Ли А.П."},
+    {"fio": "Synt-Smith John Robert Paul", "short": "Synt-Smith J.R."},
+    {"fio": "Синт-Сотрудник 001", "short": "Синт-Сотрудник 001"},
+    {"fio": "Синт-Ким Анна, Ли", "short": "Синт-Ким А.Л."},
+    {"fio": "Синт-Ким Д'Арк Ли", "short": "Синт-Ким Д.Л."},
+    {"fio": "Синт-Ким Серге\u0438\u0306 Ли", "short": "Синт-Ким С.Л."},
+    {"fio": "Синт-Ким Сергей Ли", "short": "Синт-Ким С.Л."}
+  ]
+}

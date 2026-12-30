@@ -1,6 +1,12 @@
-import type { ConditionsReport, ControlPointsReport, FlowsReport } from '../../api/processModel'
+import { useState } from 'react'
+import type {
+  ConditionsReport,
+  ControlPointsReport,
+  FlowsReport,
+  StagesReport,
+} from '../../api/processModel'
 import type { ProcessReport } from '../../api/processes'
-import { Card } from '../../components'
+import { Button, Card } from '../../components'
 import { CLARIFY_FIELD_LABELS, fieldLabels, PROCESS_FIELD_LABELS } from '../processes/model'
 import { RiskLinkingSummary } from './RiskLinkingSummary'
 import styles from './Imports.module.css'
@@ -367,6 +373,187 @@ function ConditionsCard({
   )
 }
 
+/** Предупреждения столбца «Этапы»: этапы процесса не изменены. */
+const STAGE_WARNINGS: Record<string, string> = {
+  bad_stages:
+    'Запись не по образцу «2; 4–5», конец раньше начала или интервалы пересекаются — этапы процесса не изменены',
+  unknown_stage: 'Этапа с таким номером нет — этапы процесса не изменены',
+  type_stages: 'Тип процессов не может иметь этапов — ячейка пропущена',
+}
+
+/** Строк списка «было — стало» до «Показать все». */
+const STAGES_SHOWN = 10
+
+/**
+ * Блок «Этапы» (спринт 56, ADR-45): процессы, у которых изменятся этапы, — «было — стало» номерами.
+ * Номера в файле читаются по текущему порядку этапов: файл, выгруженный до перестановки, назначит
+ * другие этапы — это видно здесь до «Применить». Длинный список свёрнут.
+ */
+function StagesCard({ stages, columnKept }: { stages: StagesReport; columnKept: boolean }) {
+  const [all, setAll] = useState(false)
+  const { changed, warnings } = stages
+  const rows = all ? changed : changed.slice(0, STAGES_SHOWN)
+  return (
+    <Card>
+      <section aria-label="Этапы" className={styles.result}>
+        <h3 className={styles.cardTitle}>Этапы</h3>
+        <p className={styles.cardHint}>
+          {columnKept
+            ? 'Столбца «Этапы» нет — этапы процессов сохранены.'
+            : `Этапы процессов изменены: ${stages.processes_changed}.`}
+        </p>
+        {changed.length > 0 ? (
+          <>
+            <p className={styles.notice}>
+              Числа — номера этапов в справочнике сейчас. Если после выгрузки файла этапы
+              переставляли, добавляли или удаляли, те же номера означают другие этапы — проверьте
+              список.
+            </p>
+            <table className={styles.changes} aria-label="Изменённые этапы процессов">
+              <thead>
+                <tr>
+                  <th scope="col">Процесс</th>
+                  <th scope="col">Было</th>
+                  <th scope="col">Стало</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.number}>
+                    <th scope="row">{row.number}</th>
+                    <td>{row.old ?? 'не указаны'}</td>
+                    <td>{row.new ?? 'не указаны'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {changed.length > STAGES_SHOWN ? (
+              <div>
+                <Button variant="secondary" aria-expanded={all} onClick={() => setAll(!all)}>
+                  {all ? 'Свернуть список' : `Показать все: ${changed.length}`}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        {warnings.length > 0 ? (
+          <ul className={styles.list} aria-label="Предупреждения столбца «Этапы»">
+            {warnings.map((w, i) => (
+              <li key={`${w.row}-${w.code}-${i}`} className={styles.item}>
+                <div className={styles.itemMain}>
+                  <span>
+                    Строка {w.row}
+                    {w.number ? ` · № ${w.number}` : ''}
+                  </span>
+                  <span className={styles.meta}>{STAGE_WARNINGS[w.code] ?? w.code}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    </Card>
+  )
+}
+
+/** Ошибки строк листа «Роли» (спринт 57) — по кодам отчёта; неизвестный код — как есть. */
+const ROLE_ERRORS: Record<string, string> = {
+  bad_header: 'Шапка листа не распознана — проверьте названия столбцов',
+  number_not_text:
+    'Номер процесса введён числом: Excel мог отбросить ноль (2.10 → 2.1). Задайте ячейке текстовый формат и введите номер заново',
+  bad_number: 'Номер процесса пуст или неверен: цифры через точку, например 1.2.3',
+  type_role: 'Тип процессов не может иметь ролей',
+  no_process: 'Процесса с таким номером нет в карте',
+  no_position: 'Не указана должность',
+  unknown_position: 'Такой должности нет в оргструктуре',
+  ambiguous_position:
+    'Название подходит к нескольким должностям — скопируйте должность с листа «Должности»',
+  no_role: 'Не указана роль',
+  role_not_text: 'Роль введена числом или датой — выберите её из списка',
+  bad_role: 'Неизвестная роль: «Исполняет», «Участвует» или «Информируется»',
+  owner_role: 'Владелец задаётся на листе «Бизнес-процессы», в столбце «Владелец»',
+  duplicate: 'Эта должность уже указана в той же роли процесса',
+  too_many: 'У процесса больше 1000 ролей',
+}
+
+/** Процессов в списке изменений ролей до «Показать все». */
+const ROLES_SHOWN = 10
+
+/**
+ * Блок «Роли» (спринт 57, ADR-46): лист заменяет роли процессов карты; листа нет — роли
+ * сохранены; ошибка в любой строке — роли не изменены. Процессы, у которых роли снимаются, —
+ * первыми. Только номера и счётчики, без должностей.
+ */
+function RolesCard({ roles }: { roles: ProcessReport['roles'] }) {
+  const [all, setAll] = useState(false)
+  const changed = [...roles.changed].sort((a, b) => Number(b.removed > 0) - Number(a.removed > 0))
+  const rows = all ? changed : changed.slice(0, ROLES_SHOWN)
+  return (
+    <Card>
+      <section aria-label="Роли" className={styles.result}>
+        <h3 className={styles.cardTitle}>Роли</h3>
+        {!roles.sheet ? (
+          <p className={styles.cardHint}>Лист «Роли» не найден — роли процессов сохранены.</p>
+        ) : !roles.applied ? (
+          <>
+            <p className={styles.error}>В листе ошибки — роли процессов не изменены.</p>
+            <ul className={styles.list} aria-label="Ошибки листа «Роли»">
+              {roles.errors.map((e, i) => (
+                <li key={`${e.row}-${e.code}-${i}`} className={styles.item}>
+                  <div className={styles.itemMain}>
+                    <span>Строка {e.row}</span>
+                    <span className={styles.error}>{ROLE_ERRORS[e.code] ?? e.code}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>
+            <p className={styles.cardHint}>
+              Добавлено ролей: {roles.added} · снято: {roles.removed} · процессов изменено:{' '}
+              {roles.processes_changed}.
+            </p>
+            {roles.removed > 0 ? (
+              <p className={styles.notice}>
+                Снимаются роли, которых нет на листе: {roles.removed}. Процесс без строк на листе
+                остаётся без ролей — проверьте, что строки не удалены случайно.
+              </p>
+            ) : null}
+            {changed.length > 0 ? (
+              <table className={styles.changes} aria-label="Изменения ролей по процессам">
+                <thead>
+                  <tr>
+                    <th scope="col">Процесс</th>
+                    <th scope="col">Добавлено</th>
+                    <th scope="col">Снято</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.number}>
+                      <th scope="row">{row.number}</th>
+                      <td>{row.added}</td>
+                      <td>{row.removed > 0 ? <strong>{row.removed}</strong> : 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+            {changed.length > ROLES_SHOWN ? (
+              <div>
+                <Button variant="secondary" aria-expanded={all} onClick={() => setAll(!all)}>
+                  {all ? 'Свернуть список' : `Показать все: ${changed.length}`}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+    </Card>
+  )
+}
+
 /** Роли текстом без ссылки на должность: «Владелец — 3, Методолог — 1» (только числа). */
 function rolesTextOnly(report: ProcessReport): string {
   const counts = new Map<string, number>()
@@ -378,12 +565,16 @@ function rolesTextOnly(report: ProcessReport): string {
 /**
  * Отчёт сверки перечня процессов (ADR-23): новые / удалённые / изменённые по № БП, столбцы,
  * которых нет в файле, роли без должности, ячейки с ошибкой, процессы без родителя, ошибки строк,
- * блоки «Входы и выходы» (спринт 35), «Контрольные точки» (спринт 38) и «Условия» (спринт 39). Только номера, названия и коды полей — значения ячеек не
- * показываются.
+ * блоки «Входы и выходы» (спринт 35), «Контрольные точки» (спринт 38), «Условия» (спринт 39),
+ * «Этапы» (спринт 56) и «Роли» (спринт 57). Только номера, названия и коды полей — значения
+ * ячеек не показываются.
  */
 export function ProcessImportReport({ report }: { report: ProcessReport }) {
   const same =
-    report.new.length + report.removed.length + report.changed.length + report.errors.length === 0
+    report.new.length + report.removed.length + report.changed.length + report.errors.length ===
+      0 &&
+    !report.stages?.processes_changed &&
+    !report.roles?.processes_changed
   const roles = rolesTextOnly(report)
   return (
     <section aria-label="Отчёт сверки процессов" className={styles.report}>
@@ -469,6 +660,11 @@ export function ProcessImportReport({ report }: { report: ProcessReport }) {
           </ul>
         </Card>
       ) : null}
+      {/* первым из блоков листов: сдвиг номеров этапов нужно заметить до «Применить» */}
+      {report.stages ? (
+        <StagesCard stages={report.stages} columnKept={report.kept_columns.includes('stages')} />
+      ) : null}
+      {report.roles ? <RolesCard roles={report.roles} /> : null}
       <FlowsCard flows={report.flows} />
       {report.control_points ? <PointsCard points={report.control_points} /> : null}
       {report.conditions ? (

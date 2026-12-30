@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   ColumnsButton,
+  ControlPanel,
   Input,
   Select,
   Tabs,
@@ -41,6 +42,7 @@ import {
   type MapDetails,
   type ProcessFilters,
 } from './model'
+import { FillRolesDialog } from './FillRolesDialog'
 import { ProcessCard } from './ProcessCard'
 import { CreateProcessModal } from './ProcessForm'
 import { ProcessList } from './ProcessList'
@@ -72,6 +74,7 @@ export function ProcessesPage() {
   // новый процесс: родитель выбирается в окне (из панели) или задан (карточка, «+» на карте и в
   // перечне)
   const [creating, setCreating] = useState<{ parent?: Process } | null>(null)
+  const [filling, setFilling] = useState(false)
   const canEdit = useCanEdit()
   const addTo = canEdit ? (parent: Process) => setCreating({ parent }) : undefined
   const download = useDownload()
@@ -125,6 +128,11 @@ export function ProcessesPage() {
     () => (active ? findMatches(data, filters) : null),
     [active, data, filters],
   )
+  const found = matched
+    ? matched.size > 0
+      ? `Найдено процессов: ${matched.size}`
+      : 'Ничего не найдено'
+    : undefined
   const visible = useMemo(() => (matched ? withAncestors(data, matched) : null), [data, matched])
   const layout = useMemo(
     () => buildMapLayout(data, { details, risks, fields }),
@@ -200,6 +208,15 @@ export function ProcessesPage() {
     />
   )
 
+  // матрица связана с должностями только у Застройщика (ADR-46); в строке — после пары
+  // «Развернуть всё» / «Свернуть всё»: так действия на 1024 занимают две строки
+  const fillButton =
+    canEdit && contourCode === 'developer' ? (
+      <Button variant="secondary" disabled={data.length === 0} onClick={() => setFilling(true)}>
+        Роли из матрицы
+      </Button>
+    ) : null
+
   return (
     <>
       <div className={styles.head}>
@@ -207,152 +224,160 @@ export function ProcessesPage() {
         <h2 className={styles.title}>Карта процессов</h2>
       </div>
 
-      <Card className={styles.toolbar}>
-        <div className={styles.row}>
-          {/* на телефоне вкладки — одни в своей линии: отступ под подпись не нужен */}
-          <div className={narrow ? undefined : 'field-row-action'}>
-            <Tabs
-              label="Вид"
-              items={VIEW_TABS}
-              value={view}
-              onChange={(id) => setView(id as 'list' | 'map')}
-            />
-          </div>
-          {narrow ? (
-            <div className={styles.searchRow}>
-              {searchInput}
-              <Button
-                className="field-row-action"
-                variant="secondary"
-                aria-expanded={filtersOpen}
-                aria-controls={filtersId}
-                onClick={() => setFiltersOpen((v) => !v)}
-              >
-                {filtersActive > 0 ? `Фильтры (${filtersActive})` : 'Фильтры'}
-              </Button>
-            </div>
-          ) : (
-            searchInput
-          )}
-          {showMore ? (
-            <div id={filtersId} className={styles.more}>
-              <Select
-                className={styles.select}
-                label="Тип"
-                value={filters.kind}
-                options={[
-                  { value: '', label: 'Все типы' },
-                  ...kinds.map((k) => ({ value: k, label: k })),
-                ]}
-                onChange={(event) => set('kind', event.target.value)}
+      <ControlPanel active={filtersActive + Number(filters.query.trim() !== '')} found={found}>
+        <Card className={styles.toolbar}>
+          <div className={styles.row}>
+            {/* на телефоне вкладки — одни в своей линии: отступ под подпись не нужен */}
+            <div className={narrow ? undefined : 'field-row-action'}>
+              <Tabs
+                label="Вид"
+                items={VIEW_TABS}
+                value={view}
+                onChange={(id) => setView(id as 'list' | 'map')}
               />
-              <Select
-                className={styles.select}
-                label="Бизнес-юнит"
-                value={filters.businessUnit}
-                options={[
-                  { value: '', label: 'Все БЮ' },
-                  ...units.map((u) => ({ value: u, label: u })),
-                ]}
-                onChange={(event) => set('businessUnit', event.target.value)}
-              />
-              {/* флажки — своя линия под полями: без отступа под подпись */}
-              <div className={styles.filterChecks}>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={filters.onlyClarify}
-                    onChange={(event) => set('onlyClarify', event.target.checked)}
-                  />
-                  Требует уточнения (владелец / менеджер)
-                </label>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={filters.onlyUnassessed}
-                    onChange={(event) => set('onlyUnassessed', event.target.checked)}
-                  />
-                  Не оценено
-                </label>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={filters.onlyItUnassessed}
-                    onChange={(event) => set('onlyItUnassessed', event.target.checked)}
-                  />
-                  ИТ не оценено
-                </label>
-              </div>
             </div>
-          ) : null}
-        </div>
-        <div className={`${styles.row} ${styles.rowActions}`}>
-          {showMore ? (
-            <>
-              {canEdit ? (
-                <Button variant="secondary" onClick={() => setCreating({})}>
-                  Добавить процесс
+            {narrow ? (
+              <div className={styles.searchRow}>
+                {searchInput}
+                <Button
+                  className="field-row-action"
+                  variant="secondary"
+                  aria-expanded={filtersOpen}
+                  aria-controls={filtersId}
+                  onClick={() => setFiltersOpen((v) => !v)}
+                >
+                  {filtersActive > 0 ? `Фильтры (${filtersActive})` : 'Фильтры'}
                 </Button>
-              ) : null}
-              <Button
-                variant="secondary"
-                disabled={download.pending}
-                onClick={() => download.run(downloadProcessesXlsx)}
-              >
-                {download.pending ? 'Готовим файл…' : 'Выгрузить Excel'}
-              </Button>
-              {view === 'list' ? (
-                <>
-                  <Button
-                    variant="text"
-                    disabled={active}
-                    onClick={() => setOpen(new Set(flatten(data).map((p) => p.number)))}
-                  >
-                    Развернуть всё
+              </div>
+            ) : (
+              searchInput
+            )}
+            {showMore ? (
+              <div id={filtersId} className={styles.more}>
+                <Select
+                  className={styles.select}
+                  label="Тип"
+                  value={filters.kind}
+                  options={[
+                    { value: '', label: 'Все типы' },
+                    ...kinds.map((k) => ({ value: k, label: k })),
+                  ]}
+                  onChange={(event) => set('kind', event.target.value)}
+                />
+                <Select
+                  className={styles.select}
+                  label="Бизнес-юнит"
+                  value={filters.businessUnit}
+                  options={[
+                    { value: '', label: 'Все БЮ' },
+                    ...units.map((u) => ({ value: u, label: u })),
+                  ]}
+                  onChange={(event) => set('businessUnit', event.target.value)}
+                />
+                {/* флажки — своя линия под полями: без отступа под подпись */}
+                <div className={styles.filterChecks}>
+                  <label className={styles.check}>
+                    <input
+                      type="checkbox"
+                      checked={filters.onlyClarify}
+                      onChange={(event) => set('onlyClarify', event.target.checked)}
+                    />
+                    Требует уточнения (владелец / менеджер)
+                  </label>
+                  <label className={styles.check}>
+                    <input
+                      type="checkbox"
+                      checked={filters.onlyUnassessed}
+                      onChange={(event) => set('onlyUnassessed', event.target.checked)}
+                    />
+                    Не оценено
+                  </label>
+                  <label className={styles.check}>
+                    <input
+                      type="checkbox"
+                      checked={filters.onlyItUnassessed}
+                      onChange={(event) => set('onlyItUnassessed', event.target.checked)}
+                    />
+                    ИТ не оценено
+                  </label>
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div className={`${styles.row} ${styles.rowActions}`}>
+            {showMore ? (
+              <>
+                {canEdit ? (
+                  <Button variant="secondary" onClick={() => setCreating({})}>
+                    Добавить процесс
                   </Button>
-                  <Button variant="text" disabled={active} onClick={() => setOpen(new Set())}>
-                    Свернуть всё
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {/* общий режим сбрасывает индивидуальные развороты */}
-                  <Button
-                    variant="text"
-                    disabled={details.all && details.except.size === 0}
-                    onClick={() => setDetails({ all: true, except: new Set() })}
-                  >
-                    Развернуть всё
-                  </Button>
-                  <Button
-                    variant="text"
-                    disabled={!details.all && details.except.size === 0}
-                    onClick={() => setDetails({ all: false, except: new Set() })}
-                  >
-                    Свернуть всё
-                  </Button>
-                  <ColumnsButton state={fieldsState} label="Поля на карте" />
-                  <Select
-                    className={styles.selectNarrow}
-                    label="Формат"
-                    value={paper}
-                    options={PAPER_OPTIONS}
-                    onChange={(event) => setPaper(event.target.value as PaperFormat)}
-                  />
-                  <Button disabled={data.length === 0 || exporting} onClick={exportPdf}>
-                    {exporting ? 'Формируем PDF…' : 'Выгрузить PDF'}
-                  </Button>
-                </>
-              )}
-            </>
-          ) : null}
-          {matched ? (
-            <span className={styles.muted} role="status">
-              {matched.size > 0 ? `Найдено процессов: ${matched.size}` : 'Ничего не найдено'}
-            </span>
-          ) : null}
-        </div>
-      </Card>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  disabled={download.pending}
+                  onClick={() => download.run(downloadProcessesXlsx)}
+                >
+                  {download.pending ? 'Готовим файл…' : 'Выгрузить Excel'}
+                </Button>
+                {view === 'list' ? (
+                  <>
+                    <div className={styles.expandPair}>
+                      <Button
+                        variant="text"
+                        disabled={active}
+                        onClick={() => setOpen(new Set(flatten(data).map((p) => p.number)))}
+                      >
+                        Развернуть всё
+                      </Button>
+                      <Button variant="text" disabled={active} onClick={() => setOpen(new Set())}>
+                        Свернуть всё
+                      </Button>
+                    </div>
+                    {fillButton}
+                  </>
+                ) : (
+                  <>
+                    {/* общий режим сбрасывает индивидуальные развороты */}
+                    <div className={styles.expandPair}>
+                      <Button
+                        variant="text"
+                        disabled={details.all && details.except.size === 0}
+                        onClick={() => setDetails({ all: true, except: new Set() })}
+                      >
+                        Развернуть всё
+                      </Button>
+                      <Button
+                        variant="text"
+                        disabled={!details.all && details.except.size === 0}
+                        onClick={() => setDetails({ all: false, except: new Set() })}
+                      >
+                        Свернуть всё
+                      </Button>
+                    </div>
+                    {fillButton}
+                    <ColumnsButton state={fieldsState} label="Поля на карте" />
+                    <Select
+                      className={styles.selectNarrow}
+                      label="Формат"
+                      value={paper}
+                      options={PAPER_OPTIONS}
+                      onChange={(event) => setPaper(event.target.value as PaperFormat)}
+                    />
+                    <Button disabled={data.length === 0 || exporting} onClick={exportPdf}>
+                      {exporting ? 'Формируем PDF…' : 'Выгрузить PDF'}
+                    </Button>
+                  </>
+                )}
+              </>
+            ) : null}
+            {found ? (
+              <span className={styles.muted} role="status">
+                {found}
+              </span>
+            ) : null}
+          </div>
+        </Card>
+      </ControlPanel>
 
       {tree.error ? (
         <p className={styles.error} role="alert">
@@ -420,6 +445,7 @@ export function ProcessesPage() {
           onAddChild={(parent) => setCreating({ parent })}
         />
       ) : null}
+      {filling ? <FillRolesDialog onClose={() => setFilling(false)} /> : null}
       {creating ? (
         <CreateProcessModal
           tree={data}

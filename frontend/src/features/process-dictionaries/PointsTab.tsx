@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ControlPoint, ProcessModel } from '../../api/processModel'
-import { Button, Card, Input } from '../../components'
+import { Button, Card, ControlPanel, Input } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { usePhoneLayout } from '../../hooks/usePhoneLayout'
 import { KIND_LABELS } from '../process-model/points'
@@ -24,24 +24,26 @@ export function PointsTab({
   const rows = model.control_points.filter((p) => q === '' || nameKey(p.name).includes(q))
   return (
     <>
-      <Card className={styles.toolbar}>
-        <Input
-          className={styles.grow}
-          label="Поиск"
-          type="search"
-          autoComplete="off"
-          placeholder="Название точки"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button
-          className={narrow ? undefined : 'field-row-action'}
-          variant="secondary"
-          onClick={onOpenModel}
-        >
-          Открыть в процессной модели
-        </Button>
-      </Card>
+      <ControlPanel active={Number(q !== '')}>
+        <Card className={styles.toolbar}>
+          <Input
+            className={styles.grow}
+            label="Поиск"
+            type="search"
+            autoComplete="off"
+            placeholder="Название точки"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Button
+            className={narrow ? undefined : 'field-row-action'}
+            variant="secondary"
+            onClick={onOpenModel}
+          >
+            Открыть в процессной модели
+          </Button>
+        </Card>
+      </ControlPanel>
       <Card className={styles.tableWrap}>
         <ResponsiveTable<ControlPoint>
           card={{ summary: 'all' }}

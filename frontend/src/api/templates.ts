@@ -22,6 +22,7 @@ const MC_EXAMPLES: ExampleKind[] = [
   'parties',
   'points',
   'conditions',
+  'stages',
   'risks',
   'diagram',
 ]
@@ -42,6 +43,7 @@ const TEMPLATES: Record<TemplateKind, () => Promise<void>> = {
   parties: () => downloadDictionaryTemplate('parties'),
   points: () => downloadDictionaryTemplate('points'),
   conditions: () => downloadDictionaryTemplate('conditions'),
+  stages: () => downloadDictionaryTemplate('stages'),
   risks: () => downloadFile('/risk/imports/template.xlsx', 'Шаблон_Матрица_рисков.xlsx'),
   request: () => downloadFile('/requests/template.docx', 'Шаблон_Запрос.docx'),
 }

@@ -8,6 +8,7 @@ import { IconClose } from '../../components/icons'
 import type { FlowDirection } from '../processes/FlowForm'
 import { displayCode, flowNameText } from '../processes/model'
 import { ProcessRoleValue } from '../processes/ProcessRoleValue'
+import { ROLE_CODES, ROLE_LABELS } from '../processes/roles'
 import {
   OWNER_GROUPS,
   type OwnerProcessItem,
@@ -15,13 +16,15 @@ import {
 } from '../structure/positionProcesses'
 import { OWNER_SCOPE_LABELS, TRACE_DEPTH_LABELS, TRACE_DIRECTION_LABELS } from './captions'
 import { groupText, type ConditionGroup } from './conditions'
-import type { ModelEdge, ModelIoItem, ModelNode, ModelOutputItem } from './graph'
-import { ownerScopeForced, type OwnerScope } from './highlight'
+import { outputRows, type ModelEdge, type ModelIoItem, type ModelNode } from './graph'
+import { cleanText, ownerRelation, ownerScopeForced, type OwnerScope } from './highlight'
+import type { GateDocument } from './gates'
 import type { IoSection } from './layout'
 import { KIND_LABELS, responsibleText } from './points'
 import { PointMarkerIcon } from './PointMarker'
 import styles from './ProcessModel.module.css'
 import type { ActiveCount } from './scenario'
+import { spanNote, spanText, type Span } from './stages'
 import type { TraceDepth, TraceDirection, TraceOptions } from './trace'
 
 /**
@@ -66,8 +69,9 @@ export function Panel({
     const el = heading.current
     if (!el || !entry) return
     if (entry === 'keyboard') el.focus()
-    // на узком экране панель под холстом — показать её
-    if (window.matchMedia?.(NARROW).matches)
+    // на узком экране панель под холстом — показать её; под сеткой этапов — нет: выбранное осталось
+    // бы за краем, к панели ведёт кнопка «К паспорту»
+    if (window.matchMedia?.(NARROW).matches && !el.closest('[data-stage-grid]'))
       el.closest('[role="complementary"]')?.scrollIntoView({ block: 'nearest' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -216,6 +220,61 @@ function NodeConditions({ scenario }: { scenario: NodeScenario }) {
   )
 }
 
+// ---------- этапы и роли (спринт 58) ----------
+
+function NodeStages({ spans, onEdit }: { spans: readonly Span[]; onEdit?: () => void }) {
+  return (
+    <section aria-label="Этапы" className={styles.section}>
+      <span className="label">Этапы</span>
+      {spans.length === 0 ? (
+        <p className={styles.empty}>Не указаны</p>
+      ) : (
+        <ul className={styles.list}>
+          {spans.map((span) => (
+            <li key={span.index} className={styles.io}>
+              <span className={styles.ioName}>{spanText(span)}</span>
+              <span className={styles.ioSide}>{spanNote(span)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {onEdit ? (
+        <span className={styles.rowActions}>
+          <Button variant="text" className={styles.pointButton} onClick={onEdit}>
+            Изменить этапы и роли
+          </Button>
+        </span>
+      ) : null}
+    </section>
+  )
+}
+
+function NodeRoles({ process }: { process: ProcessNode }) {
+  const groups = ROLE_CODES.map((role) => ({
+    role,
+    rows: (process.roles ?? []).filter((r) => r.role === role),
+  })).filter((g) => g.rows.length > 0)
+  return (
+    <section aria-label="Роли" className={styles.section}>
+      <span className="label">Роли</span>
+      {groups.length === 0 ? (
+        <p className={styles.empty}>Не указаны</p>
+      ) : (
+        <ul className={styles.list}>
+          {groups.map(({ role, rows }) => (
+            <li key={role} className={styles.io}>
+              <span className={styles.ioSide}>{ROLE_LABELS[role]}</span>
+              {rows.map((r) => (
+                <span key={r.position_key}>{r.text}</span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 // ---------- узел ----------
 
 const DIRECTIONS = (['to', 'from', 'both'] satisfies TraceDirection[]).map((value) => ({
@@ -230,15 +289,47 @@ const DEPTHS = (['neighbours', 'all'] satisfies TraceDepth[]).map((value) => ({
 
 const DEFAULT_TRACE: TraceOptions = { direction: 'both', depth: 'all' }
 
-/** Пометки связи: запускает получателя, другой стороны нет в перечне. */
-function FlowMarks({ item }: { item: ModelIoItem }) {
-  const missing = item.counterpart.kind === 'process' && item.counterpart.missing
-  if (!item.isTrigger && !missing) return null
+/** Условие связи словами и действует ли она в выбранном сценарии. */
+export type FlowNote = (flowId: number) => { condition: string | null; inactive: boolean }
+
+/** Процесс панели и подписи его связей (спринт 59): владельцы сторон, условия. */
+interface FlowContext {
+  process: ProcessNode
+  index: ProcessIndex
+  flowNote?: FlowNote
+}
+
+/**
+ * Связь словами: у того же владельца или передача другому, условие, запускает ли получателя. Те же
+ * правила, что у цвета и пунктира линий сетки.
+ */
+function FlowMarks({ item, context }: { item: ModelIoItem; context: FlowContext }) {
+  const { process, index, flowNote } = context
+  const { counterpart } = item
+  const other = counterpart.kind === 'process' ? index.get(counterpart.number) : undefined
+  const relation = other ? ownerRelation(process, other) : null
+  const missing = counterpart.kind === 'process' && counterpart.missing
+  const { condition = null, inactive = false } = flowNote?.(item.flowId) ?? {}
   return (
-    <span className={styles.marks}>
-      {item.isTrigger ? <Chip tone="from_fact">запускает</Chip> : null}
-      {missing ? <Chip>нет в перечне</Chip> : null}
-    </span>
+    <>
+      {relation ? (
+        <span className={styles.ioSide}>
+          {relation === 'same'
+            ? 'Тот же владелец'
+            : relation === 'transfer'
+              ? `Передача другому владельцу: ${cleanText(other!.owner)}`
+              : 'Владелец не указан'}
+        </span>
+      ) : null}
+      {condition ? <span className={styles.ioSide}>Условия: {condition}</span> : null}
+      {item.isTrigger || missing || inactive ? (
+        <span className={styles.marks}>
+          {item.isTrigger ? <Chip tone="from_fact">запускает</Chip> : null}
+          {missing ? <Chip>нет в перечне</Chip> : null}
+          {inactive ? <Chip>неактивна</Chip> : null}
+        </span>
+      ) : null}
+    </>
   )
 }
 
@@ -246,14 +337,15 @@ function IoList({
   title,
   items,
   side,
-  index,
+  context,
 }: {
   title: string
   items: readonly ModelIoItem[]
   /** предлог перед другой стороной и подпись, когда она не указана */
   side: { prefix: string; none: string }
-  index: ProcessIndex
+  context: FlowContext
 }) {
+  const { index } = context
   return (
     <section aria-label={title} className={styles.section}>
       <span className="label" tabIndex={-1} data-section-title="">
@@ -288,7 +380,7 @@ function IoList({
                         : side.none}
                   </span>
                 )}
-                <FlowMarks item={item} />
+                <FlowMarks item={item} context={context} />
               </li>
             )
           })}
@@ -298,38 +390,6 @@ function IoList({
   )
 }
 
-/** Строка раздела «Выходы»: выход справочника или передачи без выхода (по названию). */
-interface OutputRow {
-  key: string
-  name: string
-  output: ModelOutputItem | null
-  transfers: ModelIoItem[]
-}
-
-/**
- * Строки «Выходов» узла, как в колонке «Выходы» карточки процесса: выходы справочника по порядку
- * с их передачами, затем передачи без выхода (связь без названия, ADR-31), сгруппированные по
- * названию.
- */
-function outputRows(node: ModelNode): OutputRow[] {
-  const ids = new Set(node.outputs.map((o) => o.id))
-  const rows: OutputRow[] = node.outputs.map((o) => ({
-    key: `o:${o.id}`,
-    name: o.name,
-    output: o,
-    transfers: node.outgoing.filter((f) => f.outputId === o.id),
-  }))
-  const loose = new Map<string, OutputRow>()
-  for (const f of node.outgoing) {
-    if (f.outputId !== null && ids.has(f.outputId)) continue
-    const title = flowNameText(f.name)
-    const row = loose.get(title) ?? { key: `n:${title}`, name: f.name, output: null, transfers: [] }
-    row.transfers.push(f)
-    loose.set(title, row)
-  }
-  return [...rows, ...loose.values()]
-}
-
 /**
  * Раздел «Выходы» панели узла (спринт 43, ADR-33): выход и его получатели («кому: …») или метка
  * «Не используется»; у admin и пользователя — «Передать…» (окно выхода `OutputForm`), гость — только
@@ -337,13 +397,14 @@ function outputRows(node: ModelNode): OutputRow[] {
  */
 function OutputList({
   node,
-  index,
+  context,
   onTransfer,
 }: {
   node: ModelNode
-  index: ProcessIndex
+  context: FlowContext
   onTransfer?: (outputId: number) => void
 }) {
+  const { index } = context
   const rows = outputRows(node)
   const recipient = (item: ModelIoItem) => {
     const { counterpart } = item
@@ -356,7 +417,7 @@ function OutputList({
   return (
     <section aria-label="Выходы" className={styles.section}>
       <span className="label" tabIndex={-1} data-section-title="">
-        Выходы · {node.outputs.length}
+        Выходы · {rows.length}
       </span>
       {rows.length === 0 ? (
         <p className={styles.empty}>Нет</p>
@@ -371,7 +432,7 @@ function OutputList({
               {transfers.map((item) => (
                 <span key={item.flowId} className={styles.recipient}>
                   <span className={styles.ioSide}>{recipient(item)}</span>
-                  <FlowMarks item={item} />
+                  <FlowMarks item={item} context={context} />
                 </span>
               ))}
               {output && onTransfer ? (
@@ -400,29 +461,37 @@ export function NodePanel({
   index,
   points,
   scenario,
+  spans = null,
   trace,
   entry,
   focusSection = null,
   onOpenCard,
+  onEditStages,
   onAddFlow,
   onTransfer,
   onTrace,
+  flowNote,
+  documents = [],
   onClose,
 }: {
   node: ModelNode
-  /** процесс на схеме; false — из списка «Не связаны»: без трассировки (спринт 42) */
+  /** процесс на схеме; false — из списка «Не связаны» или в «Этапах и гейтах»: без трассировки */
   linked?: boolean
   index: ProcessIndex
   /** справочник точек и привязки — раздел «Контрольные точки» */
   points: PointLookup
   /** условия процесса и состояние при выборе (спринт 39); нет условий в справочнике — нет */
   scenario?: NodeScenario | null
+  /** этапы процесса (спринт 58); null — этапы в контуре не заведены, разделов этапов и ролей нет */
+  spans?: readonly Span[] | null
   entry?: PanelEntry
   /** действующая трассировка от этого узла */
   trace: TraceOptions | null
   /** «ещё N» схемы: фокус — на заголовок раздела; «не используется» — раздел «Выходы» */
   focusSection?: { number: string; section: IoSection } | null
   onOpenCard: () => void
+  /** карточка процесса на вкладке «Этапы и роли»; нет — ссылки нет (гость) */
+  onEditStages?: () => void
   /**
    * Добавить предшественника (`in`) или последователя (`out`) — окно набора связи `LinkForm`,
    * как в карточке (спринт 42, спринт 43); нет — кнопок нет (гость)
@@ -432,10 +501,15 @@ export function NodePanel({
   onTransfer?: (outputId: number) => void
   /** включить или изменить трассировку; null — убрать */
   onTrace: (options: TraceOptions | null) => void
+  /** условие связи и её активность в сценарии (спринт 59) */
+  flowNote?: FlowNote
+  /** документы процесса для гейтов при выбранном сценарии (спринт 59) */
+  documents?: readonly GateDocument[]
   onClose: () => void
 }) {
   const { process } = node
-  // выбор до нажатия «Проследить»; при действующей трассировке списки меняют её сразу
+  const context: FlowContext = { process, index, flowNote }
+  // выбор до нажатия «Включить трассировку»; при действующей трассировке списки меняют её сразу
   const [draft, setDraft] = useState<TraceOptions>(trace ?? DEFAULT_TRACE)
   // `trace` приходит из адреса, а адрес обновляется с задержкой: списки показывают и дополняют
   // `draft`, иначе быстрая смена второго списка потеряла бы первый выбор. Адрес изменился
@@ -470,7 +544,7 @@ export function NodePanel({
       <div className={styles.section}>
         <span className="label">Владелец</span>
         <div className={styles.owner}>
-          <ProcessRoleValue process={process} role="owner" />
+          <ProcessRoleValue process={process} role="owner" vacancyChipOnly />
         </div>
       </div>
       <div className={styles.actions}>
@@ -488,6 +562,12 @@ export function NodePanel({
           </>
         ) : null}
       </div>
+      {spans ? (
+        <>
+          <NodeStages spans={spans} onEdit={onEditStages} />
+          <NodeRoles process={process} />
+        </>
+      ) : null}
       {linked ? (
         <div className={styles.trace} role="group" aria-label="Трассировка">
           <Select
@@ -509,7 +589,7 @@ export function NodePanel({
               Убрать трассировку
             </Button>
           ) : (
-            <Button onClick={() => onTrace(draft)}>Проследить</Button>
+            <Button onClick={() => onTrace(draft)}>Включить трассировку</Button>
           )}
         </div>
       ) : null}
@@ -518,10 +598,29 @@ export function NodePanel({
           title="Входы"
           items={node.inputs}
           side={{ prefix: 'от:', none: 'источник не указан' }}
-          index={index}
+          context={context}
         />
-        <OutputList node={node} index={index} onTransfer={onTransfer} />
+        <OutputList node={node} context={context} onTransfer={onTransfer} />
       </div>
+      {documents.length > 0 ? (
+        <section aria-label="Артефакты к гейтам" className={styles.section}>
+          <span className="label">Артефакты к гейтам · {documents.length}</span>
+          <ul className={styles.list}>
+            {documents.map(({ gate, item, needed }) => (
+              <li key={item.artifact.id} className={cx(styles.io, !needed && styles.gateSkipped)}>
+                <span className={styles.ioName}>{item.artifact.name}</span>
+                <span className={styles.ioSide}>
+                  для гейта {gate.code} · {gate.name}
+                </span>
+                {item.when ? <span className={styles.gateWhen}>если {item.when}</span> : null}
+                {needed ? null : (
+                  <span className={styles.ioSide}>Не требуется в этом сценарии</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <NodePoints node={node} lookup={points} />
       {scenario ? <NodeConditions scenario={scenario} /> : null}
     </Panel>
@@ -690,7 +789,11 @@ export function OwnerPanel({
         />
       </div>
       {groups ? (
-        OWNER_GROUPS.map(({ key, title }) => (
+        // прочие блоки пустыми не показываются; у владельца-текста участия не бывает
+        OWNER_GROUPS.filter(
+          ({ key }) =>
+            key === 'result' || (position && key === 'participant') || groups[key].length > 0,
+        ).map(({ key, title }) => (
           <section key={key} aria-label={title} className={styles.section}>
             <span className="label">
               {title} · {groups[key].length}

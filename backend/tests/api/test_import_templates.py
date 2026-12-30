@@ -30,6 +30,7 @@ from app.db.models import (
     ProcessArtifact,
     ProcessCondition,
     ProcessImport,
+    ProjectStage,
     Subdivision,
 )
 from app.demo.risk_book import REGISTRY_HEADER, SHEET_TITLES
@@ -192,6 +193,7 @@ CASES: dict[str, Case] = {
         ["Синт-Сезон", "Синт-лето", "Синт-о"],
         ProcessCondition,
     ),
+    "stages": _dictionary("stages", "Этапы", [None, "Синт-Этап", "Синт-о"], ProjectStage),
     "risks": Case(
         RISK_URL,
         f"{API}/risk/imports/v3",
@@ -225,6 +227,8 @@ CASES: dict[str, Case] = {
 
 def _process_clean(report: Report) -> bool:
     parts = (report["flows"], report["control_points"], report["conditions"])
+    if report["stages"]["warnings"] or report["roles"]["errors"]:
+        return False
     return not (report["errors"] or report["warnings"]) and not any(
         p["errors"] or p["warnings"] for p in parts
     )

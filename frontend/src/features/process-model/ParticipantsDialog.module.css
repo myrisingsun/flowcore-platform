@@ -1,0 +1,87 @@
+/* Окно «Участники» матрицы RACI (спринт 64, ADR-49). Дерево — как у выбора должности
+   (Processes.module.css): строка отмечает узел, стрелка раскрывает его */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.item {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding-block: 0;
+}
+
+.toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--control-height);
+}
+
+.leaf {
+  cursor: inherit;
+}
+
+.box {
+  flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  margin: calc((var(--control-height) - var(--sp-4)) / 2) 0 0;
+  accent-color: var(--graphite-700);
+  pointer-events: none;
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+  padding: calc((var(--control-height) - var(--lh-table)) / 2) 0;
+}
+
+.people {
+  color: var(--graphite-700);
+}
+
+.blocked {
+  color: var(--graphite-700);
+  cursor: not-allowed;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+}
+
+.limit {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+@media (pointer: coarse) {
+  .toggle {
+    width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
+
+  .box {
+    margin-top: calc((var(--control-height-lg) - var(--sp-4)) / 2);
+  }
+
+  .text {
+    padding-block: calc((var(--control-height-lg) - var(--lh-table)) / 2);
+  }
+}

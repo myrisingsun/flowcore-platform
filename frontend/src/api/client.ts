@@ -17,13 +17,15 @@ interface Problem {
   processes?: unknown
   flows?: unknown
   scenarios?: unknown
+  gate_artifacts?: unknown
 }
 
-/** Где используется условие или значение: процессов, связей, сценариев (409 при удалении). */
+/** Где используется условие или значение: процессов, связей, сценариев, артефактов гейтов (409). */
 export interface ApiUseCounts {
   processes: number
   flows: number
   scenarios: number
+  gate_artifacts: number
 }
 
 const isCount = (value: unknown): value is number =>
@@ -39,6 +41,8 @@ export interface ApiItemError {
 export interface ApiRowError {
   row: number
   code: string
+  /** лист — у книги из нескольких листов («Этапы и гейты») */
+  sheet?: string | null
 }
 
 const isRowError = (value: unknown): value is ApiRowError =>
@@ -102,9 +106,14 @@ async function toApiError(response: Response): Promise<ApiError> {
     if (Array.isArray(problem.used_by)) usedBy = problem.used_by.map(String)
     if (Array.isArray(problem.errors)) itemErrors = problem.errors.filter(isItemError)
     if (typeof problem.uses === 'number' && Number.isInteger(problem.uses)) uses = problem.uses
-    const { processes, flows, scenarios } = problem
+    const { processes, flows, scenarios, gate_artifacts } = problem
     if (isCount(processes) && isCount(flows) && isCount(scenarios))
-      counts = { processes, flows, scenarios }
+      counts = {
+        processes,
+        flows,
+        scenarios,
+        gate_artifacts: isCount(gate_artifacts) ? gate_artifacts : 0,
+      }
   } catch {
     /* тело не JSON — остаётся общий текст */
   }

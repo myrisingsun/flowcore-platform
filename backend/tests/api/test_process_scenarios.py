@@ -64,7 +64,7 @@ YES = "Синт-есть"
 NO = "Синт-нет"
 FORMULA = "=Синт(1)"  # защита от формул при выгрузке
 DESCRIPTION = "Синт-описание\nвторая строка"
-ZERO = {"processes": 0, "flows": 0, "scenarios": 0}
+ZERO = {"processes": 0, "flows": 0, "scenarios": 0, "gate_artifacts": 0}
 
 
 # --- помощники ------------------------------------------------------------------------------
@@ -389,21 +389,26 @@ async def test_value_in_use_and_condition_delete(
     s2 = await scenario_ok(client, name="Синт-сценарий 2", values=[sv(g, third)])
     uses = {v["id"]: v["uses"] for c in (await model(client))["conditions"] for v in c["values"]}
     assert uses == {
-        own: {"processes": 2, "flows": 0, "scenarios": 1},
-        ext: {"processes": 1, "flows": 1, "scenarios": 0},
-        third: {"processes": 0, "flows": 0, "scenarios": 1},
-        yes: {"processes": 1, "flows": 0, "scenarios": 0},
-        no: {"processes": 0, "flows": 0, "scenarios": 1},
+        own: {"processes": 2, "flows": 0, "scenarios": 1, "gate_artifacts": 0},
+        ext: {"processes": 1, "flows": 1, "scenarios": 0, "gate_artifacts": 0},
+        third: {"processes": 0, "flows": 0, "scenarios": 1, "gate_artifacts": 0},
+        yes: {"processes": 1, "flows": 0, "scenarios": 0, "gate_artifacts": 0},
+        no: {"processes": 0, "flows": 0, "scenarios": 1, "gate_artifacts": 0},
     }
 
     # используемое значение не удаляется: 409 с числами
     r = await remove_value(client, own)
     assert detail(r, 409) == "Значение используется: процессов 2, связей 0, сценариев 1"
-    assert {k: r.json()[k] for k in ZERO} == {"processes": 2, "flows": 0, "scenarios": 1}
+    assert {k: r.json()[k] for k in ZERO} == {
+        "processes": 2,
+        "flows": 0,
+        "scenarios": 1,
+        "gate_artifacts": 0,
+    }
     r = await remove_value(client, ext)
     assert detail(r, 409) == "Значение используется: процессов 1, связей 1, сценариев 0"
     r = await rename_value(client, own, "Синт-свой")  # используемое переименовывается
-    assert r.json()["uses"] == {"processes": 2, "flows": 0, "scenarios": 1}
+    assert r.json()["uses"] == {"processes": 2, "flows": 0, "scenarios": 1, "gate_artifacts": 0}
 
     # сводка влияния и удаление условия с подтверждением
     r = await impact_of(client, g["id"])
@@ -412,11 +417,17 @@ async def test_value_in_use_and_condition_delete(
         "processes": 2,
         "flows": 1,
         "scenarios": 2,
+        "gate_artifacts": 0,
     }
     for confirm in (None, False):
         r = await remove(client, g["id"], confirm)
         assert detail(r, 409) == "Условие используется: процессов 2, связей 1, сценариев 2"
-        assert {k: r.json()[k] for k in ZERO} == {"processes": 2, "flows": 1, "scenarios": 2}
+        assert {k: r.json()[k] for k in ZERO} == {
+            "processes": 2,
+            "flows": 1,
+            "scenarios": 2,
+            "gate_artifacts": 0,
+        }
     assert await count(db, ProcessApplicability) == 4
     logs_before = len(await journal(db))
     r = await remove(client, g["id"], True)
@@ -633,7 +644,7 @@ async def test_flow_conditions(
     assert (await client.delete(f"{FLOWS}/{b['id']}", headers=DEV)).status_code == 204
     assert await count(db, ProcessFlowCondition) == 1
     uses = {v["id"]: v["uses"] for c in (await model(client))["conditions"] for v in c["values"]}
-    assert uses[own] == {"processes": 0, "flows": 1, "scenarios": 0}
+    assert uses[own] == {"processes": 0, "flows": 1, "scenarios": 0, "gate_artifacts": 0}
 
 
 # --- сценарии -------------------------------------------------------------------------------
@@ -1035,6 +1046,7 @@ async def test_export_and_round_trip_without_changes(
         "Входы и выходы",
         "Контрольные точки",
         SHEET,
+        "Роли",
         "Должности",
         "Как заполнять",
     ]
@@ -1050,7 +1062,7 @@ async def test_export_and_round_trip_without_changes(
     assert cell.data_type == "s" and cell.quotePrefix
     ps = wb["Бизнес-процессы"]
     col = column(ps, "Условия")
-    assert col == ps.max_column  # последний столбец
+    assert col == ps.max_column - 1  # последний столбец — «Этапы» (спринт 56)
     cells = {ps.cell(row=r, column=1).value: ps.cell(row=r, column=col).value for r in range(2, 11)}
     assert cells == {
         "1": None,

@@ -4,12 +4,8 @@ import type { PaperFormat } from '../orgchart/pdf/pages'
 import page from '../processes/Processes.module.css'
 import type { ModelPdfParts } from './pdf/exportModelPdf'
 import type { SectionsReason } from './pdf/pages'
+import { PAPER_OPTIONS } from './pdf/paper'
 import styles from './ProcessModel.module.css'
-
-const PAPER_OPTIONS = [
-  { value: 'a3', label: 'A3' },
-  { value: 'a2', label: 'A2' },
-]
 
 /** Подсказка о листах по участкам для выбранного формата — с настоящей причиной, если их не будет. */
 function sectionsHint(

@@ -87,6 +87,8 @@ function proc(number: string, name: string, extra: Partial<ProcessNode> = {}): P
     manager_key: null,
     methodologist_key: null,
     roles_meta: [],
+    stages: [],
+    roles: [],
     children: [],
     ...extra,
   }

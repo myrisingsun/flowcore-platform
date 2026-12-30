@@ -438,6 +438,9 @@ async def test_impact_and_delete_branch_keeps_history(
     assert await impact(client, "2.1") == {
         "number": "2.1",
         "fingerprint": fingerprint(branch),
+        "stages": 0,
+        "gate_artifacts": 0,
+        "roles": 0,
         "processes": 4,
         "subprocesses": 3,
         "maturity_assessments": 1,
@@ -685,12 +688,13 @@ async def test_export_round_trip_without_changes(
         "Входы и выходы",
         "Контрольные точки",
         "Условия",
+        "Роли",
         "Должности",
         "Как заполнять",
     ]
     ws = wb["Бизнес-процессы"]
     rows = list(ws.iter_rows(values_only=True))
-    assert list(rows[0]) == [*TITLES.values(), "Условия"]  # «Условия» — спринт 39
+    assert list(rows[0]) == [*TITLES.values(), "Условия", "Этапы"]  # спринты 39 и 56
     col = {f: i for i, f in enumerate(TITLES)}
     by = {row[0]: row for row in rows[1:]}
     assert [row[0] for row in rows[1:]] == list(before)  # порядок перечня
@@ -744,9 +748,10 @@ async def test_export_empty_and_without_org(client: httpx.AsyncClient, users: di
         "Входы и выходы",
         "Контрольные точки",
         "Условия",
+        "Роли",
         "Как заполнять",
     ]
-    assert [c.value for c in wb.active[1]] == [*TITLES.values(), "Условия"]
+    assert [c.value for c in wb.active[1]] == [*TITLES.values(), "Условия", "Этапы"]
 
 
 async def test_old_file_keeps_duration_and_trigger(
@@ -756,7 +761,13 @@ async def test_old_file_keeps_duration_and_trigger(
     await upload(client, make_process_xlsx())
     await patch(client, "1.1", {"duration_value": 10, "duration_unit": "hours", "trigger": "Старт"})
     rep = (await upload(client, make_process_xlsx())).json()["report"]
-    assert rep["kept_columns"] == ["duration_value", "duration_unit", "trigger", "conditions"]
+    assert rep["kept_columns"] == [
+        "duration_value",
+        "duration_unit",
+        "trigger",
+        "conditions",
+        "stages",
+    ]
     assert rep["changed"] == [] and rep["unchanged"] == 10
     p = await get_process(client, "1.1")
     assert (p["duration_value"], p["duration_unit"], p["trigger"]) == (10, "hours", "Старт")
@@ -764,10 +775,10 @@ async def test_old_file_keeps_duration_and_trigger(
     headers = list(TITLES.values())
     rows = [[*r, 7, "рабочие дни", None] for r in ROWS[:10]]
     full = (await upload(client, make_xlsx(headers, rows))).json()["report"]
-    assert full["kept_columns"] == ["conditions"]  # столбца «Условия» нет (спринт 39)
+    assert full["kept_columns"] == ["conditions", "stages"]  # этих столбцов в файле нет
     no_note = [[*r[:11], *r[12:]] for r in rows]
     rep = (await upload(client, make_xlsx(headers[:11] + headers[12:], no_note))).json()["report"]
-    assert rep["kept_columns"] == ["note", "conditions"] and rep["changed"] == []
+    assert rep["kept_columns"] == ["note", "conditions", "stages"] and rep["changed"] == []
     assert (await get_process(client, "2.1.1"))["note"] == "Многострочное\nпримечание"
 
 
@@ -874,6 +885,7 @@ async def test_dry_run_writes_nothing(
         "duration_unit",
         "trigger",
         "conditions",
+        "stages",
     ]
     # ничего не записано: перечень, история загрузок, журнал
     assert len(await numbers(client)) == 10
@@ -907,8 +919,8 @@ async def test_import_removal_needs_preview_fingerprint(
         )
         assert r.status_code == 409, (params, r.text)
         assert r.json()["detail"] == (
-            "Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите "
-            "предпросмотр"
+            "Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — "
+            "повторите предпросмотр"
         )
     assert len(await numbers(client)) == 11
     assert await db.scalar(select(func.count()).select_from(ProcessImport)) == 1
@@ -1053,7 +1065,9 @@ async def test_unit_column_without_duration_column(
     rows = [[*r, "рабочие дни" if str(r[0]).startswith(("1.1.", "2.")) else None, None]
             for r in ROWS[:10]]  # fmt: skip
     rep = (await upload(client, make_xlsx(headers, rows))).json()["report"]
-    assert rep["kept_columns"] == ["duration_value", "conditions"] and rep["warnings"] == []
+    assert (
+        rep["kept_columns"] == ["duration_value", "conditions", "stages"] and rep["warnings"] == []
+    )
     assert rep["changed"] == [
         {"number": "1.1", "name": "Стратегическое управление", "fields": ["duration_unit"]}
     ]

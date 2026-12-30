@@ -160,7 +160,7 @@ test('гость: вкладки и «Скачать шаблон» есть, п
   await page.goto('/developer/process-dictionaries')
   await expect(
     page.getByRole('tablist', { name: 'Справочники процессов' }).getByRole('tab'),
-  ).toHaveCount(4)
+  ).toHaveCount(5)
   await expect(page.getByRole('button', { name: 'Скачать шаблон' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Загрузить из Excel' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '+ Запись' })).toHaveCount(0)

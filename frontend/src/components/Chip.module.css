@@ -103,3 +103,56 @@
   background: var(--maturity-high-100);
   border-color: var(--maturity-high);
 }
+
+/* Метка с «×»: длинный текст — с многоточием, «×» виден всегда */
+.removable {
+  max-width: 100%;
+  height: var(--sp-6);
+  padding-right: 0;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--graphite-700);
+  cursor: pointer;
+}
+
+.remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.remove:hover {
+  color: var(--ink-900);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* Сенсорный экран: цель касания не меньше 44 px */
+@media (pointer: coarse) {
+  .removable {
+    height: var(--control-height-lg);
+  }
+
+  .remove {
+    width: var(--control-height-lg);
+  }
+}

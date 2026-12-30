@@ -18,6 +18,15 @@ import {
 import { orgchartFixture } from '../fixtures/orgchart'
 import { flow, mcProcessTreeFixture, output } from '../fixtures/processes'
 import { positionDetail } from '../fixtures/reference'
+import {
+  expectHighlight,
+  highlight,
+  highlightValue,
+  inWindow,
+  openPanel,
+  setFields,
+  setView,
+} from './support/modelToolbar'
 import { mockApi as mockAll } from './support/mockApi'
 import { pdfText } from './support/pdfText'
 import { pickProcess } from './support/pickProcess'
@@ -257,7 +266,7 @@ test('раздел открывается из меню в обоих конту
   })
   expect(covered).toEqual([])
 
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
+  await setView(page, 'Расширенный')
   // связи не поднимаются к предкам: подпроцесс — свой узел со строкой «в составе …» — код
   // родителя по карте, перенос на вторую строку
   await expect(node(page, '2.3.2')).toContainText(/в составе Д\.3 —\s?Проектирование/)
@@ -390,7 +399,7 @@ test('из списка «Не связаны»: «+ Последователь�
 
   // схема перестроена: два узла и стрелка; новый процесс выбран и виден целиком
   await expect(edge(page, '2.1.1>2.3.2')).toHaveCount(1)
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
+  await setView(page, 'Расширенный')
   await expect(node(page, '2.1.1')).toContainText(/в составе Д\.1 —\s?Поиск/)
   await expect(node(page, '2.3.2')).toContainText(/в составе Д\.3 —\s?Проект/)
   await expect(node(page, '2.1.1')).toHaveAttribute('data-selected', '')
@@ -409,7 +418,7 @@ test('из списка «Не связаны»: «+ Последователь�
   const group = side.getByRole('group', { name: 'Трассировка' })
   await group.getByRole('combobox', { name: 'Трассировка' }).selectOption('from')
   await group.getByRole('combobox', { name: 'Глубина' }).selectOption('all')
-  await group.getByRole('button', { name: 'Проследить' }).click()
+  await group.getByRole('button', { name: 'Включить трассировку' }).click()
   await expect(page).toHaveURL(/\?sel=2\.1\.1&trace=from&depth=all$/)
   const chain = expectedLit(linked, {
     kind: 'trace',
@@ -557,7 +566,9 @@ test('«Во весь экран»: схема занимает окно, пан
   const layer = page.getByRole('group', { name: 'Схема во весь экран' })
   await expect(layer).toBeVisible()
   expect(await layer.boundingBox()).toEqual({ x: 0, y: 0, width: 1440, height: 900 })
-  await expect(page.getByRole('searchbox', { name: 'Поиск процесса' })).toHaveCount(0)
+  // настройки те же, что на странице (ADR-44); шапки раздела и списка нет
+  await expect(layer.getByRole('searchbox', { name: 'Поиск процесса' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Выгрузить PDF' })).toHaveCount(0)
   await expect(unlinkedList(page)).toHaveCount(0)
   // холст заполняет слой: ниже малой панели до нижнего края с отступом
   const canvas = (await page.getByRole('group', { name: 'Схема процессной модели' }).boundingBox())!
@@ -573,13 +584,13 @@ test('«Во весь экран»: схема занимает окно, пан
   // Tab с узла схемы идёт к следующему узлу, а не к «Вид»
   await node(page, '2.3').focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Вид' })).not.toBeFocused()
+  await expect(page.getByRole('button', { name: 'Вид', exact: true })).not.toBeFocused()
   await expect(layer.locator('g[data-process]:focus')).toHaveCount(1)
   await expect(node(page, '2.3')).not.toBeFocused()
 
   await layer.getByRole('button', { name: 'Выйти' }).click()
   await expect(layer).toHaveCount(0)
-  await expect(page.getByText('Показывать на схеме')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ещё', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Во весь экран' })).toBeFocused()
 })
 
@@ -775,16 +786,16 @@ test('выбор, подсветка и переключатели вид схе
   // узел у левого края остаётся целиком на холсте и при открытой панели
   await node(page, '1.1').click()
   await expect(page.getByRole('complementary', { name: 'Процесс 1.1' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
-    await page.getByRole('checkbox', { name }).check()
+  await setView(page, 'Расширенный')
+  await setFields(page, ['Владелец', 'Входы и выходы', 'Внешние стороны'])
   await expect(node(page, '1.1')).toContainText(/ВХОДЫ|Входы: —/)
-  await page.getByRole('combobox', { name: 'Подсветка' }).selectOption('unit')
-  await page.getByRole('combobox', { name: 'Подразделение' }).selectOption({ index: 1 })
-  await expect(page.getByRole('combobox', { name: 'Подразделение' })).toHaveValue('застройщик')
+  await highlight(page, 'unit', { label: 'Подразделение', option: { index: 1 } })
+  await inWindow(page, 'Подсветка', (dialog) =>
+    expect(dialog.getByRole('combobox', { name: 'Подразделение' })).toHaveValue('застройщик'),
+  )
   await page
     .getByRole('complementary', { name: 'Процесс 1.1' })
-    .getByRole('button', { name: 'Проследить' })
+    .getByRole('button', { name: 'Включить трассировку' })
     .click()
   await expect(page).toHaveURL(/trace=both/)
   await expect(page.locator('g[data-process][data-dim]').first()).toBeAttached()
@@ -795,9 +806,9 @@ test('выбор, подсветка и переключатели вид схе
   await page.getByRole('button', { name: 'Вписать в экран' }).click()
   const fitted = await view(page)
   expect(fitted.k).toBeLessThan(1)
-  await page.getByRole('checkbox', { name: 'Входы и выходы' }).uncheck()
+  await setFields(page, ['Входы и выходы'], false)
   await expect(node(page, '1.1')).not.toContainText('ВХОДЫ')
-  await page.getByRole('button', { name: 'Сбросить' }).click()
+  await page.getByRole('button', { name: 'Сбросить всё' }).click()
   await page.getByRole('button', { name: 'Закрыть панель' }).click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
   await page.waitForTimeout(300)
@@ -909,7 +920,6 @@ async function pick(page: Page, number: string) {
   await page.keyboard.press('Enter')
 }
 
-const combo = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true })
 const sidePanel = (page: Page, name: string | RegExp) => page.getByRole('complementary', { name })
 
 test('трассировка: к процессу, от процесса, в обе стороны; соседи и вся цепочка', async ({
@@ -925,7 +935,7 @@ test('трассировка: к процессу, от процесса, в о�
   await direction.selectOption('from')
   await depth.selectOption('neighbours')
   await expect(page.locator('g[data-process][data-dim]')).toHaveCount(0)
-  await group.getByRole('button', { name: 'Проследить' }).click()
+  await group.getByRole('button', { name: 'Включить трассировку' }).click()
   await expect(page).toHaveURL(/\?sel=2\.3&trace=from&depth=1$/)
   // от Д.3, соседи: получатели его собственных выходов (подпроцессы — свои узлы)
   await expect.poll(() => lit(page)).toEqual(['2.3', '2.4', '2.8'])
@@ -933,7 +943,7 @@ test('трассировка: к процессу, от процесса, в о�
   await expect(edge(page, '2.3>2.4')).not.toHaveAttribute('data-dim')
   await expect(edge(page, '2.3>2.8')).not.toHaveAttribute('data-dim')
   await expect(edge(page, '2.2>2.3')).toHaveAttribute('data-dim')
-  await expect(combo(page, 'Подсветка')).toHaveValue('trace')
+  await expectHighlight(page, 'trace')
 
   // при действующей трассировке списки меняют её сразу
   const sets: Record<string, string[]> = {}
@@ -968,18 +978,21 @@ test('трассировка: к процессу, от процесса, в о�
   await group.getByRole('button', { name: 'Убрать трассировку' }).click()
   await expect(page.locator('g[data-process][data-dim]')).toHaveCount(0)
   await expect(page).toHaveURL(/\?sel=2\.3$/)
-  await expect(combo(page, 'Подсветка')).toHaveValue('none')
+  await expectHighlight(page, 'none')
 })
 
-test('подсветка: направление, подразделение, владелец текстом и должностью; «Сбросить»', async ({
+test('подсветка: направление, подразделение, владелец текстом и должностью; «Сбросить всё»', async ({
   page,
 }) => {
   await openAnalysis(page)
-  const reset = page.getByRole('button', { name: 'Сбросить' })
-  await expect(reset).toBeDisabled()
+  const reset = page.getByRole('button', { name: 'Сбросить всё' })
+  // ничего не включено — строки состояния и кнопки нет
+  await expect(reset).toHaveCount(0)
 
-  await combo(page, 'Подсветка').selectOption('direction')
-  await combo(page, 'Направление').selectOption({ label: 'Синт-Девелопмент (3)' })
+  await highlight(page, 'direction', {
+    label: 'Направление',
+    option: { label: 'Синт-Девелопмент (3)' },
+  })
   await expect.poll(() => lit(page)).toEqual(['2.1', '2.2', '2.3'])
   // стрелка между подсвеченными узлами не приглушена, остальные — приглушены
   await expect(edge(page, '2.1>2.2')).not.toHaveAttribute('data-dim')
@@ -993,16 +1006,18 @@ test('подсветка: направление, подразделение, в
   expect(await fill('2.8')).not.toBe(await fill('2.1'))
   await expect(page).toHaveURL(/\/developer\/process-model$/)
 
-  await combo(page, 'Подсветка').selectOption('unit')
+  await highlight(page, 'unit')
   await expect(page.locator('g[data-process][data-dim]')).toHaveCount(0)
-  await combo(page, 'Подразделение').selectOption({ label: 'Синт-Проектный офис (2)' })
+  await highlightValue(page, 'Подразделение', { label: 'Синт-Проектный офис (2)' })
   // подпроцесс Д.3.1 — свой узел: подсвечен он, а не Д.3
   await expect.poll(() => lit(page)).toEqual(['2.3.1', '2.4'])
   await expect(page).toHaveURL(/\/developer\/process-model$/)
 
   // владелец текстом: в адрес не идёт, процессы — в панели
-  await combo(page, 'Подсветка').selectOption('owner')
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Руководитель проекта (2)' })
+  await highlight(page, 'owner', {
+    label: 'Владелец',
+    option: { label: 'Синт-Руководитель проекта (2)' },
+  })
   await expect.poll(() => lit(page)).toEqual(['2.1', '2.2'])
   const owner = sidePanel(page, 'Процессы владельца')
   await expect(owner.getByText('Владелец указан текстом')).toBeVisible()
@@ -1016,7 +1031,7 @@ test('подсветка: направление, подразделение, в
   await owner.getByRole('tab', { name: 'Отвечает за результат' }).click()
 
   // владелец-должность: в адресе — ключ должности
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Директор по продажам (2)' })
+  await highlightValue(page, 'Владелец', { label: 'Синт-Директор по продажам (2)' })
   await expect.poll(() => lit(page)).toEqual(['2.12', '2.13'])
   await expect(owner.getByText('Владелец — должность')).toBeVisible()
   expect(new URL(page.url()).searchParams.get('owner')).toBe(KEY_SALES)
@@ -1028,12 +1043,11 @@ test('подсветка: направление, подразделение, в
   await expect(sidePanel(page, 'Процесс 2.13')).toBeVisible()
   await expect(node(page, '2.13')).toHaveAttribute('data-selected')
 
-  await expect(reset).toBeEnabled()
   await reset.click()
   await expect(page.locator('g[data-process][data-dim]')).toHaveCount(0)
-  await expect(combo(page, 'Подсветка')).toHaveValue('none')
+  await expectHighlight(page, 'none')
   await expect(page).toHaveURL(/\?sel=2\.13$/)
-  await expect(reset).toBeDisabled()
+  await expect(reset).toHaveCount(0)
 })
 
 test('«Показывать на схеме»: три переключателя меняют узлы и сохраняются после перезагрузки', async ({
@@ -1050,20 +1064,24 @@ test('«Показывать на схеме»: три переключател�
   const box = async (number: string) => (await node(page, number).boundingBox())!
   const plain = await box('2.2')
   // по умолчанию — сжатый вид: галочек нет
-  await expect(page.getByRole('radio', { name: 'Сжатый' })).toBeChecked()
-  await expect(page.getByRole('checkbox', { name: 'Внешние стороны' })).toHaveCount(0)
+  await inWindow(page, 'Вид', async (dialog) => {
+    await expect(dialog.getByRole('radio', { name: 'Сжатый' })).toBeChecked()
+    await expect(dialog.getByRole('checkbox', { name: 'Внешние стороны' })).toHaveCount(0)
+  })
 
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
+  await setView(page, 'Расширенный')
   await expect(node(page, '2.2')).not.toContainText('Владелец')
-  await expect(page.getByRole('checkbox', { name: 'Внешние стороны' })).toBeDisabled()
-  await page.getByRole('checkbox', { name: 'Владелец' }).check()
+  await inWindow(page, 'Вид', (dialog) =>
+    expect(dialog.getByRole('checkbox', { name: 'Внешние стороны' })).toBeDisabled(),
+  )
+  await setFields(page, ['Владелец'])
   await expect(node(page, '2.2')).toContainText('Владелец: Синт-')
-  await page.getByRole('checkbox', { name: 'Входы и выходы' }).check()
+  await setFields(page, ['Входы и выходы'])
   await expect(node(page, '2.2')).toContainText('ВХОДЫ')
   await expect(node(page, '2.2')).toContainText('Синт-выход 1')
   // связь с внешней стороной — только с третьим переключателем
   await expect(node(page, '2.2')).not.toContainText('Синт-выход 44')
-  await page.getByRole('checkbox', { name: 'Внешние стороны' }).check()
+  await setFields(page, ['Внешние стороны'])
   await expect(node(page, '2.2')).toContainText('Синт-выход 44')
   const full = await box('2.2')
   expect(full.height).toBeGreaterThan(plain.height)
@@ -1073,17 +1091,21 @@ test('«Показывать на схеме»: три переключател�
   await expect.poll(() => saved.at(-1)).toBe('expanded,external,io,owner')
   await page.reload()
   await expect(page.locator('g[data-process]')).toHaveCount(ANALYSIS_NODES)
-  for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
-    await expect(page.getByRole('checkbox', { name })).toBeChecked()
+  await inWindow(page, 'Вид', async (dialog) => {
+    for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
+      await expect(dialog.getByRole('checkbox', { name })).toBeChecked()
+  })
   await expect(node(page, '2.2')).toContainText('Владелец: Синт-')
   await expect(node(page, '2.2')).toContainText('Синт-выход 44')
   expect((await box('2.2')).height).toBe(full.height)
   // в localStorage выбор не хранится
   expect(await stores(page)).not.toContain('process-model.view')
 
-  await page.getByRole('checkbox', { name: 'Входы и выходы' }).uncheck()
+  await setFields(page, ['Входы и выходы'], false)
   await expect(node(page, '2.2')).not.toContainText('Синт-выход 1')
-  await expect(page.getByRole('checkbox', { name: 'Внешние стороны' })).toBeDisabled()
+  await inWindow(page, 'Вид', (dialog) =>
+    expect(dialog.getByRole('checkbox', { name: 'Внешние стороны' })).toBeDisabled(),
+  )
 })
 
 test('ссылка восстанавливает узел подпроцесса, трассировку, карточку и владельца; уровень из старой ссылки убирается', async ({
@@ -1092,7 +1114,7 @@ test('ссылка восстанавливает узел подпроцесс�
   await openAnalysis(page)
   // уровней декомпозиции нет: подпроцессы уровней 3 и 4 — свои узлы общей схемы
   await expect(page.getByRole('navigation', { name: 'Уровень схемы' })).toHaveCount(0)
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
+  await setView(page, 'Расширенный')
   await expect(node(page, '2.3.1.1')).toContainText(/в составе Д\.3 —\s?Проект/)
   await pick(page, '2.3')
   await expect(
@@ -1124,10 +1146,7 @@ test('ссылка восстанавливает узел подпроцесс�
   // ссылка: владелец-должность и выбранный узел
   await page.goto(`/developer/process-model?sel=2.12&owner=${encodeURIComponent(KEY_SALES)}`)
   await expect(sidePanel(page, 'Процесс 2.12')).toBeVisible()
-  await expect(combo(page, 'Подсветка')).toHaveValue('owner')
-  await expect(combo(page, 'Владелец').locator('option:checked')).toHaveText(
-    'Синт-Директор по продажам (2)',
-  )
+  await expectHighlight(page, 'owner', { label: 'Владелец', text: 'Синт-Директор по продажам (2)' })
   await expect.poll(() => lit(page)).toEqual(['2.12', '2.13'])
   await sidePanel(page, 'Процесс 2.12').getByRole('button', { name: 'Закрыть панель' }).click()
   await expect(sidePanel(page, 'Процессы владельца')).toBeVisible()
@@ -1206,8 +1225,7 @@ test('окно должности в органиграмме → «Показа
   expect([...new Set(requested)].sort()).toEqual(HEAD_KEYS.map(encodeURIComponent).sort())
   const owner = sidePanel(page, 'Процессы владельца')
   await expect(owner.getByRole('heading', { name: 'Синт-аналитик' })).toBeVisible()
-  await expect(combo(page, 'Подсветка')).toHaveValue('owner')
-  await expect(combo(page, 'Владелец').locator('option:checked')).toHaveText('Синт-аналитик')
+  await expectHighlight(page, 'owner', { label: 'Владелец', text: 'Синт-аналитик' })
   await expect(owner.getByRole('region', { name: 'Отвечает за результат' })).toContainText(
     'Владеет по матрице',
   )
@@ -1265,11 +1283,12 @@ test('PDF схемы с подсветкой по владельцу и всем
   page,
 }) => {
   await openAnalysis(page)
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
-    await page.getByRole('checkbox', { name }).check()
-  await combo(page, 'Подсветка').selectOption('owner')
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Главный инженер (5)' })
+  await setView(page, 'Расширенный')
+  await setFields(page, ['Владелец', 'Входы и выходы', 'Внешние стороны'])
+  await highlight(page, 'owner', {
+    label: 'Владелец',
+    option: { label: 'Синт-Главный инженер (5)' },
+  })
   // подпроцессы с тем же владельцем — свои узлы
   await expect.poll(() => lit(page)).toEqual(['2.3', '2.3.1', '2.3.1.1', '2.3.1.2', '2.4'])
   if (process.env.PROCESS_MODEL_PNG_OUT) {
@@ -1338,9 +1357,8 @@ test('после всех действий в адресе и хранилища
   }
   // поиск, переключатели вида
   await page.getByRole('searchbox', { name: 'Поиск процесса' }).fill('Строительство')
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
-    await page.getByRole('checkbox', { name }).check()
+  await setView(page, 'Расширенный')
+  await setFields(page, ['Владелец', 'Входы и выходы', 'Внешние стороны'])
   await clean('переключатели')
   // стрелка, её связи, строка связи → узел
   await page.locator('[data-edge-hit="2.3>2.4"]').focus()
@@ -1352,25 +1370,31 @@ test('после всех действий в адресе и хранилища
   const side = sidePanel(page, 'Процесс 2.4')
   await expect(side).toBeVisible()
   // трассировка
-  await side.getByRole('button', { name: 'Проследить' }).click()
+  await side.getByRole('button', { name: 'Включить трассировку' }).click()
   await side.getByRole('combobox', { name: 'Трассировка' }).selectOption('to')
   await side.getByRole('combobox', { name: 'Глубина' }).selectOption('neighbours')
   await clean('трассировка')
   // подсветки
-  await combo(page, 'Подсветка').selectOption('direction')
-  await combo(page, 'Направление').selectOption({ label: 'Синт-Продажи (3)' })
+  await highlight(page, 'direction', {
+    label: 'Направление',
+    option: { label: 'Синт-Продажи (3)' },
+  })
   await clean('направление')
-  await combo(page, 'Подсветка').selectOption('unit')
-  await combo(page, 'Подразделение').selectOption({ label: 'Синт-Дирекция строительства (2)' })
+  await highlight(page, 'unit', {
+    label: 'Подразделение',
+    option: { label: 'Синт-Дирекция строительства (2)' },
+  })
   await clean('подразделение')
-  await combo(page, 'Подсветка').selectOption('owner')
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Главный инженер (5)' })
+  await highlight(page, 'owner', {
+    label: 'Владелец',
+    option: { label: 'Синт-Главный инженер (5)' },
+  })
   await clean('владелец текстом')
   await side.getByRole('button', { name: 'Закрыть панель' }).click()
   const owner = sidePanel(page, 'Процессы владельца')
   await owner.getByRole('tab', { name: 'Все процессы' }).click()
   await clean('панель владельца')
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Директор по строительству (2)' })
+  await highlightValue(page, 'Владелец', { label: 'Синт-Директор по строительству (2)' })
   await expect(page).toHaveURL(/owner=/)
   // в адресе — ключ должности (подразделение и название должности), ФИО владельца нет
   await clean('владелец-должность')
@@ -1394,7 +1418,7 @@ test('после всех действий в адресе и хранилища
   await list.locator('[data-unlinked="2.10"]').click()
   await expect(sidePanel(page, 'Процесс 2.10')).toBeVisible()
   await clean('процесс без связей')
-  await page.getByRole('button', { name: 'Сбросить' }).click()
+  await page.getByRole('button', { name: 'Сбросить всё' }).click()
   await page.waitForTimeout(700)
   await clean('сброс')
   // остались только номера и коды полей
@@ -1409,18 +1433,20 @@ test('гость: схема, панели, подсветка и PDF досту
   await expect(page.locator('g[data-edge]').first()).toBeAttached()
   await expect(page.getByRole('list', { name: 'Легенда схемы' })).toBeVisible()
   // подсветка и переключатели
-  await combo(page, 'Подсветка').selectOption('owner')
-  await combo(page, 'Владелец').selectOption({ label: 'Синт-Директор по продажам (2)' })
+  await highlight(page, 'owner', {
+    label: 'Владелец',
+    option: { label: 'Синт-Директор по продажам (2)' },
+  })
   await expect.poll(() => lit(page)).toEqual(['2.12', '2.13'])
   await expect(sidePanel(page, 'Процессы владельца')).toBeVisible()
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  await page.getByRole('checkbox', { name: 'Владелец' }).check()
+  await setView(page, 'Расширенный')
+  await setFields(page, ['Владелец'])
   await expect(node(page, '2.12')).toContainText('Владелец: ')
   // узел: панель, трассировка, карточка без правки
   await pick(page, '2.3')
   const side = sidePanel(page, 'Процесс 2.3')
   await expect(side.getByRole('region', { name: 'Выходы' })).toContainText('Синт-выход 3')
-  await side.getByRole('button', { name: 'Проследить' }).click()
+  await side.getByRole('button', { name: 'Включить трассировку' }).click()
   await expect(page.locator('g[data-process][data-dim]').first()).toBeAttached()
   await side.getByRole('button', { name: 'Открыть карточку' }).click()
   const card = page.getByRole('dialog', { name: 'Проектирование' })
@@ -1485,11 +1511,11 @@ test('выходы на схеме: маркер «⚠ N», «Проверка �
   // процесс без связей — тот же счётчик в строке списка «Не связаны»
   await expect(unlinkedList(page).locator('[data-unlinked="2.10"] [data-unused]')).toHaveText('1')
   // «Входы и выходы» в узле: неиспользуемые выходы — отдельной строкой
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  await page.getByRole('checkbox', { name: 'Входы и выходы' }).check()
+  await setView(page, 'Расширенный')
+  await setFields(page, ['Входы и выходы'])
   await expect(node(page, '2.2')).toContainText('Не используется')
   await expect(node(page, '2.2')).toContainText('Синт-акт концепции')
-  await page.getByRole('checkbox', { name: 'Входы и выходы' }).uncheck()
+  await setFields(page, ['Входы и выходы'], false)
 
   // 2. нажатие на маркер: узел выбран, подсветка «Неиспользуемые выходы» (схема вписана — узел
   // целиком на холсте)
@@ -1497,7 +1523,7 @@ test('выходы на схеме: маркер «⚠ N», «Проверка �
   await expect.poll(() => inside(page, '2.2')).toBe(true)
   await marker.click()
   await expect(page).toHaveURL(/\/developer\/process-model\?sel=2\.2$/)
-  await expect(combo(page, 'Подсветка')).toHaveValue('unused')
+  await expectHighlight(page, 'unused')
   await expect.poll(() => lit(page)).toEqual(['2.2', '3.3'])
   const side = sidePanel(page, 'Процесс 2.2')
   const outputs = side.getByRole('region', { name: 'Выходы' })
@@ -1506,8 +1532,7 @@ test('выходы на схеме: маркер «⚠ N», «Проверка �
   await expect(outputs).toContainText(/кому: .*Проектирование/)
 
   // 3. «Проверка модели» → строка выхода → узел выбран, карточка на вкладке «Входы и выходы»
-  await page.getByRole('button', { name: 'Проверка модели' }).click()
-  const checks = sidePanel(page, 'Проверка модели')
+  const checks = await openPanel(page, 'Проверка модели')
   const unused = checks
     .getByRole('region', { name: 'Замечания' })
     .getByRole('region', { name: 'Неиспользуемые выходы' })
@@ -1546,7 +1571,7 @@ test('выходы на схеме: маркер «⚠ N», «Проверка �
   await expect(page).toHaveURL(/\/developer\/process-model\?sel=2\.2$/)
   await expect(node(page, '3.3').locator('[data-unused]')).toHaveAttribute('data-unused', '2')
   // неиспользуемые выходы остались (3.3, 2.10) — подсветка остаётся на них
-  await expect(combo(page, 'Подсветка')).toHaveValue('unused')
+  await expectHighlight(page, 'unused')
   await expect.poll(() => lit(page)).toEqual(['3.3'])
   // запись — распределение выходов (и собственная настройка вида от переключателя)
   expect(calls.filter((c) => !c.startsWith('PUT /me/ui-preferences/'))).toEqual([
@@ -1574,7 +1599,7 @@ test('«Передать…» последнего неиспользуемог�
   await page.getByRole('button', { name: 'Вписать в экран' }).click()
   await expect.poll(() => inside(page, '2.2')).toBe(true)
   await marker.click()
-  await expect(combo(page, 'Подсветка')).toHaveValue('unused')
+  await expectHighlight(page, 'unused')
   await expect.poll(() => lit(page)).toEqual(['2.2'])
 
   const side = sidePanel(page, 'Процесс 2.2')
@@ -1586,7 +1611,7 @@ test('«Передать…» последнего неиспользуемог�
   await expect(page.getByText('Передачи выхода сохранены')).toBeVisible()
   await expect(marker).toHaveCount(0)
   // неиспользуемых выходов не осталось: подсветка снята сама, схема не приглушена, выбор остаётся
-  await expect(combo(page, 'Подсветка')).toHaveValue('none')
+  await expectHighlight(page, 'none')
   await expect(page.locator('g[data-process][data-dim]')).toHaveCount(0)
   await expect(side).toBeVisible()
   await expect(page).toHaveURL(/\/developer\/process-model\?sel=2\.2$/)

@@ -86,6 +86,13 @@ function failed(
   return out.sort((a, b) => at(a) - at(b) || a - b)
 }
 
+/** Все условия набора выполнены при выборе; без условий — всегда. */
+export const conditionsMet = (
+  ids: readonly number[],
+  selection: Selection,
+  lookup: ConditionLookup,
+): boolean => failed(setsOf(ids, lookup), selection, lookup).length === 0
+
 /** Активность процессов и связей при выборе; пустой выбор — активно всё. */
 export function scenarioActivity(input: ScenarioInput, selection: Selection): Activity {
   const { lookup } = input

@@ -35,6 +35,8 @@ import {
 } from './fixtures/riskMatrix'
 import {
   conditionsReport,
+  rolesReport,
+  stagesReport,
   flowsReport,
   pointsReport,
   processTreeFixture,
@@ -931,6 +933,8 @@ describe('отчёты загрузок: увязка рисков', () => {
     flows: flowsReport(),
     control_points: pointsReport(),
     conditions: conditionsReport(),
+    stages: stagesReport(),
+    roles: rolesReport(),
   }
 
   it('risk_linking = null (контур Застройщика) — отчёты без блока увязки', () => {

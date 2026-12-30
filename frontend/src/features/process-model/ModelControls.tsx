@@ -1,13 +1,29 @@
+import { useId, useState, type RefObject } from 'react'
+import { Link } from 'react-router-dom'
 import type { ControlPoint, ProcessPoint } from '../../api/processModel'
-import { Button, Select } from '../../components'
+import { Button, Chip, Input, Popover, Select } from '../../components'
+import { cx } from '../../components/cx'
+import { IconChevron } from '../../components/icons'
+import { useContourPath } from '../contour/useContour'
+import { TRACE_DEPTH_LABELS, TRACE_DIRECTION_LABELS } from './captions'
+import { GridControls, type GridControlsProps } from './GridControls'
 import type { HighlightOptions } from './highlight'
 import { KIND_LABELS } from './points'
 import styles from './ProcessModel.module.css'
+import {
+  RaciControls,
+  RaciExport,
+  type RaciControlsProps,
+  type RaciExportProps,
+} from './RaciControls'
+import { RaciLegend } from './RaciView'
+import { StageLegend } from './StageGrid'
+import type { TraceDepth, TraceDirection, TraceOptions } from './trace'
 import type { ViewFieldKey } from './viewFields'
 import { ViewSettings } from './ViewSettings'
 
 /**
- * Вид подсветки в списке «Подсветка»; `trace` — трассировка от узла, включается в панели узла;
+ * Вид подсветки в списке «Подсветить по»; `trace` — трассировка от узла (окно «Подсветка» и панель узла);
  * `unused` — неиспользуемые выходы (спринт 43), включается в «Проверке модели» и маркером «⚠ N».
  * Оба в списке — только пока действуют.
  */
@@ -48,7 +64,7 @@ function pointOptions(
     }))
 }
 
-export interface ModelControlsProps {
+export interface HighlightSettingsProps {
   options: HighlightOptions
   mode: HighlightMode
   /** справочник контрольных точек — список «Контрольная точка» (спринт 38) */
@@ -62,42 +78,24 @@ export interface ModelControlsProps {
   value: string
   onMode: (mode: HighlightMode) => void
   onValue: (value: string) => void
-  /** есть подсветка или трассировка */
-  canReset: boolean
-  onReset: () => void
-  /** включённые поля «Показывать на схеме» */
-  fields: ReadonlySet<ViewFieldKey>
-  onField: (key: ViewFieldKey, on: boolean) => void
-  /** «Все» — включить все переключатели расширенного вида */
-  onAll: () => void
   /**
    * Название должности, пришедшей по ссылке «Показать на модели»: в полях «Владелец» перечня её
    * нет (роли менеджера, методолога или по функциональной матрице) — в списке она показана
    * текущим значением, пока выбрана.
    */
   linked?: string | null
-  /** открыть панель «Контрольные точки» */
-  onPointsPanel: () => void
-  /** открыть окно «Справочник контрольных точек» */
-  onDictionary: () => void
-  /** открыть панель «Сценарий» (спринт 39) */
-  onScenarioPanel: () => void
-  /** действующий сценарий словами рядом с кнопкой; null — выбора нет */
-  scenarioStatus?: string | null
-  /** открыть окно «Условия» */
-  onConditions: () => void
-  /** открыть панель «Проверка модели» (спринт 40) */
-  onChecksPanel: () => void
+  /** выбранный узел схемы словами («Д.8 — Строительство»); null — трассировать не от чего */
+  traceNode: string | null
+  /** действующая трассировка */
+  trace: TraceOptions | null
+  /** включить или изменить трассировку; null — убрать */
+  onTrace: (options: TraceOptions | null) => void
+  /** вид «Этапы и гейты» (спринт 58): линий связей нет — трассировки тоже */
+  stages?: boolean
 }
 
-/**
- * Панель управления схемой (спринт 37, ADR-27): «Подсветка» со списком значений, «Сбросить» и
- * переключатели «Показывать на схеме». Подсветка — одна: трассировка заменяет выбор в списке.
- * Спринт 38 (ADR-28): подсветка по контрольной точке, кнопки панели точек и справочника.
- * Спринт 39 (ADR-29): кнопки панели «Сценарий» и окна «Условия». Спринт 40 (ADR-30): кнопка
- * панели «Проверка модели».
- */
-export function ModelControls({
+/** Окно «Подсветка»: по чему подсветить и трассировка от выбранного процесса. Подсветка — одна. */
+function HighlightSettings({
   options,
   points,
   links,
@@ -105,19 +103,12 @@ export function ModelControls({
   value,
   onMode,
   onValue,
-  canReset,
-  onReset,
-  fields,
-  onField,
-  onAll,
   linked,
-  onPointsPanel,
-  onDictionary,
-  onScenarioPanel,
-  scenarioStatus = null,
-  onConditions,
-  onChecksPanel,
-}: ModelControlsProps) {
+  traceNode,
+  trace,
+  onTrace,
+  stages = false,
+}: HighlightSettingsProps) {
   const modes =
     mode === 'trace'
       ? [...MODES, { value: 'trace', label: 'Трассировка' }]
@@ -131,17 +122,15 @@ export function ModelControls({
     label: counted(o.label, o.count),
   }))
   return (
-    <div className={styles.controls}>
+    <div className={styles.settings}>
       <Select
-        className={styles.mode}
-        label="Подсветка"
+        label="Подсветить по"
         options={modes}
         value={mode}
         onChange={(event) => onMode(event.target.value as HighlightMode)}
       />
       {mode === 'direction' || mode === 'unit' ? (
         <Select
-          className={styles.value}
           label={VALUE_LABELS[mode]}
           options={[
             ...empty,
@@ -156,7 +145,6 @@ export function ModelControls({
       ) : null}
       {mode === 'owner' ? (
         <Select
-          className={styles.value}
           label={VALUE_LABELS.owner}
           options={empty}
           groups={[
@@ -175,33 +163,377 @@ export function ModelControls({
       ) : null}
       {mode === 'point' ? (
         <Select
-          className={styles.value}
           label="Контрольная точка"
           options={[...empty, ...pointOptions(points, links, value)]}
           value={value}
           onChange={(event) => onValue(event.target.value)}
         />
       ) : null}
-      <Button variant="text" disabled={!canReset} onClick={onReset}>
-        Сбросить
-      </Button>
-      <ViewSettings fields={fields} onField={onField} onAll={onAll} />
-      <Button variant="text" data-points-panel="" onClick={onPointsPanel}>
-        Панель точек
-      </Button>
-      <Button variant="text" onClick={onDictionary}>
-        Справочник точек
-      </Button>
-      <Button variant="text" data-scenario-panel="" onClick={onScenarioPanel}>
-        Сценарий
-      </Button>
-      {scenarioStatus ? <span className={styles.status}>{scenarioStatus}</span> : null}
-      <Button variant="text" onClick={onConditions}>
-        Условия
-      </Button>
-      <Button variant="text" data-checks-panel="" onClick={onChecksPanel}>
-        Проверка модели
-      </Button>
+      {stages ? null : <TraceSettings node={traceNode} trace={trace} onTrace={onTrace} />}
+    </div>
+  )
+}
+
+const TRACE_DIRECTIONS = [
+  { value: '', label: 'Нет' },
+  ...(['to', 'from', 'both'] satisfies TraceDirection[]).map((value) => ({
+    value,
+    label: TRACE_DIRECTION_LABELS[value],
+  })),
+]
+const TRACE_DEPTHS = (['neighbours', 'all'] satisfies TraceDepth[]).map((value) => ({
+  value,
+  label: TRACE_DEPTH_LABELS[value],
+}))
+
+/** Трассировка от выбранного процесса: списки действуют сразу. */
+function TraceSettings({
+  node,
+  trace,
+  onTrace,
+}: {
+  node: string | null
+  trace: TraceOptions | null
+  onTrace: (options: TraceOptions | null) => void
+}) {
+  // адрес обновляется с задержкой: списки показывают свой выбор, иначе быстрая смена второго
+  // списка потеряла бы первый (как в панели узла)
+  const [draft, setDraft] = useState<{ direction: TraceDirection | ''; depth: TraceDepth }>({
+    direction: trace?.direction ?? '',
+    depth: trace?.depth ?? 'all',
+  })
+  const [seen, setSeen] = useState(trace)
+  if (trace?.direction !== seen?.direction || trace?.depth !== seen?.depth) {
+    setSeen(trace)
+    setDraft({ direction: trace?.direction ?? '', depth: trace?.depth ?? draft.depth })
+  }
+  const change = (next: typeof draft) => {
+    setDraft(next)
+    onTrace(next.direction === '' ? null : { direction: next.direction, depth: next.depth })
+  }
+  return (
+    <div className={styles.trace} role="group" aria-label="Трассировка">
+      <p className={styles.traceNode}>
+        {node ?? 'Чтобы включить трассировку, сначала нажмите процесс на схеме'}
+      </p>
+      <Select
+        label="Трассировка"
+        options={TRACE_DIRECTIONS}
+        disabled={node === null}
+        value={draft.direction}
+        onChange={(event) =>
+          change({ ...draft, direction: event.target.value as TraceDirection | '' })
+        }
+      />
+      <Select
+        label="Глубина"
+        options={TRACE_DEPTHS}
+        disabled={node === null || draft.direction === ''}
+        value={draft.depth}
+        onChange={(event) => change({ ...draft, depth: event.target.value as TraceDepth })}
+      />
+    </div>
+  )
+}
+
+/** Строка окна «Ещё»: название и пояснение. */
+function MoreItem({
+  label,
+  hint,
+  ...target
+}: { label: string; hint: string } & ({ onClick: () => void } | { to: string })) {
+  const id = useId()
+  const props = { className: styles.moreItem, 'aria-label': label, 'aria-describedby': id }
+  const content = (
+    <>
+      <span className={styles.ioName}>{label}</span>
+      <span id={id} className={styles.ioSide}>
+        {hint}
+      </span>
+    </>
+  )
+  return (
+    <li>
+      {'to' in target ? (
+        <Link {...props} to={target.to}>
+          {content}
+        </Link>
+      ) : (
+        <button type="button" {...props} onClick={target.onClick}>
+          {content}
+        </button>
+      )}
+    </li>
+  )
+}
+
+const trigger = (label: string) => (
+  <>
+    {label}
+    <span className={styles.chevronDown}>
+      <IconChevron />
+    </span>
+  </>
+)
+
+const ALL_RESET = 'Настройки сброшены'
+
+/** Метка включённой настройки в строке состояния. */
+export interface ModelChip {
+  id: string
+  text: string
+  onRemove: () => void
+  /** нажатие на текст метки: открыть панель «Процессы владельца» */
+  onOpen?: () => void
+}
+
+export interface ModelControlsProps {
+  /** панель целиком — для возврата фокуса на кнопку или метку закрытой панели */
+  rootRef: RefObject<HTMLDivElement>
+  query: string
+  onQuery: (query: string) => void
+  /** результат поиска словами; null — поиск пуст */
+  found: string | null
+  highlight: HighlightSettingsProps
+  /** включённые поля «Показывать на схеме» */
+  fields: ReadonlySet<ViewFieldKey>
+  onField: (key: ViewFieldKey, on: boolean) => void
+  /** «Все» — включить все переключатели расширенного вида */
+  onAll: () => void
+  /** открыть панель «Сценарий» (спринт 39) */
+  onScenarioPanel: () => void
+  /** открыть панель «Контрольные точки» */
+  onPointsPanel: () => void
+  /** открыть панель «Проверка модели» (спринт 40) */
+  onChecksPanel: (byLink: boolean) => void
+  /** замечаний «Проверки модели»; 0 — ссылки нет */
+  problems: number
+  chips: readonly ModelChip[]
+  onResetAll: () => void
+  /** «Строки» и «Раскрыть до» — второй ряд «Этапов и гейтов» (спринт 60); null — нет */
+  grid?: GridControlsProps | null
+  /**
+   * второй ряд «Матрицы RACI» (спринт 61); null — другой вид. Подсветки, «Вида» и контрольных точек у
+   * матрицы нет: они к ней не относятся
+   */
+  raci?: (RaciControlsProps & RaciExportProps) | null
+  /** режим «Во весь экран»: вместо «Ещё» — «Выйти» */
+  onExit?: () => void
+  /** там же: «Скрыть панель» рядом с «Выйти» — верхней полосы с такой кнопкой не видно */
+  onHide?: () => void
+}
+
+/**
+ * Панель настроек схемы (спринт 55, ADR-44): в одном ряду поиск и четыре кнопки — «Подсветка»,
+ * «Сценарий», «Вид», «Ещё» (во весь экран — «Выйти»). Под ним — общий ряд: настройки сетки или
+ * матрицы, ссылка «Проверка модели · N», когда есть замечания (спринт 62), и строка состояния, когда
+ * что-то включено: результат поиска, метки с «×» и «Сбросить всё».
+ */
+export function ModelControls({
+  rootRef,
+  query,
+  onQuery,
+  found,
+  highlight,
+  fields,
+  onField,
+  onAll,
+  onScenarioPanel,
+  onPointsPanel,
+  onChecksPanel,
+  problems,
+  chips,
+  onResetAll,
+  grid = null,
+  raci = null,
+  onExit,
+  onHide,
+}: ModelControlsProps) {
+  const path = useContourPath()
+  const checks = problems > 0 ? `Проверка модели · ${problems}` : 'Проверка модели'
+  /** что снято меткой или «Сбросить всё»: само по себе исчезновение метки диктор не объявляет */
+  const [said, setSaid] = useState({ text: '', gone: false })
+  const removed = (text: string) => `Снято: ${text}`
+  // метки ещё на месте — говорить рано; появились снова — следующее снятие будет новым сообщением
+  const still =
+    said.text === ALL_RESET ? chips.length > 0 : chips.some((c) => said.text === removed(c.text))
+  if (said.text && still === said.gone)
+    setSaid(still ? { text: '', gone: false } : { ...said, gone: true })
+  return (
+    <div ref={rootRef} className={styles.controls}>
+      <div className={styles.bar} role="group" aria-label="Настройки схемы">
+        <Input
+          className={cx(styles.search, (highlight.stages || raci) && styles.searchNarrow)}
+          label="Поиск процесса"
+          labelHidden
+          type="search"
+          autoComplete="off"
+          placeholder="Найти процесс"
+          title={
+            raci?.rows === 'gates'
+              ? 'Процесс, документ или гейт: код или название'
+              : 'Номер, код по карте или название'
+          }
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          onClear={() => onQuery('')}
+        />
+        <div className={styles.barButtons}>
+          {raci ? null : (
+            <Popover
+              data-highlight-toggle=""
+              align="start"
+              label={trigger('Подсветка')}
+              title="Подсветка"
+            >
+              {() => <HighlightSettings {...highlight} />}
+            </Popover>
+          )}
+          <Button
+            className={styles.barButton}
+            data-scenario-panel=""
+            variant="secondary"
+            onClick={onScenarioPanel}
+          >
+            Сценарий
+          </Button>
+          {/* настройки «Вида» — о рисунке графа: в «Этапах и гейтах» ни одна не действует */}
+          {raci ? (
+            <Popover align="start" label="Как читать" title="Как читать матрицу">
+              {() => <RaciLegend />}
+            </Popover>
+          ) : highlight.stages ? (
+            <Popover align="start" label="Как читать" title="Как читать сетку">
+              {() => <StageLegend structure={grid?.cut === 'structure'} />}
+            </Popover>
+          ) : (
+            <Popover data-view-toggle="" align="start" label={trigger('Вид')} title="Вид">
+              {() => <ViewSettings fields={fields} onField={onField} onAll={onAll} />}
+            </Popover>
+          )}
+          {raci && onExit ? <RaciExport {...raci} /> : null}
+          {onExit ? (
+            <>
+              <Button
+                className={cx(styles.barButton, styles.exit)}
+                data-panel-toggle=""
+                variant="secondary"
+                onClick={onHide}
+              >
+                Скрыть панель
+              </Button>
+              <Button
+                className={styles.barButton}
+                data-full-exit=""
+                variant="secondary"
+                onClick={onExit}
+              >
+                Выйти
+              </Button>
+            </>
+          ) : (
+            <Popover data-more-toggle="" align="start" label={trigger('Ещё')} title="Ещё">
+              {(close) => (
+                <ul className={styles.more}>
+                  {raci ? null : (
+                    <MoreItem
+                      label="Контрольные точки"
+                      hint="Вехи, контроль и решения по процессам"
+                      onClick={() => {
+                        close()
+                        onPointsPanel()
+                      }}
+                    />
+                  )}
+                  <MoreItem
+                    label={checks}
+                    hint="Что не заполнено или потеряло связь"
+                    onClick={() => {
+                      close()
+                      onChecksPanel(false)
+                    }}
+                  />
+                  <MoreItem
+                    label="Справочники процессов"
+                    hint="Документы, внешние стороны, точки и условия"
+                    to={path('/process-dictionaries')}
+                  />
+                </ul>
+              )}
+            </Popover>
+          )}
+          {raci && !onExit ? <RaciExport {...raci} /> : null}
+        </div>
+      </div>
+      <span className="visually-hidden" role="status">
+        {said.gone ? said.text : null}
+      </span>
+      {grid || raci || (problems > 0 && !onExit) || found !== null || chips.length > 0 ? (
+        <div className={styles.second}>
+          {grid ? <GridControls {...grid} /> : null}
+          {raci ? <RaciControls {...raci} /> : null}
+          {/* во весь экран панель «Проверка модели» не открывается (ADR-44) */}
+          {problems > 0 && !onExit ? (
+            <button
+              type="button"
+              className={styles.checksLink}
+              data-checks-link=""
+              onClick={() => onChecksPanel(true)}
+            >
+              {checks}
+            </button>
+          ) : null}
+          {found !== null || chips.length > 0 ? (
+            <div className={styles.state} role="group" aria-label="Сейчас включено">
+              {found !== null ? (
+                <span className={styles.status} role="status">
+                  {found}
+                </span>
+              ) : null}
+              {/* во весь экран на телефоне — одной прокручиваемой строкой, «Сбросить всё» виден всегда */}
+              <div className={styles.chips}>
+                {chips.map((chip) => (
+                  <Chip
+                    key={chip.id}
+                    tone="input"
+                    title={chip.text}
+                    removeLabel={`Сбросить: ${chip.text}`}
+                    onRemove={() => {
+                      setSaid({ text: removed(chip.text), gone: false })
+                      chip.onRemove()
+                    }}
+                  >
+                    {chip.onOpen ? (
+                      <button
+                        type="button"
+                        className={styles.chipOpen}
+                        data-owner-panel=""
+                        onClick={chip.onOpen}
+                      >
+                        {chip.text}
+                      </button>
+                    ) : (
+                      chip.text
+                    )}
+                  </Chip>
+                ))}
+              </div>
+              {chips.length > 0 ? (
+                <Button
+                  variant="text"
+                  className={styles.resetAll}
+                  onClick={() => {
+                    setSaid({ text: ALL_RESET, gone: false })
+                    onResetAll()
+                  }}
+                >
+                  Сбросить всё
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

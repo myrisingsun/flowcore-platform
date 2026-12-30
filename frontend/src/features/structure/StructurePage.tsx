@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { errorText, fetchDrivers, fetchTree, QK } from '../../api/reference'
-import { Button, Card } from '../../components'
+import { Button, Card, ControlPanel } from '../../components'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { atLeast } from '../../styles/breakpoints'
 import { useCanEdit } from '../useCanEdit'
@@ -70,7 +70,12 @@ export function StructurePage() {
         <div className={styles.cardStack} hidden={showDetails}>
           {single ? bulk : null}
           <Card>
-            {tree.isLoading ? <p className={styles.empty}>Загрузка…</p> : null}
+            {tree.isLoading ? (
+              <>
+                <ControlPanel active={0} absent={showDetails} />
+                <p className={styles.empty}>Загрузка…</p>
+              </>
+            ) : null}
             {tree.error ? (
               <p role="alert" className={styles.error}>
                 {errorText(tree.error)}
@@ -84,6 +89,7 @@ export function StructurePage() {
                 activeKey={activeKey}
                 onOpen={open}
                 canEdit={canEdit}
+                covered={showDetails}
               />
             ) : null}
           </Card>

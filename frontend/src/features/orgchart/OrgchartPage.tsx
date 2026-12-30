@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { fetchOrgchart, OK, type OrgChartRoot } from '../../api/orgchart'
 import { fetchRequests, fetchVersions, RQK } from '../../api/requests'
 import { errorText } from '../../api/reference'
-import { Button, Card, Input, Select, Tabs, useToast } from '../../components'
+import { Button, Card, ControlPanel, Input, Select, Tabs, useToast } from '../../components'
 import { usePhoneLayout } from '../../hooks/usePhoneLayout'
 import { useServiceNames } from '../settings/useServiceNames'
 import { resolveLogoSrc } from '../branding/useBranding'
@@ -286,186 +286,192 @@ export function OrgchartPage() {
         <h2 className={styles.title}>Органиграмма</h2>
       </div>
 
-      <Card className={styles.toolbar}>
-        {narrow ? (
-          <div className={styles.toolbarHead}>
-            {search}
-            <Button
-              variant="secondary"
-              aria-expanded={paramsOpen}
-              aria-controls={paramsId}
-              onClick={() => setParamsOpen((v) => !v)}
-            >
-              {paramsActive > 0 ? `Параметры (${paramsActive})` : 'Параметры'}
-            </Button>
-          </div>
-        ) : null}
-        {!narrow || paramsOpen ? (
-          <div id={paramsId} className={styles.toolbar}>
-            <div className={styles.row}>
-              <div className={styles.group}>
-                <span className={styles.muted}>Численность</span>
-                <Tabs
-                  label="Режим численности"
-                  items={MODE_TABS}
-                  value={modeChoice}
-                  onChange={(id) => setModeChoice(id as Mode)}
-                />
-              </div>
-              <div className={styles.group}>
-                <span className={styles.muted}>Охват</span>
-                <Tabs
-                  label="Охват схемы"
-                  items={SCOPE_TABS}
-                  value={scope}
-                  onChange={(id) => setScope(id as 'company' | 'dept')}
-                />
-              </div>
-              {scope === 'dept' ? (
-                <Select
-                  className={styles.select}
-                  label="Департамент"
-                  value={selectedDept?.name ?? ''}
-                  options={(departments ?? []).map((d) => ({ value: d.name, label: d.name }))}
-                  onChange={(event) => setDeptName(event.target.value)}
-                />
-              ) : null}
-              <Select
-                className={styles.selectNarrow}
-                label="В ряд"
-                title={inDeptScope ? 'Блоков в ряду' : 'Департаментов в ряду'}
-                value={String(cols)}
-                options={COLS_OPTIONS}
-                onChange={(event) => setCols(event.target.value)}
-              />
-              {modeChoice === 'calc' ? (
-                <>
-                  <Select
-                    className={styles.select}
-                    label="Запрос"
-                    value={requestId}
-                    options={[{ value: '', label: '— выберите запрос —' }, ...requestOptions]}
-                    onChange={(event) => {
-                      setRequestId(event.target.value)
-                      setVersionChoice('')
-                    }}
-                  />
-                  <Select
-                    className={styles.select}
-                    label="Версия"
-                    value={versionId ? String(versionId) : ''}
-                    disabled={versionList.length === 0}
-                    options={
-                      versionList.length === 0
-                        ? [{ value: '', label: '—' }]
-                        : versionList.map((v) => ({
-                            value: String(v.id),
-                            label: `Версия ${v.version_no} от ${fmtDate(v.calculated_at)}`,
-                          }))
-                    }
-                    onChange={(event) => setVersionChoice(event.target.value)}
-                  />
-                </>
-              ) : null}
-            </div>
-
-            <div className={styles.row}>
-              {narrow ? null : search}
-              <Select
-                className={styles.selectNarrow}
-                label="Формат"
-                value={paper}
-                options={PAPER_OPTIONS}
-                onChange={(event) => setPaper(event.target.value as PaperFormat)}
-              />
+      {/* отбирают содержимое поиск и охват; остальное — настройки вида */}
+      <ControlPanel active={Number(searching) + Number(inDeptScope)}>
+        <Card className={styles.toolbar}>
+          {narrow ? (
+            <div className={styles.toolbarHead}>
+              {search}
               <Button
-                className={narrow ? undefined : 'field-row-action'}
-                disabled={!viewRoot || exporting}
-                onClick={exportPdf}
+                variant="secondary"
+                aria-expanded={paramsOpen}
+                aria-controls={paramsId}
+                onClick={() => setParamsOpen((v) => !v)}
               >
-                {exporting ? 'Формируем PDF…' : 'Выгрузить PDF'}
+                {paramsActive > 0 ? `Параметры (${paramsActive})` : 'Параметры'}
               </Button>
             </div>
-            {/* переключатели и текстовые кнопки — своя линия: без подписей, без отступа под них */}
-            <div className={`${styles.row} ${styles.switchRow}`}>
-              <div className={styles.switches}>
-                <label className={styles.switch}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={withNames}
-                    onChange={(event) => {
-                      setWithNames(event.target.checked)
-                      if (!event.target.checked) setContactsChoice(false)
-                    }}
+          ) : null}
+          {!narrow || paramsOpen ? (
+            <div id={paramsId} className={styles.toolbar}>
+              <div className={styles.row}>
+                <div className={styles.group}>
+                  <span className={styles.muted}>Численность</span>
+                  <Tabs
+                    label="Режим численности"
+                    items={MODE_TABS}
+                    value={modeChoice}
+                    onChange={(id) => setModeChoice(id as Mode)}
                   />
-                  ФИО сотрудников
-                </label>
-                <label
-                  className={styles.switch}
-                  title={withNames ? undefined : 'Доступно при включённых ФИО сотрудников'}
-                >
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={withContacts}
-                    disabled={!withNames}
-                    aria-describedby={withNames ? undefined : contactsHintId}
-                    onChange={(event) => setContactsChoice(event.target.checked)}
+                </div>
+                <div className={styles.group}>
+                  <span className={styles.muted}>Охват</span>
+                  <Tabs
+                    label="Охват схемы"
+                    items={SCOPE_TABS}
+                    value={scope}
+                    onChange={(id) => setScope(id as 'company' | 'dept')}
                   />
-                  Контакты
-                </label>
-                {withNames ? null : (
-                  <span id={contactsHintId} className="visually-hidden">
-                    Доступно при включённых ФИО сотрудников
-                  </span>
-                )}
-                <label className={styles.switch} title={data && !hasMatrix ? NO_MATRIX : undefined}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={!!matrix}
-                    disabled={!hasMatrix}
-                    aria-describedby={data && !hasMatrix ? matrixHintId : undefined}
-                    onChange={(event) => setMatrixChoice(event.target.checked)}
+                </div>
+                {scope === 'dept' ? (
+                  <Select
+                    className={styles.select}
+                    label="Департамент"
+                    value={selectedDept?.name ?? ''}
+                    options={(departments ?? []).map((d) => ({ value: d.name, label: d.name }))}
+                    onChange={(event) => setDeptName(event.target.value)}
                   />
-                  Матричное подчинение
-                </label>
-                {data && !hasMatrix ? (
-                  <span id={matrixHintId} className="visually-hidden">
-                    {NO_MATRIX}
-                  </span>
+                ) : null}
+                <Select
+                  className={styles.selectNarrow}
+                  label="В ряд"
+                  title={inDeptScope ? 'Блоков в ряду' : 'Департаментов в ряду'}
+                  value={String(cols)}
+                  options={COLS_OPTIONS}
+                  onChange={(event) => setCols(event.target.value)}
+                />
+                {modeChoice === 'calc' ? (
+                  <>
+                    <Select
+                      className={styles.select}
+                      label="Запрос"
+                      value={requestId}
+                      options={[{ value: '', label: '— выберите запрос —' }, ...requestOptions]}
+                      onChange={(event) => {
+                        setRequestId(event.target.value)
+                        setVersionChoice('')
+                      }}
+                    />
+                    <Select
+                      className={styles.select}
+                      label="Версия"
+                      value={versionId ? String(versionId) : ''}
+                      disabled={versionList.length === 0}
+                      options={
+                        versionList.length === 0
+                          ? [{ value: '', label: '—' }]
+                          : versionList.map((v) => ({
+                              value: String(v.id),
+                              label: `Версия ${v.version_no} от ${fmtDate(v.calculated_at)}`,
+                            }))
+                      }
+                      onChange={(event) => setVersionChoice(event.target.value)}
+                    />
+                  </>
                 ) : null}
               </div>
-              <div className={styles.switchButtons}>
+
+              <div className={styles.row}>
+                {narrow ? null : search}
+                <Select
+                  className={styles.selectNarrow}
+                  label="Формат"
+                  value={paper}
+                  options={PAPER_OPTIONS}
+                  onChange={(event) => setPaper(event.target.value as PaperFormat)}
+                />
                 <Button
-                  variant="text"
-                  onClick={() => setCollapsed(new Set(departments?.map(deptId)))}
+                  className={narrow ? undefined : 'field-row-action'}
+                  disabled={!viewRoot || exporting}
+                  onClick={exportPdf}
                 >
-                  Свернуть департаменты
-                </Button>
-                <Button variant="text" onClick={() => setCollapsed(new Set())}>
-                  Развернуть всё
+                  {exporting ? 'Формируем PDF…' : 'Выгрузить PDF'}
                 </Button>
               </div>
+              {/* переключатели и текстовые кнопки — своя линия: без подписей, без отступа под них */}
+              <div className={`${styles.row} ${styles.switchRow}`}>
+                <div className={styles.switches}>
+                  <label className={styles.switch}>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={withNames}
+                      onChange={(event) => {
+                        setWithNames(event.target.checked)
+                        if (!event.target.checked) setContactsChoice(false)
+                      }}
+                    />
+                    ФИО сотрудников
+                  </label>
+                  <label
+                    className={styles.switch}
+                    title={withNames ? undefined : 'Доступно при включённых ФИО сотрудников'}
+                  >
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={withContacts}
+                      disabled={!withNames}
+                      aria-describedby={withNames ? undefined : contactsHintId}
+                      onChange={(event) => setContactsChoice(event.target.checked)}
+                    />
+                    Контакты
+                  </label>
+                  {withNames ? null : (
+                    <span id={contactsHintId} className="visually-hidden">
+                      Доступно при включённых ФИО сотрудников
+                    </span>
+                  )}
+                  <label
+                    className={styles.switch}
+                    title={data && !hasMatrix ? NO_MATRIX : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={!!matrix}
+                      disabled={!hasMatrix}
+                      aria-describedby={data && !hasMatrix ? matrixHintId : undefined}
+                      onChange={(event) => setMatrixChoice(event.target.checked)}
+                    />
+                    Матричное подчинение
+                  </label>
+                  {data && !hasMatrix ? (
+                    <span id={matrixHintId} className="visually-hidden">
+                      {NO_MATRIX}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.switchButtons}>
+                  <Button
+                    variant="text"
+                    onClick={() => setCollapsed(new Set(departments?.map(deptId)))}
+                  >
+                    Свернуть департаменты
+                  </Button>
+                  <Button variant="text" onClick={() => setCollapsed(new Set())}>
+                    Развернуть всё
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {matrix ? <p className={styles.muted}>{MATRIX_LEGEND}</p> : null}
-        {modeChoice === 'calc' && requestId === '' ? (
-          <p className={styles.muted}>Выберите запрос и версию — в карточках появится прирост.</p>
-        ) : null}
-        {searching ? (
-          <p className={styles.muted} role="status">
-            {found > 0
-              ? `Найдено должностей: ${found}`
-              : withNames
-                ? 'Ничего не найдено'
-                : 'Должность не найдена'}
-          </p>
-        ) : null}
-      </Card>
+          {matrix ? <p className={styles.muted}>{MATRIX_LEGEND}</p> : null}
+          {modeChoice === 'calc' && requestId === '' ? (
+            <p className={styles.muted}>Выберите запрос и версию — в карточках появится прирост.</p>
+          ) : null}
+          {searching ? (
+            <p className={styles.muted} role="status">
+              {found > 0
+                ? `Найдено должностей: ${found}`
+                : withNames
+                  ? 'Ничего не найдено'
+                  : 'Должность не найдена'}
+            </p>
+          ) : null}
+        </Card>
+      </ControlPanel>
 
       {counts ? (
         <div className={styles.summary} data-testid="orgchart-summary">

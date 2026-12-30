@@ -17,7 +17,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -35,6 +35,7 @@ from app.db.models import (
     ControlPoint,
     OrgImport,
     OrgRow,
+    Position,
     ProcessControlPoint,
     ProcessImport,
 )
@@ -64,8 +65,8 @@ from tests.fixtures.process_forms import HEADERS, ROWS, make_process_xlsx
 API = "/api/v1"
 POINTS = f"{API}/process-model/control-points"
 REMOVED_409 = (
-    "Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите "
-    "предпросмотр"
+    "Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — "
+    "повторите предпросмотр"
 )
 MILESTONE = "Синт-веха"
 CONTROL = "Синт-контроль"
@@ -699,6 +700,46 @@ async def test_position_detail_block(
     assert mc.get("control_points", []) == []
 
 
+async def test_position_detail_merged_keys(
+    client: httpx.AsyncClient, users: dict[str, str], db: AsyncSession
+) -> None:
+    """Слитая должность (спринт 60): окно по одному ключу показывает точки, где ответственный
+    или владелец записан ключом-братом."""
+    await load_seed(db, Path(SEED_DIR))
+    department, _, name = CEO.split("|")
+    sibling = f"{department}|Руководство департамента|{name}"
+    own = f"{department}||{name}"
+    imp = OrgImport(contour="developer", file_name="synthetic.xlsx", rows_count=2)
+    db.add(imp)
+    await db.flush()
+    for n, (key, block) in enumerate(((own, None), (sibling, "Руководство департамента")), 1):
+        db.add(
+            OrgRow(
+                import_id=imp.id,
+                row_no=n,
+                department=department,
+                block=block,
+                position_raw=name,
+                position_norm=name,
+                key=key,
+                fio=f"Синт-Глава {n}",
+            )
+        )
+    await db.execute(update(Position).where(Position.key == CEO).values(key=own))
+    await db.commit()
+    await setup(client)
+    a = await add_ok(client, name=MILESTONE, kind="milestone")
+    assert (await patch(client, "1.1", {"owner_key": sibling})).status_code == 200
+    await put_ok(client, "1.1", [{"control_point_id": a["id"]}])
+    await put_ok(client, "2.1", [{"control_point_id": a["id"], "responsible_key": sibling}])
+    r = await client.get(f"{API}/positions/{own}", headers=DEV)
+    assert r.status_code == 200, r.text
+    assert [(x["process_number"], x["via"]) for x in r.json()["control_points"]] == [
+        ("1.1", "owner"),
+        ("2.1", "responsible"),
+    ]
+
+
 # --- удаление процесса: разрыв, сводка влияния, номер ---------------------------------------
 
 
@@ -873,6 +914,7 @@ async def test_export_and_round_trip_without_changes(
         "Входы и выходы",
         SHEET,
         "Условия",
+        "Роли",
         "Должности",
         "Как заполнять",
     ]
@@ -947,6 +989,7 @@ async def test_export_and_round_trip_without_changes(
         "Входы и выходы",
         SHEET,
         "Условия",
+        "Роли",
         "Как заполнять",
     ]
     assert [list(r) for r in wb_mc[SHEET].iter_rows(values_only=True) if any(r)] == [rows[0]]

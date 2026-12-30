@@ -32,6 +32,8 @@ import type { MapFieldKey } from '../src/features/processes/mapFields'
 import { planMapPages } from '../src/features/processes/pdf/pages'
 import {
   conditionsReport,
+  rolesReport,
+  stagesReport,
   flowsReport,
   pointsReport,
   PEOPLE,
@@ -1004,6 +1006,7 @@ describe('карточка процесса: вкладки и правка', ()
         .map((t) => t.textContent),
     ).toEqual([
       'Основное',
+      'Этапы и роли',
       'Входы и выходы',
       'Зрелость',
       'ИТ',
@@ -2147,6 +2150,8 @@ function processReport(extra: Partial<ProcessReport> = {}): ProcessReport {
     flows: flowsReport(),
     control_points: pointsReport(),
     conditions: conditionsReport(),
+    stages: stagesReport(),
+    roles: rolesReport(),
     ...extra,
   }
 }
@@ -2170,10 +2175,14 @@ function importResult(
     rows_count: 270,
     created_at: '2026-12-05T10:00:00Z',
     dry_run: dryRun,
-    // отпечаток — при удалении процессов, связей или выходов (спринты 35, 43)
+    // отпечаток — при удалении процессов, связей, выходов или ролей (спринты 35, 43, 57)
     removed_fingerprint:
       dryRun &&
-      report.removed.length + report.flows.removed + report.flows.removed_outputs.length > 0
+      report.removed.length +
+        report.flows.removed +
+        report.flows.removed_outputs.length +
+        report.roles.removed >
+        0
         ? fingerprint
         : null,
     report,
@@ -2372,7 +2381,7 @@ describe('загрузка карты бизнес-процессов', () => {
         ? {
             status: 409,
             detail:
-              'Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите предпросмотр',
+              'Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — повторите предпросмотр',
           }
         : importResult(false, processReport({ unchanged: 267 }))
     })
@@ -2395,7 +2404,7 @@ describe('загрузка карты бизнес-процессов', () => {
     // текст 409 сервера не дублируется под зоной загрузки
     expect(
       screen.queryByText(
-        'Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите предпросмотр',
+        'Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — повторите предпросмотр',
       ),
     ).toBeNull()
     const confirm = within(section).getByRole('checkbox', { name: 'Подтверждаю удаление' })
@@ -2581,6 +2590,37 @@ describe('загрузка карты бизнес-процессов', () => {
     expect(screen.getByRole('region', { name: 'Входы и выходы' })).toHaveTextContent(
       'Добавлено: 3 · обновлено: 0 · удалено: 2',
     )
+  })
+
+  it('«Роли»: снимаются только роли — подтверждение удаления называет их', async () => {
+    mockApi(importsHandlers('admin'))
+    stubUpload(() =>
+      importResult(
+        true,
+        processReport({
+          roles: rolesReport({
+            sheet: true,
+            applied: true,
+            removed: 4,
+            processes_changed: 1,
+            changed: [{ number: '2.2.1', added: 0, removed: 4 }],
+          }),
+        }),
+      ),
+    )
+    renderApp('/developer/imports')
+    await upload()
+    const section = await screen.findByRole('region', {
+      name: 'Предпросмотр загрузки карты процессов',
+    })
+    expect(
+      within(section).getByText(
+        'Будут сняты роли должностей в процессах: 4 — их нет в листе «Роли».',
+      ),
+    ).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Применить' })).toBeDisabled()
+    await userEvent.click(within(section).getByRole('checkbox', { name: 'Подтверждаю удаление' }))
+    expect(within(section).getByRole('button', { name: 'Применить' })).toBeEnabled()
   })
 
   it('«Входы и выходы»: удаляются только выходы — карточка подтверждения и счётчики', async () => {

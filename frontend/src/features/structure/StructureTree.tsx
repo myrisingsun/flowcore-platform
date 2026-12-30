@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { TreeBusinessUnit, TreePosition, TreeSubdivision } from '../../api/reference'
-import { Input } from '../../components'
+import { ControlPanel, Input } from '../../components'
 import { useContour } from '../contour/useContour'
 import styles from './Structure.module.css'
 
@@ -11,6 +11,8 @@ export interface StructureTreeProps {
   activeKey: string | null
   onOpen: (key: string) => void
   canEdit: boolean
+  /** дерево закрыто карточкой должности: своей панели на экране нет */
+  covered: boolean
 }
 
 function GroupCheckbox({
@@ -50,6 +52,7 @@ export function StructureTree({
   activeKey,
   onOpen,
   canEdit,
+  covered,
 }: StructureTreeProps) {
   const { calcEnabled } = useContour()
   const [query, setQuery] = useState('')
@@ -90,13 +93,15 @@ export function StructureTree({
 
   return (
     <div className={styles.treeCard}>
-      <Input
-        label="Поиск по должности"
-        type="search"
-        value={query}
-        placeholder="Начните вводить название"
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      <ControlPanel active={Number(needle !== '')} absent={covered}>
+        <Input
+          label="Поиск по должности"
+          type="search"
+          value={query}
+          placeholder="Начните вводить название"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </ControlPanel>
       <div className={styles.tree} role="tree" aria-label="Функциональная структура">
         {tree.map((bu) => {
           const subs = bu.subdivisions

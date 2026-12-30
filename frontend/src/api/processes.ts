@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { apiFetch, downloadFile, uploadMultipart } from './client'
 import { scoped } from './contour'
 import { HK } from './home'
@@ -36,6 +36,8 @@ export type ProcessEdit = S['ProcessEditOut']
 export type OrgPerson = S['OrgPersonOut']
 export type ProcessRoleMeta = S['ProcessRoleMeta']
 export type ProcessRole = ProcessRoleMeta['role']
+/** Роль должности в процессе (спринт 57, ADR-46): «исполняет», «участвует», «информируется». */
+export type ProcessRoleRow = S['ProcessRoleOut']
 export type PositionsTree = S['OrgPositionsTreeOut']
 export type TreePosition = S['OrgTreePosition']
 export type ProcessLink = S['ProcessLinkOut']
@@ -143,7 +145,12 @@ export const uploadProcesses = (
  * и контрольные точки должности). Ожидает перезапроса активных запросов — после него новый
  * процесс уже есть в дереве.
  */
-export async function invalidateProcessData(queryClient: QueryClient): Promise<void> {
+export async function invalidateProcessData(
+  queryClient: QueryClient,
+  /** запрос удалённой записи: её на сервере нет, окно ещё открыто — не перечитывать */
+  gone?: QueryKey,
+): Promise<void> {
+  const skip = gone && hashKey(gone)
   await Promise.all(
     [
       scoped('processes'),
@@ -154,7 +161,9 @@ export async function invalidateProcessData(queryClient: QueryClient): Promise<v
       HK.summary,
       RMK.all,
       QK.positions,
-    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    ].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, predicate: (query) => query.queryHash !== skip }),
+    ),
   )
 }
 

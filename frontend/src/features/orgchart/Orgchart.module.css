@@ -128,6 +128,11 @@
   background: var(--grey-canvas);
 }
 
+/* панель над холстом скрыта (ADR-50): холст занимает её место */
+:where([data-panel-hidden]) .canvas {
+  height: max(520px, calc(100vh - 290px - var(--panel-line, 0px)));
+}
+
 .svg {
   display: block;
   width: 100%;

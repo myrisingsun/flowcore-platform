@@ -22,6 +22,7 @@ from app.demo import SEED, extras, mc, org, processes
 from app.demo.common import neutral_positions
 from app.demo.developer import developer_risk_book
 from app.demo.requests import REQUESTS_FILE
+from app.demo.stages import stage_sheets
 from app.services import fm_import, it_systems, legal_import
 from app.services.dictionary_import import SPECS
 from app.services.documents import DOCX_MIME, DocBrand, request_docx
@@ -38,6 +39,7 @@ ExampleKind = Literal[
     "parties",
     "points",
     "conditions",
+    "stages",
     "risks",
     "request",
     "diagram",
@@ -69,6 +71,7 @@ NAMES: dict[ExampleKind, str] = {
     "parties": "Пример_Внешние_стороны.xlsx",
     "points": "Пример_Контрольные_точки.xlsx",
     "conditions": "Пример_Условия.xlsx",
+    "stages": "Пример_Этапы_и_гейты.xlsx",
     "risks": "Пример_Матрица_рисков.xlsx",
     "request": "Пример_Запрос.docx",
     "diagram": "Пример_Схема_процесса.bpmn",
@@ -236,6 +239,8 @@ def build(contour: str, kind: ExampleKind, brand: DocBrand) -> tuple[bytes, str,
         sheets = {it_systems.SHEET: _it_systems(contour)}
     elif kind == "legal":
         sheets = {legal_import.SHEET: _legal(contour)}
+    elif kind == "stages":
+        sheets = stage_sheets(contour)
     else:
         sheets = {SPECS[kind].sheet: _dictionary(contour, kind)}
     return _styled(sheets, cast(HelpKind, kind)), name, XLSX_MIME

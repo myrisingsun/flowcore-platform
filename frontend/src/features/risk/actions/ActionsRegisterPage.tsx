@@ -16,12 +16,13 @@ import {
   ColGroup,
   ColumnResizer,
   ColumnsButton,
+  ControlPanel,
   Input,
   Metric,
   Select,
+  type ColumnMeta,
   useColumnSizing,
   useTableColumns,
-  type ColumnMeta,
 } from '../../../components'
 import type { ColumnSizing } from '../../../components/useColumnSizing'
 import tableStyles from '../../../components/Table.module.css'
@@ -282,38 +283,46 @@ function Register() {
       </PageHead>
 
       {list.data ? <Metrics metrics={list.data.metrics} /> : null}
-      {phone ? (
-        <div className={mobile.controls}>
-          <FilterSheet<FilterState>
-            count={activeFilters(params, Number(Boolean(q)))}
-            value={{ params, q }}
-            onApply={(next) => {
-              setQ(next.q)
-              update(next.params)
-            }}
-            reset={(draft) => {
-              const sortValue = draft.params.get('sort')
-              return { params: new URLSearchParams(sortValue ? { sort: sortValue } : {}), q: '' }
-            }}
-          >
-            {(draft, setDraft) => (
-              <Filters
-                params={draft.params}
-                onChange={(next) => setDraft((current) => ({ ...current, params: next }))}
-                q={draft.q}
-                onQ={(value) => setDraft((current) => ({ ...current, q: value }))}
-              />
-            )}
-          </FilterSheet>
-          <SortSelect
-            value={params.get('sort') || 'code'}
-            options={SORT_OPTIONS}
-            onChange={(value) => update(withParam(params, 'sort', [value]))}
-          />
-        </div>
-      ) : (
-        <Filters params={params} onChange={update} q={q} onQ={changeQ} />
-      )}
+      <ControlPanel
+        active={activeFilters(params, Number(Boolean(q)))}
+        onReset={() => {
+          setQ('')
+          update(withParam(new URLSearchParams(), 'sort', params.getAll('sort')))
+        }}
+      >
+        {phone ? (
+          <div className={mobile.controls}>
+            <FilterSheet<FilterState>
+              count={activeFilters(params, Number(Boolean(q)))}
+              value={{ params, q }}
+              onApply={(next) => {
+                setQ(next.q)
+                update(next.params)
+              }}
+              reset={(draft) => {
+                const sortValue = draft.params.get('sort')
+                return { params: new URLSearchParams(sortValue ? { sort: sortValue } : {}), q: '' }
+              }}
+            >
+              {(draft, setDraft) => (
+                <Filters
+                  params={draft.params}
+                  onChange={(next) => setDraft((current) => ({ ...current, params: next }))}
+                  q={draft.q}
+                  onQ={(value) => setDraft((current) => ({ ...current, q: value }))}
+                />
+              )}
+            </FilterSheet>
+            <SortSelect
+              value={params.get('sort') || 'code'}
+              options={SORT_OPTIONS}
+              onChange={(value) => update(withParam(params, 'sort', [value]))}
+            />
+          </div>
+        ) : (
+          <Filters params={params} onChange={update} q={q} onQ={changeQ} />
+        )}
+      </ControlPanel>
 
       <Card>
         <div

@@ -6,8 +6,14 @@ import type {
   FlowsReport,
   Output,
   Party,
+  StagesReport,
 } from '../../src/api/processModel'
-import type { PositionsTree, ProcessLink, ProcessNode } from '../../src/api/processes'
+import type {
+  PositionsTree,
+  ProcessLink,
+  ProcessNode,
+  ProcessReport,
+} from '../../src/api/processes'
 
 /** Обезличенные данные: владельцы — только должности, без ФИО. */
 
@@ -48,6 +54,8 @@ function node(number: string, name: string, extra: Extra = {}): ProcessNode {
     manager_key: null,
     methodologist_key: null,
     roles_meta: [],
+    stages: [],
+    roles: [],
     children: [],
     ...extra,
   }
@@ -465,3 +473,25 @@ export function conditionsReport(extra: Partial<ConditionsReport> = {}): Conditi
     ...extra,
   }
 }
+
+/** Блок «Этапы» отчёта загрузки (спринт 56): по умолчанию ничего не изменено. */
+export const stagesReport = (extra: Partial<StagesReport> = {}): StagesReport => ({
+  processes_changed: 0,
+  changed: [],
+  warnings: [],
+  ...extra,
+})
+
+/** Лист «Роли» отчёта загрузки (спринт 57): по умолчанию листа нет. */
+export const rolesReport = (
+  extra: Partial<ProcessReport['roles']> = {},
+): ProcessReport['roles'] => ({
+  sheet: false,
+  applied: false,
+  added: 0,
+  removed: 0,
+  processes_changed: 0,
+  changed: [],
+  errors: [],
+  ...extra,
+})

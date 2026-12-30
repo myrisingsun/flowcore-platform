@@ -149,6 +149,10 @@ export const PROCESS_FIELD_LABELS: Record<string, string> = {
   note: 'Примечание',
   /** столбец «Условия» (спринт 39) — в отчёте загрузки */
   conditions: 'Условия',
+  /** этапы проекта (спринт 56): история правок и отчёт загрузки */
+  stages: 'Этапы',
+  /** «исполняет», «участвует», «информируется» (спринт 57) */
+  roles: 'Роли процесса',
 }
 
 /** Русские подписи кодов полей; неизвестный код — как есть. */
@@ -378,14 +382,28 @@ export function writeDetails(params: URLSearchParams, d: MapDetails): URLSearchP
 export const hasDetailParams = (params: URLSearchParams): boolean =>
   ['details', 'open', 'closed'].some((key) => params.has(key))
 
-/** «Иванов Иван Иванович» -> «Иванов И.И.»; уже сокращённое ФИО не меняется. */
+/**
+ * «Иванов Иван Иванович» -> «Иванов И.И.»; «Иванов И. И. (и.о.)» -> «Иванов И.И. (и.о.)». Не больше
+ * двух инициалов — из слов из букв (с дефисом или апострофом) и готовых инициалов, остальные слова
+ * пропускаются; запятая и точка с запятой в конце слова отбрасываются, скобки в конце строки сохраняются. Ни имени, ни инициалов — строка как есть. То же правило у файлов
+ * сервера (`short_fio`): общие случаи — `docs/tests/raci/cases.json`.
+ */
 export function shortFio(fio: string): string {
-  const parts = fio.trim().split(/\s+/)
-  if (parts.length < 2 || fio.includes('.')) return fio.trim()
-  return `${parts[0]} ${parts
-    .slice(1)
-    .map((p) => `${p[0].toUpperCase()}.`)
-    .join('')}`
+  const full = fio.normalize('NFC').trim()
+  const tail = /\s*(\([^()]*\))$/.exec(full)
+  const [surname, ...rest] = (tail ? full.slice(0, tail.index) : full)
+    .split(/\s+/)
+    .map((word) => word.replace(/[,;]+$/, ''))
+  const letters = rest.flatMap((word) =>
+    /^\p{L}+(?:[-'’]\p{L}+)*$/u.test(word)
+      ? [word[0]]
+      : /^\p{L}\.(?:\p{L}\.?)?$/u.test(word)
+        ? [...word.replaceAll('.', '')]
+        : [],
+  )
+  if (letters.length === 0) return full
+  const initials = letters.slice(0, 2).map((x) => `${x.toUpperCase()}.`)
+  return [`${surname} ${initials.join('')}`, tail?.[1]].filter(Boolean).join(' ')
 }
 
 /** Значение поля процесса для выбранного сотрудника: «Фамилия И.О., должность». */

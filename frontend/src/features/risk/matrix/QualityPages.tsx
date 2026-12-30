@@ -14,7 +14,17 @@ import {
   type RiskQuestion,
   type RiskQuestionStatus,
 } from '../../../api/riskMatrix'
-import { Button, Card, Chip, Input, Modal, Select, TextArea, useToast } from '../../../components'
+import {
+  Button,
+  Card,
+  Chip,
+  ControlPanel,
+  Input,
+  Modal,
+  Select,
+  TextArea,
+  useToast,
+} from '../../../components'
 import { useContourPath } from '../../contour/useContour'
 import {
   dash,
@@ -59,21 +69,23 @@ function Flags() {
       <PageHead title="Флаги качества" />
       <Card>
         <section className={styles.section} aria-label="Открытые флаги">
-          <div className={styles.grid}>
-            <Select
-              label="Тип пометки"
-              options={[
-                { value: '', label: 'Все' },
-                ...FLAG_KINDS.map((k) => ({ value: k, label: FLAG_LABELS[k] })),
-              ]}
-              value={kind}
-              onChange={(event) =>
-                setParams(event.target.value ? { kind: event.target.value } : {}, {
-                  replace: true,
-                })
-              }
-            />
-          </div>
+          <ControlPanel active={Number(kind !== '')}>
+            <div className={styles.grid}>
+              <Select
+                label="Тип пометки"
+                options={[
+                  { value: '', label: 'Все' },
+                  ...FLAG_KINDS.map((k) => ({ value: k, label: FLAG_LABELS[k] })),
+                ]}
+                value={kind}
+                onChange={(event) =>
+                  setParams(event.target.value ? { kind: event.target.value } : {}, {
+                    replace: true,
+                  })
+                }
+              />
+            </div>
+          </ControlPanel>
           <p className={styles.hint}>
             Пометки [уточнить …], [разрыв …], [расхождение …] распознаются в текстовых полях; флаг
             снимается правкой текста.
@@ -163,21 +175,23 @@ function Questions() {
       <PageHead title="Вопросы калибровки" />
       <Card>
         <section className={styles.section} aria-label="Вопросы">
-          <div className={styles.grid}>
-            <Select
-              label="Статус"
-              options={[
-                { value: '', label: 'Все' },
-                ...QUESTION_STATUSES.map((s) => ({ value: s, label: QUESTION_STATUS_LABELS[s] })),
-              ]}
-              value={status}
-              onChange={(event) =>
-                setParams(event.target.value ? { status: event.target.value } : {}, {
-                  replace: true,
-                })
-              }
-            />
-          </div>
+          <ControlPanel active={Number(status !== '')}>
+            <div className={styles.grid}>
+              <Select
+                label="Статус"
+                options={[
+                  { value: '', label: 'Все' },
+                  ...QUESTION_STATUSES.map((s) => ({ value: s, label: QUESTION_STATUS_LABELS[s] })),
+                ]}
+                value={status}
+                onChange={(event) =>
+                  setParams(event.target.value ? { status: event.target.value } : {}, {
+                    replace: true,
+                  })
+                }
+              />
+            </div>
+          </ControlPanel>
           <ErrorLine error={questions.error} />
           {questions.isLoading ? <Loading /> : null}
           {questions.data ? (

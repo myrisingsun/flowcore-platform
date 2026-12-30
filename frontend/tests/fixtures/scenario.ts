@@ -6,7 +6,7 @@ import type { ProcessNode } from '../../src/api/processes'
  * тексты не покидают страницу), случайные условия процессов и связей с фиксированным зерном.
  */
 
-const uses = { processes: 0, flows: 0, scenarios: 0 }
+const uses = { processes: 0, flows: 0, scenarios: 0, gate_artifacts: 0 }
 
 /** Условие со значениями: id значений — `id * 10 + i`. */
 export function condition(

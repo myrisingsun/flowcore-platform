@@ -33,6 +33,7 @@ import {
   Button,
   Card,
   Chip,
+  ControlPanel,
   Input,
   Modal,
   Select,
@@ -752,34 +753,36 @@ function AssignmentsTab() {
         </Button>
       }
     >
-      <div className={matrixStyles.grid} role="search" aria-label="Фильтры назначений">
-        <Select
-          label="Источник"
-          options={[
-            { value: '', label: 'Все' },
-            { value: 'org', label: ASSIGNMENT_SOURCE_LABELS.org },
-            { value: 'manual', label: ASSIGNMENT_SOURCE_LABELS.manual },
-          ]}
-          value={source}
-          onChange={(event) => set('source', event.target.value)}
-        />
-        <label className={matrixStyles.switch}>
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(event) => set('active', event.target.checked ? 'true' : '')}
+      <ControlPanel active={Number(source !== '') + Number(active) + Number(positionKey !== '')}>
+        <div className={matrixStyles.grid} role="search" aria-label="Фильтры назначений">
+          <Select
+            label="Источник"
+            options={[
+              { value: '', label: 'Все' },
+              { value: 'org', label: ASSIGNMENT_SOURCE_LABELS.org },
+              { value: 'manual', label: ASSIGNMENT_SOURCE_LABELS.manual },
+            ]}
+            value={source}
+            onChange={(event) => set('source', event.target.value)}
           />
-          Только действующие
-        </label>
-        {positionKey ? (
-          <span className={matrixStyles.cardHead}>
-            <span className={matrixStyles.meta}>Отбор по одной должности</span>
-            <Button variant="text" onClick={() => set('position', '')}>
-              Все должности
-            </Button>
-          </span>
-        ) : null}
-      </div>
+          <label className={matrixStyles.switch}>
+            <input
+              type="checkbox"
+              checked={active}
+              onChange={(event) => set('active', event.target.checked ? 'true' : '')}
+            />
+            Только действующие
+          </label>
+          {positionKey ? (
+            <span className={matrixStyles.cardHead}>
+              <span className={matrixStyles.meta}>Отбор по одной должности</span>
+              <Button variant="text" onClick={() => set('position', '')}>
+                Все должности
+              </Button>
+            </span>
+          ) : null}
+        </div>
+      </ControlPanel>
       <ErrorLine error={list.error ?? remove.error} />
       {list.isLoading ? <Loading /> : null}
       {list.data ? (

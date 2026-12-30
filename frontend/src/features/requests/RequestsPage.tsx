@@ -11,7 +11,7 @@ import {
   type RequestListItem,
 } from '../../api/requests'
 import { MC_CALC_STUB } from '../../api/contour'
-import { Button, Card, Input, Metric } from '../../components'
+import { Button, Card, ControlPanel, Input, Metric } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { useContour } from '../contour/useContour'
 import { useDownload } from '../useDownload'
@@ -142,44 +142,46 @@ export function RequestsPage() {
         </Card>
       </div>
 
-      <Card>
-        <form className={styles.filters} onSubmit={apply} aria-label="Фильтры реестра">
-          <Input
-            label="Дата с"
-            type="date"
-            value={draft.date_from}
-            onChange={(e) => setDraft({ ...draft, date_from: e.target.value })}
-          />
-          <Input
-            label="Дата по"
-            type="date"
-            value={draft.date_to}
-            onChange={(e) => setDraft({ ...draft, date_to: e.target.value })}
-          />
-          <Input
-            label="Объект"
-            value={draft.object}
-            onChange={(e) => setDraft({ ...draft, object: e.target.value })}
-          />
-          <Input
-            label="Инициатор"
-            value={draft.initiator}
-            onChange={(e) => setDraft({ ...draft, initiator: e.target.value })}
-          />
-          <Input
-            label="Поиск"
-            placeholder="Номер, объект, основание"
-            value={draft.q}
-            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
-          />
-          <div className={styles.filterActions}>
-            <Button type="submit">Применить</Button>
-            <Button variant="text" onClick={reset}>
-              Сбросить
-            </Button>
-          </div>
-        </form>
-      </Card>
+      <ControlPanel active={FILTER_KEYS.filter((key) => filters[key]).length} onReset={reset}>
+        <Card>
+          <form className={styles.filters} onSubmit={apply} aria-label="Фильтры реестра">
+            <Input
+              label="Дата с"
+              type="date"
+              value={draft.date_from}
+              onChange={(e) => setDraft({ ...draft, date_from: e.target.value })}
+            />
+            <Input
+              label="Дата по"
+              type="date"
+              value={draft.date_to}
+              onChange={(e) => setDraft({ ...draft, date_to: e.target.value })}
+            />
+            <Input
+              label="Объект"
+              value={draft.object}
+              onChange={(e) => setDraft({ ...draft, object: e.target.value })}
+            />
+            <Input
+              label="Инициатор"
+              value={draft.initiator}
+              onChange={(e) => setDraft({ ...draft, initiator: e.target.value })}
+            />
+            <Input
+              label="Поиск"
+              placeholder="Номер, объект, основание"
+              value={draft.q}
+              onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            />
+            <div className={styles.filterActions}>
+              <Button type="submit">Применить</Button>
+              <Button variant="text" onClick={reset}>
+                Сбросить
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </ControlPanel>
 
       <Card>
         {error ? (

@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import { Button } from '../../components'
-import type { CheckGroup, CheckItem, ModelChecks } from './checks'
+import { useContourPath } from '../contour/useContour'
+import { countOf, type CheckItem, type ModelChecks } from './checks'
 import { Panel, type PanelEntry } from './ModelPanel'
 import styles from './ProcessModel.module.css'
 
@@ -7,6 +9,22 @@ import styles from './ProcessModel.module.css'
 type SelectCheck = (number: string, tab?: CheckItem['tab']) => void
 
 function CheckRow({ item, onSelect }: { item: CheckItem; onSelect: SelectCheck }) {
+  const path = useContourPath()
+  if (item.stage !== undefined)
+    return (
+      <li>
+        <Link
+          className={`${styles.rowButton} ${styles.ownerRow}`}
+          to={path(`/process-dictionaries?tab=stages&id=${item.stage}`)}
+        >
+          <span className={styles.rowCode}>{item.code}</span>
+          <span className={styles.rowText}>
+            <span className={styles.ioName}>{item.title}</span>
+            <span className={styles.ioSide}>{item.text}</span>
+          </span>
+        </Link>
+      </li>
+    )
   if (item.number === null)
     return (
       <li>
@@ -36,19 +54,18 @@ function CheckRow({ item, onSelect }: { item: CheckItem; onSelect: SelectCheck }
   )
 }
 
-const countOf = (groups: readonly CheckGroup[]) =>
-  groups.reduce((sum, group) => sum + group.items.length, 0)
-
 /**
  * Панель «Проверка модели» (спринт 40, ADR-30): замечания и сведения по видам с числом в каждом;
  * пустой вид не показывается, без замечаний — «Замечаний нет». Строка с процессом — кнопка:
  * выбирает его узел на схеме или строку списка «Не связаны» и открывает панель процесса, строка
  * неиспользуемого выхода — ещё и карточку процесса на вкладке «Входы и выходы» (спринт 43);
- * «разрыв» удалённого процесса — строка без перехода с номером. У группы «Неиспользуемые выходы»
+ * строка процесса без этапа или исполнителя открывает карточку на «Этапах и ролях», без найденного владельца — на «Основном», строка артефакта гейта — ссылка на этап
+ * в справочнике «Этапы и гейты» (спринт 56); «разрыв» удалённого процесса — строка без перехода с номером. У группы «Неиспользуемые выходы»
  * — «Подсветить» (подсветка «Неиспользуемые выходы» на схеме).
  */
 export function ChecksPanel({
   checks,
+  caption,
   entry,
   unusedLit = false,
   onUnused,
@@ -56,6 +73,8 @@ export function ChecksPanel({
   onClose,
 }: {
   checks: ModelChecks
+  /** раздел — над заголовком */
+  caption: string
   entry?: PanelEntry
   /** действует подсветка «Неиспользуемые выходы» */
   unusedLit?: boolean
@@ -72,7 +91,7 @@ export function ChecksPanel({
   return (
     <Panel
       label="Проверка модели"
-      caption="Процессная модель"
+      caption={caption}
       title="Проверка модели"
       entry={entry}
       onClose={onClose}

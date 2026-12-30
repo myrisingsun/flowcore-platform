@@ -39,6 +39,7 @@ const TEMPLATE_PATHS: Record<TemplateKind, string> = {
   parties: '/process-model/dictionaries/parties/template.xlsx',
   points: '/process-model/dictionaries/points/template.xlsx',
   conditions: '/process-model/dictionaries/conditions/template.xlsx',
+  stages: '/process-model/dictionaries/stages/template.xlsx',
   risks: '/risk/imports/template.xlsx',
   request: '/requests/template.docx',
 }

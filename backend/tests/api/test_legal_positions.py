@@ -18,6 +18,7 @@ from app.db.models import (
     LegalPosition,
     Position,
     Process,
+    ProcessRole,
     Subdivision,
 )
 from tests.api.test_legal_import import (
@@ -279,6 +280,40 @@ async def test_suggested_content(
     # пустая строка снимает правку
     body = (await patch(client, lp.id, functions="  ")).json()
     assert body["functions"] is None and body["has_functions"] is False
+
+
+async def test_set_roles_not_in_content(
+    client: httpx.AsyncClient, users: dict[str, str], db: AsyncSession
+) -> None:
+    """Роли набора процесса (ADR-46) в содержание должности не входят — ни по своему ключу, ни
+    по ключу-брату; порядок процессов от них не зависит. Окно должности их показывает."""
+    await add_org(db, MERGED)
+    await add_reference(db, M_LEAD, fm_processes=(("1.1", "participant"),))
+    await add_process(db, "1.1", "Синт-процесс 1")
+    await add_process(db, "2.1", "Синт-процесс 2", manager_key=M_LEAD)
+    await add_process(db, "3.1", "Синт-процесс 3")
+    db.add_all(
+        ProcessRole(contour="developer", process_number=number, role=role, position_key=key)
+        for number, role, key in (
+            ("1.1", "executor", M_LEAD),
+            ("2.1", "informed", M_EMPTY),
+            ("3.1", "participant", M_LEAD),
+        )
+    )
+    await db.commit()
+    lp = await add_legal(db, E1, "Синт-Помощник", M_LEAD)
+    await login(client, "admin")
+    body = (await client.get(f"{API}/legal/positions/{lp.id}")).json()
+    assert body["suggested"]["processes"] == [
+        {"number": "2.1", "name": "Синт-процесс 2", "roles": ["process_manager"]},
+        {"number": "1.1", "name": "Синт-процесс 1", "roles": ["participant"]},
+    ]
+    window = (await client.get(f"{API}/positions/{M_LEAD}")).json()
+    assert {p["number"]: p["roles"] for p in window["processes"]} == {
+        "1.1": ["process_executor", "participant"],
+        "2.1": ["process_informed", "process_manager"],
+        "3.1": ["process_participant"],
+    }
 
 
 async def test_suggested_skips_empty_parts(

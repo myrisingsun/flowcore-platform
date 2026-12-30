@@ -47,7 +47,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 220px));
   gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
 }
 
 .pager {
@@ -55,7 +60,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
-  margin-top: var(--sp-4);
 }
 
 @media (max-width: 767px) {

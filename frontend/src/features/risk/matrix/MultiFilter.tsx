@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { SelectOption } from '../../../components/Select'
 import inputStyles from '../../../components/Input.module.css'
 import { cx } from '../../../components/cx'
+import { usePanelState } from '../../../components/panelContext'
 import styles from './Risk.module.css'
 
 /**
@@ -20,6 +21,13 @@ export function MultiFilter({
   onChange: (next: string[]) => void
 }) {
   const [open, setOpen] = useState(false)
+  // список открыт из панели: вместе с ней и закрывается
+  const { hidden } = usePanelState()
+  const [wasHidden, setWasHidden] = useState(hidden)
+  if (hidden !== wasHidden) {
+    setWasHidden(hidden)
+    setOpen(false)
+  }
   const root = useRef<HTMLDivElement>(null)
   const id = useId()
   const panelId = `${id}-panel`

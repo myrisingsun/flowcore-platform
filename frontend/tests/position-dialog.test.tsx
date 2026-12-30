@@ -178,7 +178,7 @@ async function openMerged() {
 }
 
 describe('окно должности (PositionDialog)', () => {
-  it('несколько ключей: процессы объединены без дублей — в двух блоках, роль — подписью строки', async () => {
+  it('несколько ключей: процессы объединены без дублей, каждый — под старшей ролью, все роли — подписью строки', async () => {
     api(MC_ADMIN)
     renderLink('mc')
     const dialog = await openMerged()
@@ -189,21 +189,45 @@ describe('окно должности (PositionDialog)', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent)
     }
-    // 2.2.1: владелец (ключ A) и участник по матрице (ключ B) — в обоих блоках
+    // 2.2.1: владелец (ключ A) и участник по матрице (ключ B) — одна строка
     expect(await group('Отвечает за результат')).toEqual([
-      '2.2.1Д.9*Технический надзорВладелец',
+      '2.2.1Д.9*Технический надзорВладелец, участник по матрице',
       '2.10Д.4Проектирование объектовВладеет по матрице',
     ])
-    expect(await group('Участвует')).toEqual([
-      '2.2.1Д.9*Технический надзорУчастник по матрице',
-      '2.9—Сметное нормированиеМенеджер',
-    ])
+    expect(await group('Менеджер и методолог')).toEqual(['2.9—Сметное нормированиеМенеджер'])
     expect(
       within(dialog)
         .getAllByRole('region')
         .map((r) => r.getAttribute('aria-label')),
-    ).toEqual(['Подчинение', 'Отвечает за результат', 'Участвует'])
+    ).toEqual(['Подчинение', 'Отвечает за результат', 'Менеджер и методолог'])
     expect(within(dialog).getByText('Департамент проектирования · Проектирование')).toBeVisible()
+  })
+
+  it('роли карточки процесса: у слитой должности — роли обоих ключей, процесс один раз', async () => {
+    const item = (number: string, roles: string[]) => ({
+      number,
+      name: `Синт-Процесс ${number}`,
+      map_code: null,
+      role: roles[0],
+      roles,
+    })
+    api(MC_ADMIN, {
+      [`GET /positions/${enc(KEY_A)}`]: () =>
+        json(
+          position(KEY_A, [item('2.1', ['process_executor']), item('2.2', ['process_informed'])]),
+        ),
+      [`GET /positions/${enc(KEY_B)}`]: () =>
+        json(position(KEY_B, [item('2.1', ['process_participant'])])),
+    })
+    renderLink('mc')
+    const dialog = await openMerged()
+    const rows = async (name: string) =>
+      within(await within(dialog).findByRole('region', { name }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    expect(await rows('Исполняет')).toEqual(['2.1—Синт-Процесс 2.1Исполнитель, участник'])
+    expect(within(dialog).queryByRole('region', { name: 'Участвует' })).toBeNull()
+    expect(await rows('Информируется')).toEqual(['2.2—Синт-Процесс 2.2Получает информацию'])
   })
 
   it('«Показать на модели» — на схему процессной модели с подсветкой по должности; окно закрывается', async () => {

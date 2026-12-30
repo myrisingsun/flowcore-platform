@@ -197,11 +197,10 @@ async def count_links(session: AsyncSession, contour: str, numbers: Iterable[str
     return int((await session.execute(stmt)).scalar_one())
 
 
-async def position_points(session: AsyncSession, contour: str, key: str) -> list[dict[str, Any]]:
+async def position_points(session: AsyncSession, contour: str, *keys: str) -> list[dict[str, Any]]:
     """Точки должности (окно должности): responsible — должность указана ответственной;
     owner — ответственный не указан, должность — владелец процесса (owner_key). Порядок
-    номеров процессов, затем sort привязки. Слитая должность — по ключу запроса (братья
-    объединяются на клиенте)."""
+    номеров процессов, затем sort привязки. keys — все ключи слитой должности."""
     rows = await session.execute(
         select(
             ProcessControlPoint,
@@ -227,8 +226,8 @@ async def position_points(session: AsyncSession, contour: str, key: str) -> list
         .where(
             ProcessControlPoint.contour == contour,
             or_(
-                ProcessControlPoint.responsible_key == key,
-                and_(ProcessControlPoint.responsible_key.is_(None), Process.owner_key == key),
+                ProcessControlPoint.responsible_key.in_(keys),
+                and_(ProcessControlPoint.responsible_key.is_(None), Process.owner_key.in_(keys)),
             ),
         )
     )
@@ -241,7 +240,7 @@ async def position_points(session: AsyncSession, contour: str, key: str) -> list
             "control_point_id": link.control_point_id,
             "name": name,
             "kind": kind,
-            "via": "responsible" if link.responsible_key == key else "owner",
+            "via": "responsible" if link.responsible_key in keys else "owner",
         }
         for link, name, kind, process_name, map_code in found
     ]

@@ -6,7 +6,7 @@ import {
   type RiskPivot,
   type RiskPivotGrand,
 } from '../../../api/riskAnalytics'
-import { Button, Card, Select } from '../../../components'
+import { Button, Card, ControlPanel, Select } from '../../../components'
 import tableStyles from '../../../components/Table.module.css'
 import { cx } from '../../../components/cx'
 import { useDownload } from '../../useDownload'
@@ -79,33 +79,35 @@ export function PivotTab({
             Выгрузить в Excel
           </Button>
         </div>
-        <div className={styles.controls}>
-          <Select
-            label="Строки"
-            options={dims}
-            value={rows}
-            onChange={(event) => setRows(event.target.value)}
-          />
-          <Select
-            label="Колонки"
-            options={[
-              { value: '', label: 'Без колонок' },
-              ...dims.filter((dim) => dim.value !== rows),
-            ]}
-            value={cols ?? ''}
-            onChange={(event) => {
-              const next = withValues(params, 'cols', [])
-              next.set('cols', event.target.value)
-              onParams(next)
-            }}
-          />
-          <Select
-            label="Значение"
-            options={VALUES.map((v) => ({ value: v.id, label: v.label }))}
-            value={value}
-            onChange={(event) => onParams(withValues(params, 'value', [event.target.value]))}
-          />
-        </div>
+        <ControlPanel active={0}>
+          <div className={styles.controls}>
+            <Select
+              label="Строки"
+              options={dims}
+              value={rows}
+              onChange={(event) => setRows(event.target.value)}
+            />
+            <Select
+              label="Колонки"
+              options={[
+                { value: '', label: 'Без колонок' },
+                ...dims.filter((dim) => dim.value !== rows),
+              ]}
+              value={cols ?? ''}
+              onChange={(event) => {
+                const next = withValues(params, 'cols', [])
+                next.set('cols', event.target.value)
+                onParams(next)
+              }}
+            />
+            <Select
+              label="Значение"
+              options={VALUES.map((v) => ({ value: v.id, label: v.label }))}
+              value={value}
+              onChange={(event) => onParams(withValues(params, 'value', [event.target.value]))}
+            />
+          </div>
+        </ControlPanel>
         <ErrorLine error={pivot.error} />
         {pivot.isLoading ? <Loading text="Считаем сводную…" /> : null}
         {pivot.data ? <PivotTable data={pivot.data} value={value} onDrill={onDrill} /> : null}

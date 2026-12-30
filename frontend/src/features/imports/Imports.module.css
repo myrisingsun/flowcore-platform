@@ -123,6 +123,12 @@
   align-items: start;
 }
 
+@media (max-width: 767px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .cardHead {
   display: flex;
   align-items: baseline;
@@ -221,4 +227,36 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-3);
+}
+
+/* Блок «Этапы» отчёта карты: предупреждение о номерах и таблица «процесс — было — стало» */
+.notice {
+  padding: var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.changes {
+  width: 100%;
+  max-width: 480px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  font-variant-numeric: tabular-nums;
+}
+
+.changes th,
+.changes td {
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  border-bottom: 1px solid var(--grey-200);
+  text-align: left;
+  font-weight: var(--fw-regular);
+  overflow-wrap: anywhere;
+}
+
+.changes thead th {
+  color: var(--grey-500);
 }

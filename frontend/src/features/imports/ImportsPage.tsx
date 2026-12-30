@@ -155,8 +155,9 @@ export function ImportsPage() {
   const bpFlowsRemoved = bpPreview?.result.report.flows.removed ?? 0
   const bpOutputsRemoved = bpPreview?.result.report.flows.removed_outputs.length ?? 0
   const bpPointsRemoved = bpPreview?.result.report.control_points?.removed ?? 0
+  const bpRolesRemoved = bpPreview?.result.report.roles?.removed ?? 0
   // подтверждение — всегда, когда сервер дал отпечаток: удаляются процессы, связи, привязки
-  // контрольных точек — в любом сочетании
+  // контрольных точек, роли — в любом сочетании
   const bpFingerprint = bpPreview?.result.removed_fingerprint ?? null
 
   const riskUpload = useMutation({
@@ -366,6 +367,12 @@ export function ImportsPage() {
                     <p>
                       Будут удалены привязки контрольных точек: {bpPointsRemoved} — их нет в листе
                       «Контрольные точки». Точки останутся в справочнике.
+                    </p>
+                  ) : null}
+                  {bpRolesRemoved > 0 ? (
+                    <p>
+                      Будут сняты роли должностей в процессах: {bpRolesRemoved} — их нет в листе
+                      «Роли».
                     </p>
                   ) : null}
                   <label className={styles.check}>

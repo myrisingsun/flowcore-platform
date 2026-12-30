@@ -51,6 +51,50 @@
   color: var(--grey-400);
 }
 
+/* вместо системного крестика — свой (`onClear`) */
+.clearable::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  margin-right: calc(-1 * var(--sp-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--graphite-700);
+  cursor: pointer;
+}
+
+.clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.clear:hover {
+  background: var(--grey-200);
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* Сенсорный экран: цель касания не меньше 44 px по ширине, высота — поле целиком */
+@media (pointer: coarse) {
+  .clear {
+    width: 44px;
+    height: 100%;
+    margin-right: calc(-1 * var(--sp-3));
+  }
+}
+
 .unit {
   font-size: var(--fs-table);
   color: var(--grey-500);

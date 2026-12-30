@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { cx } from './cx'
 import { escapeLayer, useModalLayer } from './ModalLayer'
 import styles from './Modal.module.css'
 
@@ -12,8 +13,8 @@ export interface ModalProps {
   children: ReactNode
   /** Кнопки действий внизу окна */
   actions?: ReactNode
-  /** Широкое окно (предпросмотр таблиц) */
-  wide?: boolean
+  /** Широкое окно (предпросмотр таблиц); `xl` — ещё шире (карточка процесса: девять вкладок в ряд) */
+  wide?: boolean | 'xl'
 }
 
 export function Modal({ open, title, titlePrefix, onClose, children, actions, wide }: ModalProps) {
@@ -37,9 +38,10 @@ export function Modal({ open, title, titlePrefix, onClose, children, actions, wi
         ref={dialog}
         role="dialog"
         aria-modal="true"
+        data-modal=""
         tabIndex={-1}
         aria-labelledby={titleId}
-        className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
+        className={cx(styles.dialog, wide && styles.wide, wide === 'xl' && styles.extraWide)}
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id={titleId} className={styles.title}>

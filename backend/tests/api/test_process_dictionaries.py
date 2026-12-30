@@ -38,6 +38,8 @@ REQUEST, REPORT = "Синт-Заявка", "Синт-Отчёт"
 DUPLICATE = "Такая запись уже есть"
 TAKEN = "Такая запись уже есть — объедините записи"
 SELF = "Нельзя объединить запись с самой собой"
+# счётчики гейтов сводки объединения: в этих тестах гейтов нет
+NO_GATES = {"gate_artifacts": 0, "gate_artifacts_merged": 0, "gate_sources_dropped": 0}
 
 
 async def created(
@@ -343,7 +345,7 @@ async def test_merge_outputs_and_flows(client: httpx.AsyncClient, users: dict[st
     before = await model(client)
     a, b = ids(before["artifacts"])[ACT], ids(before["artifacts"])[REF]
 
-    counts = {"processes": 1, "outputs_merged": 1, "flows_merged": 1}
+    counts = {"processes": 1, "outputs_merged": 1, "flows_merged": 1, **NO_GATES}
     assert await merged(client, ARTIFACTS, a, b, dry_run=True) == counts
     assert await model(client) == before
     assert await merged(client, ARTIFACTS, a, b) == counts
@@ -377,7 +379,7 @@ async def test_merge_repoints_flow_to_surviving_output(
         f for f in before["flows"] if f["output_id"] == out_a["id"] and f["target_number"] == "1.1"
     )
 
-    counts = {"processes": 1, "outputs_merged": 1, "flows_merged": 1}
+    counts = {"processes": 1, "outputs_merged": 1, "flows_merged": 1, **NO_GATES}
     assert await merged(client, ARTIFACTS, a, b) == counts
 
     got = await model(client)
@@ -400,7 +402,7 @@ async def test_merge_repoints_without_matches(
     ref = await created(client, ARTIFACTS, {"name": REF})
     before = await model(client)
     a = ids(before["artifacts"])["синт-акт"]
-    counts = {"processes": 2, "outputs_merged": 0, "flows_merged": 0}
+    counts = {"processes": 2, "outputs_merged": 0, "flows_merged": 0, **NO_GATES}
     assert await merged(client, ARTIFACTS, a, ref["id"]) == counts
     got = await model(client)
     assert got["outputs"] == [{**out, "name": REF, "artifact_id": ref["id"]}]
@@ -429,7 +431,7 @@ async def test_merge_parties(client: httpx.AsyncClient, users: dict[str, str]) -
     before = await model(client)
     bank, pao = ids(before["parties"])[BANK], ids(before["parties"])[BANK_PAO]
 
-    counts = {"processes": 2, "outputs_merged": 0, "flows_merged": 1}
+    counts = {"processes": 2, "outputs_merged": 0, "flows_merged": 1, **NO_GATES}
     assert await merged(client, PARTIES, pao, bank, dry_run=True) == counts
     assert await model(client) == before
     assert await merged(client, PARTIES, pao, bank) == counts
@@ -569,6 +571,7 @@ async def test_change_log_has_no_names(
         "processes": 0,
         "outputs_merged": 0,
         "flows_merged": 0,
+        **NO_GATES,
     }
     assert (await merged(client, PARTIES, supplier["id"], bank))["processes"] == 0
     spare = await created(client, ARTIFACTS, {"name": "Синт-Лишняя"})

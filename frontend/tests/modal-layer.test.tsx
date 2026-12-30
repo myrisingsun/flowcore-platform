@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useCallback, useMemo, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { focusableIn, trapTab } from '../src/components/ModalLayer'
-import { Button, CardList, Modal, type CardColumn } from '../src/components'
+import { Button, CardList, Input, Modal, Popover, type CardColumn } from '../src/components'
 import RESPONSIVE_CSS from '../src/components/ResponsiveTable.module.css?raw'
 
 /** Общие модальные слои и карточки строк (спринт 24, ревью): фокус, прокрутка, перерисовки. */
@@ -184,5 +184,53 @@ describe('ловушка Tab: элементы SVG в слое (узлы схе�
     expect(press().defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(el('first'))
     root.remove()
+  })
+})
+
+function ClearableField() {
+  const [value, setValue] = useState('')
+  return (
+    <Input
+      label="Поиск"
+      type="search"
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+      onClear={() => setValue('')}
+    />
+  )
+}
+
+function ClearableModal() {
+  const [open, setOpen] = useState(true)
+  return (
+    <Modal open={open} title="Окно" onClose={() => setOpen(false)}>
+      <ClearableField />
+    </Modal>
+  )
+}
+
+describe('Esc в поле с крестиком (`Input onClear`)', () => {
+  it.each([
+    ['окно', () => <ClearableModal />],
+    [
+      'всплывающее окно',
+      () => (
+        <Popover label="Открыть" title="Окно">
+          {() => <ClearableField />}
+        </Popover>
+      ),
+    ],
+  ])('%s: первое нажатие очищает поле, второе закрывает окно', async (_, ui) => {
+    render(ui())
+    const opener = screen.queryByRole('button', { name: 'Открыть' })
+    if (opener) await userEvent.click(opener)
+    const field = screen.getByRole('searchbox', { name: 'Поиск' })
+    await userEvent.type(field, 'Синт')
+    await userEvent.keyboard('{Escape}')
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: 'Окно' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

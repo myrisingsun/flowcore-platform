@@ -134,6 +134,16 @@ export const IconProcessModel = () => (
     <polyline points="9,9 9,13.25 11.5,13.25" />
   </Icon>
 )
+/** Матрица RACI — в макете иконки нет; таблица с шапкой и отметками ролей в стиле набора. */
+export const IconRaci = () => (
+  <Icon>
+    <rect x="2" y="2.5" width="14" height="13" rx="1.5" />
+    <line x1="2" y1="6.5" x2="16" y2="6.5" />
+    <line x1="6.5" y1="2.5" x2="6.5" y2="15.5" />
+    <line x1="8.75" y1="9.25" x2="10.75" y2="9.25" />
+    <line x1="11.75" y1="12.5" x2="13.75" y2="12.5" />
+  </Icon>
+)
 /** ИТ-системы — в макете иконки нет; монитор на подставке в стиле набора. */
 export const IconItSystems = () => (
   <Icon>
@@ -335,6 +345,22 @@ export const IconSidebar = () => (
     <rect x="2.5" y="3" width="13" height="12" rx="2" />
     <line x1="6.5" y1="3" x2="6.5" y2="15" />
     <polyline points="11.5,7 9.5,9 11.5,11" />
+  </Icon>
+)
+/** Скрыть панель страницы: полоса сверху и стрелка вверх. */
+export const IconPanelHide = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="13" height="12" rx="2" />
+    <line x1="2.5" y1="6.5" x2="15.5" y2="6.5" />
+    <polyline points="7,11.75 9,9.75 11,11.75" />
+  </Icon>
+)
+/** Показать панель страницы: стрелка вниз. */
+export const IconPanelShow = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="13" height="12" rx="2" />
+    <line x1="2.5" y1="6.5" x2="15.5" y2="6.5" />
+    <polyline points="7,9.75 9,11.75 11,9.75" />
   </Icon>
 )
 export const IconBell = () => (

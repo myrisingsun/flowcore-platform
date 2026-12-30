@@ -12,6 +12,7 @@ export function ConditionsField({
   value,
   onChange,
   disabled,
+  hint = 'Отметьте значения, при которых действует; ничего не отмечено — действует всегда.',
 }: {
   label: string
   /** условия в порядке справочника, значения — тоже */
@@ -19,6 +20,8 @@ export function ConditionsField({
   value: readonly number[]
   onChange: (next: number[]) => void
   disabled?: boolean
+  /** пояснение над значениями */
+  hint?: string
 }) {
   const checked = new Set(value)
   const toggle = (id: number, on: boolean) => {
@@ -34,9 +37,7 @@ export function ConditionsField({
         <p className={styles.muted}>Условий в справочнике нет — добавьте их в окне «Условия».</p>
       ) : (
         <>
-          <p className={styles.muted}>
-            Отметьте значения, при которых действует; ничего не отмечено — действует всегда.
-          </p>
+          <p className={styles.muted}>{hint}</p>
           {conditions.map((condition) => (
             <fieldset key={condition.id} className={styles.conditionGroup}>
               <legend>{condition.name}</legend>

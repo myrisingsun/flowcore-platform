@@ -91,7 +91,13 @@ const schema = (kind: DictionaryKind) =>
   })
 type Values = z.infer<ReturnType<typeof schema>>
 
-const NO_USAGE: ArtifactUsage = { creators: [], receivers: [], flows: 0, processes: [] }
+const NO_USAGE: ArtifactUsage = {
+  creators: [],
+  receivers: [],
+  flows: 0,
+  processes: [],
+  gates: [],
+}
 const NO_PARTY_USAGE: PartyUsage = { sendTo: [], receiveFrom: [], flows: 0, processes: [] }
 
 const isArtifactUsage = (u: ArtifactUsage | PartyUsage): u is ArtifactUsage => 'creators' in u
@@ -194,7 +200,7 @@ export function EntryDialog({ kind, entry, usage, entries, onClose }: EntryDialo
 
   const busy = save.isPending || remove.isPending || merge.isPending
   const { processes, flows } = impact(used)
-  const inUse = flows > 0 || (isArtifactUsage(used) && used.creators.length > 0)
+  const inUse = flows > 0 || (isArtifactUsage(used) && used.creators.length + used.gates.length > 0)
   const renaming = Boolean(entry) && name.trim() !== entry?.name
   const title = entry ? (artifacts ? 'Документ или информация' : 'Внешняя сторона') : 'Новая запись'
   const error = save.error ?? remove.error ?? merge.error
@@ -261,6 +267,12 @@ export function EntryDialog({ kind, entry, usage, entries, onClose }: EntryDialo
               <NumberLinks numbers={used.creators} />
               <span className={styles.usageTitle}>Получают</span>
               <ReceiverLinks receivers={used.receivers} />
+              {used.gates.length > 0 ? (
+                <>
+                  <span className={styles.usageTitle}>Нужны на гейтах</span>
+                  <span>{used.gates.join(', ')}</span>
+                </>
+              ) : null}
             </>
           ) : (
             <>
@@ -297,6 +309,19 @@ export function EntryDialog({ kind, entry, usage, entries, onClose }: EntryDialo
                   ? `склеится выходов ${preview.data.outputs_merged} и передач ${preview.data.flows_merged}`
                   : `склеится передач ${preview.data.flows_merged}`}
               </p>
+              {preview.data.gate_artifacts_merged > 0 ? (
+                <p className={styles.impact}>
+                  Обе записи стоят в одних и тех же гейтах: таких гейтов{' '}
+                  {preview.data.gate_artifacts_merged}. В каждом останется один артефакт вместо
+                  двух.
+                </p>
+              ) : null}
+              {preview.data.gate_sources_dropped > 0 ? (
+                <p className={styles.impact}>
+                  Процессы-источники у них разные в гейтах: {preview.data.gate_sources_dropped}. Там
+                  останется источник записи «{target.name}», второй будет снят.
+                </p>
+              ) : null}
               <p className={styles.impact}>
                 Эта запись будет удалена, её выходы и передачи перейдут к «{target.name}»
               </p>

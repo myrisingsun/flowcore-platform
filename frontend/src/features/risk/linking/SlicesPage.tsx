@@ -9,7 +9,7 @@ import {
   type RiskSliceTree,
   type RiskSlices,
 } from '../../../api/riskLinking'
-import { Card, Chip, Tabs } from '../../../components'
+import { Card, Chip, ControlPanel, Tabs } from '../../../components'
 import { ResponsiveTable } from '../../../components/ResponsiveTable'
 import { useContourPath } from '../../contour/useContour'
 import { dash } from '../matrix/model'
@@ -133,13 +133,15 @@ function Slices() {
   return (
     <div className={matrixStyles.page}>
       <PageHead title={TITLE} />
-      <Tabs
-        items={ROLES}
-        value={role}
-        onChange={(id) => set('role', id)}
-        label="Роль должности в риске"
-      />
-      <Tabs items={TREES} value={tree} onChange={(id) => set('tree', id)} label="Дерево" />
+      <ControlPanel active={0}>
+        <Tabs
+          items={ROLES}
+          value={role}
+          onChange={(id) => set('role', id)}
+          label="Роль должности в риске"
+        />
+        <Tabs items={TREES} value={tree} onChange={(id) => set('tree', id)} label="Дерево" />
+      </ControlPanel>
       <Card>
         <section className={matrixStyles.section} aria-label="Срез">
           <p className={matrixStyles.hint}>

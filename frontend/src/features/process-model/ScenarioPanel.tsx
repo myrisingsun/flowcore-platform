@@ -222,9 +222,12 @@ export interface ScenarioPanelProps {
   selection: Selection
   /** id применённого сохранённого сценария (`sc`) */
   applied: number | null
-  hide: boolean
+  /** «Скрыть неактивные»; null — в матрице RACI: неприменимых процессов там и так нет */
+  hide: boolean | null
   /** admin и пользователь: сохранение, правка и удаление сценариев */
   canEdit: boolean
+  /** раздел — над заголовком */
+  caption: string
   entry?: PanelEntry
   /** применить сохранённый сценарий */
   onApply: (id: number) => void
@@ -252,6 +255,7 @@ export function ScenarioPanel({
   applied,
   hide,
   canEdit,
+  caption,
   entry,
   onApply,
   onChoose,
@@ -270,13 +274,7 @@ export function ScenarioPanel({
       ? 'Свой выбор условий'
       : 'Условие не выбрано — показаны все ветви'
   return (
-    <Panel
-      label="Сценарий"
-      caption="Процессная модель"
-      title="Сценарий"
-      entry={entry}
-      onClose={onClose}
-    >
+    <Panel label="Сценарий" caption={caption} title="Сценарий" entry={entry} onClose={onClose}>
       <p className={styles.scenarioState} role="status">
         {status}
       </p>
@@ -357,14 +355,16 @@ export function ScenarioPanel({
                 }
               />
             ))}
-            <label className={page.check}>
-              <input
-                type="checkbox"
-                checked={hide}
-                onChange={(event) => onHide(event.target.checked)}
-              />
-              Скрыть неактивные
-            </label>
+            {hide === null ? null : (
+              <label className={page.check}>
+                <input
+                  type="checkbox"
+                  checked={hide}
+                  onChange={(event) => onHide(event.target.checked)}
+                />
+                Скрыть неактивные
+              </label>
+            )}
             {canEdit ? (
               <Button
                 variant="secondary"

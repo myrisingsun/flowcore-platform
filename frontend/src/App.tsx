@@ -130,7 +130,8 @@ export function App() {
           />
           <Route path="processes" element={<ProcessesPage />} />
           <Route path="process-owners" element={<ProcessOwnersPage />} />
-          <Route path="process-model" element={<ProcessModelPage />} />
+          <Route path="process-model" element={<ProcessModelPage section="model" />} />
+          <Route path="raci" element={<ProcessModelPage section="raci" />} />
           <Route path="process-dictionaries" element={<ProcessDictionariesPage />} />
           <Route path="maturity" element={<MaturityPage />} />
           <Route path="it-systems" element={<ItSystemsPage />} />

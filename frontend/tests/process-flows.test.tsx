@@ -499,8 +499,8 @@ describe('карточка процесса: вкладка «Входы и вы
       within(card)
         .getAllByRole('tab')
         .map((t) => t.textContent)
-        .slice(0, 2),
-    ).toEqual(['Основное', 'Входы и выходы'])
+        .slice(0, 3),
+    ).toEqual(['Основное', 'Этапы и роли', 'Входы и выходы'])
     expect(within(panel).getByRole('heading', { name: 'Выходы · 2' })).toBeInTheDocument()
     expect(within(panel).getByRole('heading', { name: 'Входы · 4' })).toBeInTheDocument()
 

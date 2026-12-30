@@ -21,6 +21,11 @@ function model(extra: Partial<ProcessModel> = {}): ProcessModel {
     conditions: [],
     process_conditions: [],
     scenarios: [],
+    stages: [],
+    gates: [],
+    process_stages: [],
+    process_roles: [],
+    owners_missing: [],
     ...extra,
   }
 }
@@ -122,14 +127,14 @@ describe('pointUsage and conditionUsage', () => {
             condition_id: 7,
             name: 'А',
             sort: 1,
-            uses: { processes: 0, flows: 0, scenarios: 0 },
+            uses: { processes: 0, flows: 0, scenarios: 0, gate_artifacts: 0 },
           },
           {
             id: 72,
             condition_id: 7,
             name: 'Б',
             sort: 2,
-            uses: { processes: 0, flows: 0, scenarios: 0 },
+            uses: { processes: 0, flows: 0, scenarios: 0, gate_artifacts: 0 },
           },
         ],
       },

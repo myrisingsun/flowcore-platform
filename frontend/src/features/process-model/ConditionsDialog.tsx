@@ -299,7 +299,8 @@ function DeleteValueModal({ value, onClose }: { value: ConditionValue; onClose: 
   )
 }
 
-const used = (counts: ApiUseCounts) => counts.processes + counts.flows + counts.scenarios > 0
+const used = (counts: ApiUseCounts) =>
+  counts.processes + counts.flows + counts.scenarios + (counts.gate_artifacts ?? 0) > 0
 
 /**
  * Удаление условия: сводка — процессов, связей и сценариев с его значениями (`/impact`);
@@ -326,7 +327,7 @@ function DeleteConditionModal({
   const remove = useMutation({
     mutationFn: (confirm: boolean) => deleteCondition(condition.id, confirm),
     onSuccess: async () => {
-      await invalidateProcessData(queryClient)
+      await invalidateProcessData(queryClient, PMK.conditionImpact(condition.id))
       toast.show('Условие удалено')
       onClose()
     },
@@ -370,7 +371,9 @@ function DeleteConditionModal({
           по этому условию — «Любое».
         </p>
       ) : (
-        <p className={styles.muted}>Условие не используется у процессов, связей и в сценариях.</p>
+        <p className={styles.muted}>
+          Условие не используется у процессов, связей, артефактов гейтов и в сценариях.
+        </p>
       )}
       {remove.error && !stale ? (
         <p role="alert" className={styles.error}>

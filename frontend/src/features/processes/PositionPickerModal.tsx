@@ -20,6 +20,13 @@ export interface RolePick {
   /** «Должность — Фамилия И.О.» для показа до сохранения */
   label: string
   via: { id: number; fio: string } | null
+  /** все ключи слитой должности */
+  keys: string[]
+  /** название должности и место «Блок — Департамент», без ФИО */
+  position: string
+  place: string
+  /** на должности никого нет */
+  vacant: boolean
 }
 
 interface Item {
@@ -88,6 +95,22 @@ function expandedFor(tree: PositionsTree, key: string | null): Set<string> {
     }),
   )
   return open
+}
+
+/** Место должности дерева: «Блок — Департамент». */
+function placeOf(tree: PositionsTree | undefined, position: TreePosition): string {
+  for (const dep of tree?.departments ?? [])
+    for (const block of dep.blocks)
+      if (block.positions.includes(position)) return `${block.name} — ${dep.name}`
+  return ''
+}
+
+/** Все ключи должности выбора по дереву; дерева или должности в нём нет — свои. */
+function keysOf(tree: PositionsTree | undefined, pick: RolePick): string[] {
+  for (const dep of tree?.departments ?? [])
+    for (const block of dep.blocks)
+      for (const p of block.positions) if (p.keys.includes(pick.key)) return p.keys
+  return pick.keys
 }
 
 /**
@@ -272,6 +295,7 @@ export function PositionPickerModal({
   currentKey,
   canClear,
   clearLabel = 'Очистить роль',
+  refuse,
   onPick,
   onClose,
 }: {
@@ -281,6 +305,8 @@ export function PositionPickerModal({
   canClear: boolean
   /** Подпись кнопки, снимающей значение (по умолчанию — для роли процесса) */
   clearLabel?: string
+  /** почему эту должность выбрать нельзя (уже выбрана); null — можно */
+  refuse?: (pick: RolePick) => string | null
   /** null — очистить роль */
   onPick: (pick: RolePick | null) => void
   onClose: () => void
@@ -293,14 +319,30 @@ export function PositionPickerModal({
     key: p.key,
     label: positionRoleValue(p),
     via: null,
+    keys: p.keys,
+    position: p.name,
+    place: placeOf(tree.data, p),
+    vacant: p.employees.length === 0,
   })
   const fromPerson = (p: OrgPerson): RolePick => ({
     key: p.key,
     label: personRoleValue(p),
     via: { id: p.id, fio: shortFio(p.fio) },
+    keys: [p.key],
+    position: p.position,
+    place: [p.block, p.department].filter(Boolean).join(' — '),
+    vacant: false,
   })
+  /** у сотрудника — один ключ; остальные ключи слитой должности — из дерева */
+  const refusalOf = (value: RolePick) =>
+    refuse?.({ ...value, keys: keysOf(tree.data, value) }) ?? null
+  const refusal = pick ? refusalOf(pick) : null
+  // без дерева повтор слитой должности не распознать
+  const waiting = refuse !== undefined && pick?.via != null && tree.isLoading
   const confirm = (value: RolePick | null) => {
-    onPick(value)
+    // двойной щелчок и Enter в дереве: окно остаётся, причина — под выбором
+    if (value && refusalOf(value)) return setPick(value)
+    onPick(value && { ...value, keys: keysOf(tree.data, value) })
     onClose()
   }
 
@@ -320,7 +362,7 @@ export function PositionPickerModal({
               {clearLabel}
             </Button>
           ) : null}
-          <Button disabled={!pick} onClick={() => confirm(pick)}>
+          <Button disabled={!pick || refusal !== null || waiting} onClick={() => confirm(pick)}>
             Выбрать
           </Button>
         </>
@@ -375,6 +417,11 @@ export function PositionPickerModal({
           <span className={styles.muted}>Должность не выбрана</span>
         )}
       </p>
+      {refusal ? (
+        <p role="alert" className={styles.error}>
+          {refusal}
+        </p>
+      ) : null}
     </Modal>
   )
 }

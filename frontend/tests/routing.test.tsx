@@ -52,6 +52,7 @@ describe('раздел «Процессная модель»', () => {
         .map((a) => a.textContent)
       expect(links.indexOf('Владельцы процессов')).toBe(links.indexOf('Карта процессов') + 1)
       expect(links.indexOf('Процессная модель')).toBe(links.indexOf('Владельцы процессов') + 1)
+      expect(links.indexOf('Матрица RACI')).toBe(links.indexOf('Процессная модель') + 1)
       expect(within(menu).getByRole('link', { name: 'Процессная модель' })).toHaveAttribute(
         'href',
         `/${contour}/process-model`,

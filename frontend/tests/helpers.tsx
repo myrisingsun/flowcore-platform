@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -140,3 +140,59 @@ export async function processTab(card: HTMLElement, tab: string): Promise<HTMLEl
   await userEvent.click(within(card).getByRole('tab', { name: tab }))
   return within(card).getByRole('tabpanel', { name: tab })
 }
+
+// ---------- панель настроек «Процессной модели» (спринт 55, ADR-44) ----------
+
+type ModelWindow = 'Подсветка' | 'Вид' | 'Ещё'
+const modelWindow = (name: ModelWindow) => screen.queryByRole('dialog', { name })
+
+/** Закрыть открытое окно панели настроек. */
+export function closeModelWindow() {
+  for (const name of ['Подсветка', 'Вид', 'Ещё'] as const)
+    if (modelWindow(name))
+      fireEvent.click(screen.getByRole('button', { name: `Закрыть «${name}»` }))
+}
+
+/** Окно панели настроек, как у пользователя, — одно: другое закрывается. */
+export function openModelWindow(name: ModelWindow): HTMLElement {
+  if (!modelWindow(name)) {
+    closeModelWindow()
+    fireEvent.click(screen.getByRole('button', { name }))
+  }
+  return screen.getByRole('dialog', { name })
+}
+
+const HIGHLIGHT = ['Подсветить по', 'Направление', 'Владелец', 'Подразделение', 'Контрольная точка']
+/** Список по подписи; списки подсветки — в окне «Подсветка». */
+export function modelCombo(name: string): HTMLElement {
+  if (HIGHLIGHT.includes(name)) openModelWindow('Подсветка')
+  return screen.getByRole('combobox', { name })
+}
+/** Галочка и вид узла — в окне «Вид». */
+export function modelField(name: string): HTMLElement {
+  return within(openModelWindow('Вид')).getByRole('checkbox', { name })
+}
+export function modelRadio(name: string): HTMLElement {
+  return within(openModelWindow('Вид')).getByRole('radio', { name })
+}
+
+/** Боковая панель из окна «Ещё». */
+export async function openModelPanel(name: 'Контрольные точки' | 'Проверка модели') {
+  // у «Проверки модели» в названии — число замечаний (спринт 62)
+  const item = new RegExp(`^${name}( · \\d+)?$`)
+  await userEvent.click(within(openModelWindow('Ещё')).getByRole('button', { name: item }))
+  return screen.findByRole('complementary', { name })
+}
+
+/** Справочник точек — из панели «Контрольные точки». */
+export async function openPointsDictionary() {
+  const side = await openModelPanel('Контрольные точки')
+  await userEvent.click(within(side).getByRole('button', { name: 'Справочник точек' }))
+  return screen.findByRole('dialog', { name: 'Справочник контрольных точек' })
+}
+
+/** Метки включённых настроек в строке состояния. */
+export const modelChips = () =>
+  screen
+    .queryAllByRole('button', { name: /^Сбросить: / })
+    .map((b) => b.getAttribute('aria-label')?.slice(10))

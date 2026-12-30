@@ -96,10 +96,11 @@ def test_format_cell_round_trip() -> None:
 def test_comments_and_uses_text() -> None:
     assert counts_comment(2, 1) == "условия: +2 −1"
     assert flow_comment(7, 0, 3) == "связь №7, условия: +0 −3"
-    uses = {"processes": 2, "flows": 0, "scenarios": 1}
-    assert (
-        uses_text("Значение", uses) == "Значение используется: процессов 2, связей 0, сценариев 1"
-    )
+    uses = {"processes": 2, "flows": 0, "scenarios": 1, "gate_artifacts": 0}
+    text = "Значение используется: процессов 2, связей 0, сценариев 1"
+    assert uses_text("Значение", uses) == text
+    gates = {**uses, "gate_artifacts": 3}  # спринт 56: только когда есть
+    assert uses_text("Значение", gates) == f"{text}, артефактов гейтов 3"
 
 
 def raw(**over: Any) -> dict[str, Any]:

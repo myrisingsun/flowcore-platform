@@ -341,7 +341,8 @@ export interface paths {
          *     (report.conditions); столбец «Условия» листов «Бизнес-процессы» и «Входы и выходы»
          *     задаёт условия процессов и связей (столбца нет — условия сохраняются, conditions
          *     в kept_columns; ошибка в ячейке процесса — предупреждение, в строке связи — связи
-         *     не применяются).
+         *     не применяются). Лист «Роли» (ADR-46) заменяет роли процессов карты (report.roles);
+         *     снимаемые роли входят в removed_fingerprint.
          */
         post: operations["upload_processes_api_v1_imports_processes_post"];
         delete?: never;
@@ -1143,6 +1144,12 @@ export interface paths {
          *     trigger_flow_id (ADR-25): id входа этого процесса — он становится триггером, отметка
          *     с других входов снимается (не вход процесса — 422), null — триггера-входа нет; в истории
          *     правок не отражается, в журнале — номер связи.
+         *     stages (ADR-45): интервалы этапов заменяют текущие, [] — этапов нет; версия в истории
+         *     правок — номера этапов («2; 4–5»). 422 — тип процессов (уровень 1), конец интервала раньше
+         *     начала, интервалы пересекаются; 404 — этапа нет в контуре.
+         *     roles (ADR-46): набор {role, position_key} заменяет текущий, [] — ролей нет; версия
+         *     в истории правок. 422 — роль owner (владелец — owner_key), тип процессов, должность дважды
+         *     в одной роли, новая должность вне текущей оргструктуры контура.
          */
         patch: operations["edit_process_api_v1_processes__number__patch"];
         trace?: never;
@@ -1401,11 +1408,88 @@ export interface paths {
          *     — condition_value_ids у связей. Выходы процессов (порядок номеров, затем sort, id);
          *     передача выхода — output_id у связи. Справочники «Документы и информация» и «Внешние
          *     стороны» (sort, id); ссылки — artifact_id у выхода и связи, source_party_id /
-         *     target_party_id у связи.
+         *     target_party_id у связи. Этапы проекта и гейты по порядку, артефакты — у гейта; этапы
+         *     процессов (порядок номеров). Роли процессов — исполняет, участвует, информируется; тексты
+         *     ролей содержат ФИО. owners_missing — процессы, чей владелец не найден в текущей
+         *     оргструктуре.
          */
         get: operations["process_model_api_v1_process_model_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Process Structure
+         * @description Управленческая структура контура для сетки «Этапы и гейты»: блок → направление →
+         *     должность с ФИО (ADR-07) или признаком вакансии. Любая роль контура, без почты и телефона.
+         *     keys должности — все её ключи: по ним соединяются роли, владельцы и ответственные из
+         *     GET /process-model и /processes. Оргструктуры нет — import = null, blocks пуст.
+         */
+        get: operations["process_structure_api_v1_process_model_structure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/raci.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Raci Xlsx
+         * @description Матрица RACI в Excel — строки и столбцы как на экране при том же уровне, сценарии,
+         *     участниках и флажках; у должностей — с ФИО (ADR-07). Любая роль контура. who — отмеченный
+         *     узел раскрывается до level, узел этого уровня или глубже — сам столбец; строки — процессы,
+         *     где у участников есть роль. Участник, которого нет в оргструктуре, пропускается; не найден
+         *     ни один — файл с пояснением. rows=stages — процесс под каждым своим этапом, rows=gates — ещё
+         *     гейты и их обязательные в сценарии документы с ролями процесса-источника; итоги считают
+         *     каждый процесс один раз. 422: неизвестный уровень или вид строк, неверный этап, сценарий
+         *     вместе со значениями, значение или условие дважды; больше 30 участников, неверный формат или
+         *     повтор; 404 — сценария, значения или этапа нет в контуре.
+         */
+        get: operations["raci_xlsx_api_v1_process_model_raci_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/roles/fill-from-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fill Roles
+         * @description «Участвует» — участникам функциональной матрицы, у которых в процессе ещё нет роли
+         *     (владелец — тоже роль). Прежние роли не меняются, повторный запуск ничего не добавляет.
+         *     dry_run — предпросмотр без записи; применение считает заново. Контур, где матрица
+         *     не связана с должностями (УК), — 422.
+         */
+        post: operations["fill_roles_api_v1_process_model_roles_fill_from_matrix_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1719,8 +1803,9 @@ export interface paths {
         };
         /**
          * Dictionary Template
-         * @description Шаблон справочника (artifacts, parties, points, conditions): один лист, шапка по
-         *     столбцам справочника и его текущие записи (у условий — строка на значение). Любая роль
+         * @description Шаблон справочника (artifacts, parties, points, conditions, stages): один лист (у stages —
+         *     «Этапы», «Гейты», «Артефакты гейтов»), шапка по столбцам справочника и его текущие записи
+         *     (у условий — строка на значение). Любая роль
          *     контура; no-store.
          */
         get: operations["dictionary_template_api_v1_process_model_dictionaries__kind__template_xlsx_get"];
@@ -1748,8 +1833,165 @@ export interface paths {
          *     отсутствующий столбец — поле не меняется; разные значения поля у одной записи в файле —
          *     conflict. dry_run=true — сводка без записи (200); применение — 201. Нет листа с шапкой
          *     справочника — 422; ошибки строк при применении — 422 (errors в теле), ничего не записано.
+         *     stages: обязателен лист «Этапы»; у ошибок — sheet, счётчики по листам — sheets.
          */
         post: operations["import_dictionary_api_v1_process_model_dictionaries__kind__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Stage
+         * @description Новый этап проекта — последним по порядку. 409 — такой этап уже есть; 422 — в контуре
+         *     уже 50 этапов.
+         */
+        post: operations["create_stage_api_v1_process_model_dictionaries_stages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/stages/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Stages
+         * @description Новый порядок этапов. 409: ids — не все этапы контура; порядок сделал бы интервал
+         *     процесса перевёрнутым или пересекающимся — номера процессов в detail и поле processes.
+         */
+        put: operations["reorder_stages_api_v1_process_model_dictionaries_stages_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/stages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Stage
+         * @description Удаление этапа. На нём идут процессы или у него есть гейт и нет ?confirm=true — 409:
+         *     detail «Этап используется: процессов N, гейтов M», поля processes, gates, artifacts.
+         *     С подтверждением этап уходит из интервалов процессов (край сдвигается, интервал из одного
+         *     этапа удаляется), гейт удаляется с артефактами.
+         */
+        delete: operations["delete_stage_api_v1_process_model_dictionaries_stages__id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Stage
+         * @description Правка названия и описания. 404 — этапа нет в контуре; 409 — название занято.
+         */
+        patch: operations["update_stage_api_v1_process_model_dictionaries_stages__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/stages/{id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stage Impact
+         * @description Сводка перед удалением этапа: затронутых процессов, гейтов и артефактов гейта.
+         */
+        get: operations["stage_impact_api_v1_process_model_dictionaries_stages__id__impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Gate
+         * @description Новый гейт этапа. 404 — этапа нет в контуре; 409 — у этапа уже есть гейт, код занят.
+         */
+        post: operations["create_gate_api_v1_process_model_dictionaries_gates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/gates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Gate
+         * @description Удаление гейта. Есть артефакты и нет ?confirm=true — 409 (поле artifacts — их число).
+         */
+        delete: operations["delete_gate_api_v1_process_model_dictionaries_gates__id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Gate
+         * @description Правка гейта: переданные поля заменяются. 404 — гейта или этапа нет в контуре; 409 —
+         *     у этапа уже есть гейт, код занят.
+         */
+        patch: operations["update_gate_api_v1_process_model_dictionaries_gates__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/process-model/dictionaries/gates/{id}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Gate Artifacts
+         * @description Артефакты гейта по порядку (до 100) заменяют текущие; ответ — гейт. 422: артефакт
+         *     дважды; источник — тип процессов или его нет в перечне (уже сохранённый источник
+         *     повторно не проверяется); значение условия дважды. 404 — гейта или значения нет.
+         */
+        put: operations["replace_gate_artifacts_api_v1_process_model_dictionaries_gates__id__artifacts_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5480,7 +5722,8 @@ export interface components {
         };
         /**
          * ConditionImpactOut
-         * @description Сводка перед удалением условия: процессов, связей и сценариев с его значениями.
+         * @description Сводка перед удалением условия: процессов, связей, сценариев и артефактов гейтов с его
+         *     значениями.
          */
         ConditionImpactOut: {
             /** Processes */
@@ -5489,6 +5732,11 @@ export interface components {
             flows: number;
             /** Scenarios */
             scenarios: number;
+            /**
+             * Gate Artifacts
+             * @default 0
+             */
+            gate_artifacts: number;
         };
         /**
          * ConditionIn
@@ -5566,6 +5814,11 @@ export interface components {
             flows: number;
             /** Scenarios */
             scenarios: number;
+            /**
+             * Gate Artifacts
+             * @default 0
+             */
+            gate_artifacts: number;
         };
         /** ConditionValueIn */
         ConditionValueIn: {
@@ -5575,7 +5828,7 @@ export interface components {
         /**
          * ConditionValueOut
          * @description Значение условия (спринт 39, ADR-29). name — свободный текст (no-store). uses — где
-         *     выбрано: процессов, связей, сценариев.
+         *     выбрано: процессов, связей, сценариев, артефактов гейтов.
          */
         ConditionValueOut: {
             /** Id */
@@ -5763,7 +6016,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "artifacts" | "parties" | "points" | "conditions";
+            kind: "artifacts" | "parties" | "points" | "conditions" | "stages";
             /** Created */
             created: number;
             /** Updated */
@@ -5772,17 +6025,34 @@ export interface components {
             unchanged: number;
             /** Errors */
             errors: components["schemas"]["DictionaryRowError"][];
+            /** Sheets */
+            sheets?: components["schemas"]["DictionarySheetCounts"][] | null;
         };
         /**
          * DictionaryRowError
          * @description Ошибка строки файла справочника: номер строки листа и код (empty_name, name_too_long,
-         *     bad_kind, description_too_long, separators, conflict, limit), без значений ячеек.
+         *     bad_kind, description_too_long, separators, conflict, limit; у этапов и гейтов — ещё коды
+         *     services.stage_import), без значений ячеек. sheet — название листа, только у этапов
+         *     и гейтов (в файле три листа).
          */
         DictionaryRowError: {
             /** Row */
             row: number;
             /** Code */
             code: string;
+            /** Sheet */
+            sheet?: string | null;
+        };
+        /** DictionarySheetCounts */
+        DictionarySheetCounts: {
+            /** Sheet */
+            sheet: string;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Unchanged */
+            unchanged: number;
         };
         /**
          * DistributionIn
@@ -6025,6 +6295,94 @@ export interface components {
             driver_text: string | null;
             /** Requirements */
             requirements: string | null;
+        };
+        /**
+         * GateArtifactIn
+         * @description name — название записи «Документы и информация»: найдётся без учёта регистра
+         *     и пробелов или будет создана.
+         */
+        GateArtifactIn: {
+            /** Name */
+            name: string;
+            /** Source Number */
+            source_number?: string | null;
+            /**
+             * Condition Value Ids
+             * @default []
+             */
+            condition_value_ids: number[];
+        };
+        /**
+         * GateArtifactOut
+         * @description Артефакт гейта: name — название записи «Документы и информация» artifact_id;
+         *     source_number — процесс-источник (null — не указан), source_missing — его нет в перечне;
+         *     condition_value_ids — условия, пусто — обязателен всегда.
+         */
+        GateArtifactOut: {
+            /** Id */
+            id: number;
+            /** Artifact Id */
+            artifact_id: number;
+            /** Name */
+            name: string;
+            /** Source Number */
+            source_number: string | null;
+            /** Source Missing */
+            source_missing: boolean;
+            /** Condition Value Ids */
+            condition_value_ids: number[];
+        };
+        /**
+         * GateArtifactsIn
+         * @description Артефакты гейта по порядку: заменяют текущие.
+         */
+        GateArtifactsIn: {
+            /** Items */
+            items: components["schemas"]["GateArtifactIn"][];
+        };
+        /** GateIn */
+        GateIn: {
+            /** Stage Id */
+            stage_id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Decided By */
+            decided_by?: string | null;
+        };
+        /**
+         * GateOut
+         * @description Гейт, которым завершается этап stage_id. code, name и decided_by («кто принимает
+         *     решение») — свободные тексты (no-store).
+         */
+        GateOut: {
+            /** Id */
+            id: number;
+            /** Stage Id */
+            stage_id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Artifacts */
+            artifacts: components["schemas"]["GateArtifactOut"][];
+        };
+        /**
+         * GatePatch
+         * @description Правка гейта: переданные поля заменяются (null у decided_by — очистить).
+         */
+        GatePatch: {
+            /** Stage Id */
+            stage_id?: number | null;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Decided By */
+            decided_by?: string | null;
         };
         /**
          * GroupResultOut
@@ -7187,7 +7545,10 @@ export interface components {
          * @description Сводка объединения (и предпросмотра): processes — процессов затронуто (у выхода — его
          *     процесс, у передачи — источник-процесс, иначе получатель); outputs_merged — выходов,
          *     склеенных с выходом итоговой записи у того же процесса; flows_merged — передач, склеенных
-         *     с передачей итоговой записи с теми же концами.
+         *     с передачей итоговой записи с теми же концами; gate_artifacts — артефактов гейтов с этой
+         *     записью (у внешних сторон — 0); gate_artifacts_merged — из них склеенных с артефактом
+         *     итоговой записи в том же гейте; gate_sources_dropped — склеек, при которых снимается
+         *     процесс-источник: у обоих артефактов он указан и разный, остаётся источник итоговой записи.
          */
         MergeOut: {
             /** Processes */
@@ -7196,6 +7557,21 @@ export interface components {
             outputs_merged: number;
             /** Flows Merged */
             flows_merged: number;
+            /**
+             * Gate Artifacts
+             * @default 0
+             */
+            gate_artifacts: number;
+            /**
+             * Gate Artifacts Merged
+             * @default 0
+             */
+            gate_artifacts_merged: number;
+            /**
+             * Gate Sources Dropped
+             * @default 0
+             */
+            gate_sources_dropped: number;
         };
         /**
          * OrderPreviewOut
@@ -7843,9 +8219,9 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "owner" | "participant" | "process_owner" | "process_manager" | "process_methodologist";
+            role: "owner" | "participant" | "process_owner" | "process_executor" | "process_participant" | "process_informed" | "process_manager" | "process_methodologist";
             /** Roles */
-            roles: ("owner" | "participant" | "process_owner" | "process_manager" | "process_methodologist")[];
+            roles: ("owner" | "participant" | "process_owner" | "process_executor" | "process_participant" | "process_informed" | "process_manager" | "process_methodologist")[];
         };
         /** PositionResultOut */
         PositionResultOut: {
@@ -8125,7 +8501,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "name" | "owner" | "manager" | "methodologist" | "map_code" | "business_unit" | "responsible_unit" | "it_level" | "direction" | "note" | "duration" | "trigger";
+            field: "name" | "owner" | "manager" | "methodologist" | "map_code" | "business_unit" | "responsible_unit" | "it_level" | "direction" | "note" | "duration" | "trigger" | "stages" | "roles";
             /** Version */
             version: number;
             /** Old Value */
@@ -8289,6 +8665,21 @@ export interface components {
             control_points: number;
             /** Conditions */
             conditions: number;
+            /**
+             * Stages
+             * @default 0
+             */
+            stages: number;
+            /**
+             * Gate Artifacts
+             * @default 0
+             */
+            gate_artifacts: number;
+            /**
+             * Roles
+             * @default 0
+             */
+            roles: number;
             /** Diagrams */
             diagrams: number;
         };
@@ -8311,8 +8702,9 @@ export interface components {
          * ProcessImportResult
          * @description Ответ POST /imports/processes: при dry_run — предпросмотр без записи (id = null,
          *     перечень и история загрузок не меняются). removed_fingerprint — отпечаток удаляемых
-         *     номеров (report.removed), связей (report.flows.removed_items) и привязок контрольных точек
-         *     (report.control_points.removed_items); удалений нет — null:
+         *     номеров (report.removed), связей (report.flows.removed_items), привязок контрольных точек
+         *     (report.control_points.removed_items) и снимаемых ролей (report.roles.removed); удалений
+         *     нет — null:
          *     загрузка с удалениями применяется только с ?confirm_removed= этим значением.
          */
         ProcessImportResult: {
@@ -8450,6 +8842,16 @@ export interface components {
             process_conditions: components["schemas"]["ProcessConditionsOut"][];
             /** Scenarios */
             scenarios: components["schemas"]["ScenarioOut"][];
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /** Gates */
+            gates: components["schemas"]["GateOut"][];
+            /** Process Stages */
+            process_stages: components["schemas"]["ProcessStagesOut"][];
+            /** Process Roles */
+            process_roles: components["schemas"]["ProcessRolesOut"][];
+            /** Owners Missing */
+            owners_missing: components["schemas"]["ProcessOwnerMissingOut"][];
         };
         /** ProcessNextNumberOut */
         ProcessNextNumberOut: {
@@ -8533,6 +8935,16 @@ export interface components {
              */
             roles_meta: components["schemas"]["ProcessRoleMeta"][];
             /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["ProcessStageOut"][];
+            /**
+             * Roles
+             * @default []
+             */
+            roles: components["schemas"]["ProcessRoleOut"][];
+            /**
              * Children
              * @default []
              */
@@ -8610,6 +9022,29 @@ export interface components {
              * @default []
              */
             roles_meta: components["schemas"]["ProcessRoleMeta"][];
+            /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["ProcessStageOut"][];
+            /**
+             * Roles
+             * @default []
+             */
+            roles: components["schemas"]["ProcessRoleOut"][];
+        };
+        /**
+         * ProcessOwnerMissingOut
+         * @description Процесс, чей владелец не найден в текущей оргструктуре: position_key и label —
+         *     пропавшая должность, null — владелец записан текстом без должности.
+         */
+        ProcessOwnerMissingOut: {
+            /** Process Number */
+            process_number: string;
+            /** Position Key */
+            position_key: string | null;
+            /** Label */
+            label: string | null;
         };
         /**
          * ProcessOwnerRow
@@ -8660,7 +9095,9 @@ export interface components {
          *     переданные поля заменяются (все поля карточки, кроме номера, родителя и типа); название
          *     не пустое, единица срока не null. trigger_flow_id (ADR-25): id входа процесса — он
          *     становится триггером, null — триггера-входа нет, ключа нет — без изменений; не поле
-         *     истории правок.
+         *     истории правок. stages (ADR-45): интервалы этапов — заменяют текущие, [] — этапов нет,
+         *     ключа нет — без изменений; порядок в списке не важен. roles (ADR-46): набор «роль —
+         *     должность» — так же заменяет текущий.
          */
         ProcessPatch: {
             /** Map Code */
@@ -8696,6 +9133,10 @@ export interface components {
             name?: string | null;
             /** Trigger Flow Id */
             trigger_flow_id?: number | null;
+            /** Stages */
+            stages?: components["schemas"]["ProcessStageIn"][] | null;
+            /** Roles */
+            roles?: components["schemas"]["ProcessRoleIn"][] | null;
         };
         /** ProcessPointIn */
         ProcessPointIn: {
@@ -8871,6 +9312,41 @@ export interface components {
              *     }
              */
             conditions: components["schemas"]["ProcessConditionsReport"];
+            /**
+             * @default {
+             *       "processes_changed": 0,
+             *       "changed": [],
+             *       "warnings": []
+             *     }
+             */
+            stages: components["schemas"]["ProcessStagesReport"];
+            /**
+             * @default {
+             *       "sheet": false,
+             *       "applied": false,
+             *       "added": 0,
+             *       "removed": 0,
+             *       "processes_changed": 0,
+             *       "changed": [],
+             *       "errors": []
+             *     }
+             */
+            roles: components["schemas"]["ProcessRolesReport"];
+        };
+        /**
+         * ProcessRoleIn
+         * @description Роль должности в процессе (ADR-46). position_key — ключ должности последней загрузки
+         *     оргструктуры контура (или уже сохранённый в этой роли). role = owner отклоняется с 422:
+         *     владелец — поле owner_key. ФИО не принимается.
+         */
+        ProcessRoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "executor" | "participant" | "informed" | "owner";
+            /** Position Key */
+            position_key: string;
         };
         /**
          * ProcessRoleMeta
@@ -8897,6 +9373,115 @@ export interface components {
             /** Via At */
             via_at?: string | null;
         };
+        /**
+         * ProcessRoleOut
+         * @description Роль должности в процессе; text — ФИО (ADR-15).
+         */
+        ProcessRoleOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "executor" | "participant" | "informed";
+            /** Position Key */
+            position_key: string;
+            /** Keys */
+            keys: string[];
+            /** Position */
+            position: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** In Orgchart */
+            in_orgchart: boolean;
+            /** Vacant */
+            vacant: boolean;
+        };
+        /**
+         * ProcessRoleRowError
+         * @description Ошибка строки листа «Роли»: код без значений ячеек. Коды: bad_header (у листа с этим
+         *     названием не распознана шапка), number_not_text (номер процесса — число или дата),
+         *     bad_number, type_role (номер типа — уровень 1), no_process (процесса нет в карте),
+         *     no_position, unknown_position (такой должности нет в оргструктуре), ambiguous_position
+         *     (подпись подходит к нескольким должностям), no_role, role_not_text (роль — число или дата),
+         *     bad_role, owner_role (владелец задаётся на листе «Бизнес-процессы»), duplicate (та же
+         *     должность в той же роли процесса), too_many (больше 1000 ролей у процесса).
+         */
+        ProcessRoleRowError: {
+            /** Row */
+            row: number;
+            /** Code */
+            code: string;
+        };
+        /**
+         * ProcessRolesChanged
+         * @description Процесс с новым набором ролей: сколько ролей добавлено и снято.
+         */
+        ProcessRolesChanged: {
+            /** Number */
+            number: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
+        /**
+         * ProcessRolesOut
+         * @description Роли процесса (ADR-46); process_missing — процесса нет в перечне.
+         */
+        ProcessRolesOut: {
+            /** Process Number */
+            process_number: string;
+            /** Roles */
+            roles: components["schemas"]["ProcessRoleOut"][];
+            /** Process Missing */
+            process_missing: boolean;
+        };
+        /**
+         * ProcessRolesReport
+         * @description Лист «Роли» (спринт 57, ADR-46): заменяет роли процессов карты, процесс без строк
+         *     остаётся без ролей. sheet = false — листа нет, роли не тронуты; applied = false при листе —
+         *     ошибка в строке или шапке (errors), роли не изменены. changed — изменённые процессы,
+         *     в предпросмотре тоже. Без подписей должностей и ФИО.
+         */
+        ProcessRolesReport: {
+            /**
+             * Sheet
+             * @default false
+             */
+            sheet: boolean;
+            /**
+             * Applied
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
+            /**
+             * Processes Changed
+             * @default 0
+             */
+            processes_changed: number;
+            /**
+             * Changed
+             * @default []
+             */
+            changed: components["schemas"]["ProcessRolesChanged"][];
+            /**
+             * Errors
+             * @default []
+             */
+            errors: components["schemas"]["ProcessRoleRowError"][];
+        };
         /** ProcessRowError */
         ProcessRowError: {
             /** Row */
@@ -8905,6 +9490,91 @@ export interface components {
             number: string | null;
             /** Error */
             error: string;
+        };
+        /**
+         * ProcessStageIn
+         * @description Интервал этапов процесса «с этапа — по этап» включительно (ADR-45).
+         */
+        ProcessStageIn: {
+            /** From Stage Id */
+            from_stage_id: number;
+            /** To Stage Id */
+            to_stage_id: number;
+        };
+        /**
+         * ProcessStageOut
+         * @description Интервал этапов процесса; «index из total» — номер повтора по порядку начала.
+         */
+        ProcessStageOut: {
+            /** From Stage Id */
+            from_stage_id: number;
+            /** To Stage Id */
+            to_stage_id: number;
+            /** Index */
+            index: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ProcessStagesChanged
+         * @description Процесс с новыми этапами: было и стало номерами этапов («2; 4–5»), null — этапов нет.
+         */
+        ProcessStagesChanged: {
+            /** Number */
+            number: string;
+            /** Old */
+            old: string | null;
+            /** New */
+            new: string | null;
+        };
+        /**
+         * ProcessStagesOut
+         * @description Этапы процесса (как ProcessOut.stages); process_missing — процесса нет в перечне.
+         */
+        ProcessStagesOut: {
+            /** Process Number */
+            process_number: string;
+            /** Intervals */
+            intervals: components["schemas"]["ProcessStageOut"][];
+            /** Process Missing */
+            process_missing: boolean;
+        };
+        /**
+         * ProcessStagesReport
+         * @description Столбец «Этапы» листа «Бизнес-процессы» (спринт 56, ADR-45): processes_changed —
+         *     процессов с новыми этапами (столбца нет — этапы сохранены, код stages в kept_columns),
+         *     changed — какие это процессы, в предпросмотре тоже: номера в файле читаются по текущему
+         *     порядку этапов, и файл, выгруженный до перестановки, назначит другие этапы.
+         *     warnings — этапы процесса number не изменены: bad_stages — ошибка записи, конец раньше
+         *     начала или пересечение; unknown_stage — этапа с таким номером нет; type_stages — у типа
+         *     процессов (уровень 1) этапов не бывает.
+         */
+        ProcessStagesReport: {
+            /**
+             * Processes Changed
+             * @default 0
+             */
+            processes_changed: number;
+            /**
+             * Changed
+             * @default []
+             */
+            changed: components["schemas"]["ProcessStagesChanged"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["ConditionRowWarning"][];
+        };
+        /**
+         * ProcessStructureOut
+         * @description Управленческая структура последней загрузки контура для сетки процессной модели
+         *     (ADR-48). import = null — оргструктура не загружена, blocks пуст.
+         */
+        ProcessStructureOut: {
+            import: components["schemas"]["OrgChartImport"] | null;
+            /** Blocks */
+            blocks: components["schemas"]["StructureBlock"][];
         };
         /**
          * ProcessTriggerInput
@@ -13627,6 +14297,38 @@ export interface components {
             /** Requires Control Confirmation */
             requires_control_confirmation: boolean;
         };
+        /** RolesFillItem */
+        RolesFillItem: {
+            /** Process Number */
+            process_number: string;
+            /** Process Name */
+            process_name: string;
+            /** Position Key */
+            position_key: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * RolesFillOut
+         * @description Заполнение «участвует» из функциональной матрицы (ADR-46): при dry_run — что будет
+         *     добавлено, иначе — что добавлено.
+         */
+        RolesFillOut: {
+            /** Roles */
+            roles: number;
+            /** Processes */
+            processes: number;
+            /** Rows Unlinked */
+            rows_unlinked: number;
+            /** Positions Missing */
+            positions_missing: number;
+            /** Processes Missing */
+            processes_missing: number;
+            /** Type Links */
+            type_links: number;
+            /** Items */
+            items: components["schemas"]["RolesFillItem"][];
+        };
         /** ScenarioIn */
         ScenarioIn: {
             /** Name */
@@ -13703,6 +14405,99 @@ export interface components {
             value?: number | string | null;
             /** Comment */
             comment?: string | null;
+        };
+        /**
+         * StageImpactOut
+         * @description Сводка перед удалением этапа: процессов, в чьи интервалы он входит, гейтов (0 или 1)
+         *     и артефактов гейта.
+         */
+        StageImpactOut: {
+            /** Processes */
+            processes: number;
+            /** Gates */
+            gates: number;
+            /** Artifacts */
+            artifacts: number;
+        };
+        /**
+         * StageIn
+         * @description Новый этап — последним; название уникально в контуре без учёта регистра и пробелов.
+         */
+        StageIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * StageOrderIn
+         * @description Новый порядок: id всех этапов контура, каждый один раз.
+         */
+        StageOrderIn: {
+            /** Ids */
+            ids: number[];
+        };
+        /**
+         * StageOut
+         * @description Этап проекта контура (спринт 56, ADR-45). name и description — свободные тексты
+         *     (no-store).
+         */
+        StageOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+        };
+        /**
+         * StagePatch
+         * @description Правка этапа: переданные поля заменяются (null у описания — очистить).
+         */
+        StagePatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * StructureBlock
+         * @description Верхний уровень структуры — столбец «Департамент».
+         */
+        StructureBlock: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Directions */
+            directions: components["schemas"]["StructureDirection"][];
+        };
+        /**
+         * StructureDirection
+         * @description Направление — столбец «Блок / направление».
+         */
+        StructureDirection: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Positions */
+            positions: components["schemas"]["StructurePosition"][];
+        };
+        /** StructurePosition */
+        StructurePosition: {
+            /** Key */
+            key: string;
+            /** Keys */
+            keys: string[];
+            /** Name */
+            name: string;
+            /** Employees */
+            employees: components["schemas"]["OrgTreeEmployee"][];
+            /** Vacant */
+            vacant: boolean;
         };
         /** SubdivisionNode */
         SubdivisionNode: {
@@ -14630,7 +15425,7 @@ export interface operations {
                 "X-Contour"?: ("developer" | "mc") | null;
             };
             path: {
-                kind: "org" | "processes" | "fm" | "it-systems" | "legal" | "artifacts" | "parties" | "points" | "conditions" | "risks" | "request" | "diagram";
+                kind: "org" | "processes" | "fm" | "it-systems" | "legal" | "artifacts" | "parties" | "points" | "conditions" | "stages" | "risks" | "request" | "diagram";
             };
             cookie?: {
                 access_token?: string | null;
@@ -16891,6 +17686,124 @@ export interface operations {
             };
         };
     };
+    process_structure_api_v1_process_model_structure_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessStructureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    raci_xlsx_api_v1_process_model_raci_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description Столбцы: блок, направление или должность */
+                level: "block" | "direction" | "position";
+                scenario_id?: number | null;
+                /** @description Значения условий без сценария; параметр повторяется */
+                value_ids?: number[] | null;
+                /** @description Со столбцами без ролей */
+                show_empty?: boolean;
+                /** @description Участники — узлы оргструктуры, параметр повторяется, до 30 без повторов: `b:<блок>`, `d:<блок>|<направление>`, `p:<ключ должности>`; id — из GET /process-model/structure. Нет параметра — вся структура */
+                who?: string[] | null;
+                /** @description С участниками: и процессы, где у них нет роли. Без who не действует */
+                all_rows?: boolean;
+                /** @description Строки: процессы, по этапам, этапы и гейты с документами */
+                rows?: "processes" | "stages" | "gates";
+                /** @description id этапа или `none` — «Без этапа»; с rows=processes не действует */
+                stage?: number | "none" | null;
+            };
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fill_roles_api_v1_process_model_roles_fill_from_matrix_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolesFillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_flow_api_v1_process_model_flows_post: {
         parameters: {
             query?: never;
@@ -17547,7 +18460,7 @@ export interface operations {
                 "X-Contour"?: ("developer" | "mc") | null;
             };
             path: {
-                kind: "artifacts" | "parties" | "points" | "conditions";
+                kind: "artifacts" | "parties" | "points" | "conditions" | "stages";
             };
             cookie?: {
                 access_token?: string | null;
@@ -17583,7 +18496,7 @@ export interface operations {
                 "X-Contour"?: ("developer" | "mc") | null;
             };
             path: {
-                kind: "artifacts" | "parties" | "points" | "conditions";
+                kind: "artifacts" | "parties" | "points" | "conditions" | "stages";
             };
             cookie?: {
                 access_token?: string | null;
@@ -17602,6 +18515,348 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DictionaryImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_stage_api_v1_process_model_dictionaries_stages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_stages_api_v1_process_model_dictionaries_stages_order_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_stage_api_v1_process_model_dictionaries_stages__id__delete: {
+        parameters: {
+            query?: {
+                confirm?: boolean;
+            };
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_stage_api_v1_process_model_dictionaries_stages__id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StagePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stage_impact_api_v1_process_model_dictionaries_stages__id__impact_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_gate_api_v1_process_model_dictionaries_gates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_gate_api_v1_process_model_dictionaries_gates__id__delete: {
+        parameters: {
+            query?: {
+                confirm?: boolean;
+            };
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_gate_api_v1_process_model_dictionaries_gates__id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_gate_artifacts_api_v1_process_model_dictionaries_gates__id__artifacts_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контур данных: developer — Застройщик, mc — Управляющая компания. Без заголовка — первый доступный пользователю контур. */
+                "X-Contour"?: ("developer" | "mc") | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateArtifactsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateOut"];
                 };
             };
             /** @description Validation Error */

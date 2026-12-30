@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -18,6 +18,7 @@ from app.db.models import (
     FmRowProcess,
     Position,
     Process,
+    ProcessRole,
     Setting,
     Subdivision,
     User,
@@ -32,6 +33,7 @@ from app.domain.reference import (
 from app.services import control_points
 from app.services.org_import import facts_of_import, latest_import_id
 from app.services.process_import import number_key
+from app.services.process_roles import merged_positions
 
 POSITION_FIELDS = (
     "calc_type",
@@ -282,7 +284,14 @@ async def position_detail(session: AsyncSession, contour: str, key: str) -> dict
                 "requirements": fm_row.requirements,
             }
             processes = await _fm_row_processes(session, contour, fm_row.id)
-    processes = _merge_roles(processes, await _card_processes(session, contour, p.key))
+    # роль могла быть указана по любому ключу слитой должности
+    merged = (await merged_positions(session, contour, {p.key})).get(p.key)
+    keys = merged.keys if merged else [p.key]
+    processes = _merge_roles(
+        processes,
+        await _card_processes(session, contour, keys),
+        await _set_processes(session, contour, keys),
+    )
     return {
         "key": p.key,
         "name": p.name,
@@ -306,7 +315,7 @@ async def position_detail(session: AsyncSession, contour: str, key: str) -> dict
         "requirements_note": p.requirements_note,
         "processes": processes,
         # контрольные точки (ADR-28): должность — ответственная или владелец процесса
-        "control_points": await control_points.position_points(session, contour, p.key),
+        "control_points": await control_points.position_points(session, contour, *keys),
     }
 
 
@@ -314,15 +323,20 @@ def _role_key(role: str) -> int:
     return 0 if role == "owner" else 1
 
 
-# роли должности в процессе: карточка процесса (ADR-15), затем функциональная матрица
+# роли должности в процессе: карточка процесса (ADR-15, ADR-46 — по старшинству), затем
+# функциональная матрица
 POSITION_ROLES = (
     "process_owner",
+    "process_executor",
+    "process_participant",
+    "process_informed",
     "process_manager",
     "process_methodologist",
     "owner",
     "participant",
 )
 _MATRIX_ROLES = ("owner", "participant")
+_SET_ROLES = ("process_executor", "process_participant", "process_informed")
 _CARD_ROLES = {
     "owner": "process_owner",
     "manager": "process_manager",
@@ -330,15 +344,18 @@ _CARD_ROLES = {
 }
 
 
-async def _card_processes(session: AsyncSession, contour: str, key: str) -> list[dict[str, Any]]:
-    """Процессы контура, где должность — владелец, менеджер или методолог (по *_key)."""
+async def _card_processes(
+    session: AsyncSession, contour: str, keys: Collection[str]
+) -> list[dict[str, Any]]:
+    """Процессы перечня контура, где должность (keys — ключи слитой) — владелец, менеджер или
+    методолог (по *_key)."""
     rows = await session.execute(
         select(Process).where(
             Process.contour == contour,
             or_(
-                Process.owner_key == key,
-                Process.manager_key == key,
-                Process.methodologist_key == key,
+                Process.owner_key.in_(keys),
+                Process.manager_key.in_(keys),
+                Process.methodologist_key.in_(keys),
             ),
         )
     )
@@ -346,7 +363,28 @@ async def _card_processes(session: AsyncSession, contour: str, key: str) -> list
         {"number": p.number, "name": p.name, "map_code": p.map_code, "role": role}
         for p in rows.scalars()
         for fld, role in _CARD_ROLES.items()
-        if getattr(p, f"{fld}_key") == key
+        if getattr(p, f"{fld}_key") in keys
+    ]
+
+
+async def _set_processes(
+    session: AsyncSession, contour: str, keys: Collection[str]
+) -> list[dict[str, Any]]:
+    """Процессы перечня контура, где должность исполняет, участвует или информируется
+    (process_role, ADR-46). Только окно должности: в содержание юридических должностей
+    и инструкций эти роли не входят."""
+    sets = await session.execute(
+        select(Process.number, Process.name, Process.map_code, ProcessRole.role)
+        .join(
+            ProcessRole,
+            (ProcessRole.contour == Process.contour)
+            & (ProcessRole.process_number == Process.number),
+        )
+        .where(Process.contour == contour, ProcessRole.position_key.in_(keys))
+    )
+    return [
+        {"number": number, "name": name, "map_code": map_code, "role": f"process_{role}"}
+        for number, name, map_code, role in sets.all()
     ]
 
 
@@ -378,10 +416,10 @@ async def with_sibling_card_processes(
 ) -> list[dict[str, Any]]:
     """processes — из position_detail одной должности; дополняются процессами, где роль
     карточки (владелец / менеджер / методолог) указана по любому из keys — ключам-братьям
-    слитой должности. Роли одного процесса объединяются, порядок и сортировка — как в
-    position_detail."""
-    own = [{**p, "role": role} for p in processes for role in p["roles"]]
-    return _merge_roles(own, *[await _card_processes(session, contour, k) for k in keys])
+    слитой должности. Роли набора (ADR-46) в содержание должности не входят. Роли одного
+    процесса объединяются, порядок и сортировка — как в position_detail."""
+    own = [{**p, "role": r} for p in processes for r in p["roles"] if r not in _SET_ROLES]
+    return _merge_roles(own, await _card_processes(session, contour, keys))
 
 
 async def _fm_row_processes(

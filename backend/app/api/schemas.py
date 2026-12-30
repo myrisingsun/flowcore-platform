@@ -310,6 +310,64 @@ class ProcessConditionsReport(BaseModel):
     warnings: list[ConditionRowWarning] = []
 
 
+class ProcessStagesChanged(BaseModel):
+    """Процесс с новыми этапами: было и стало номерами этапов («2; 4–5»), null — этапов нет."""
+
+    number: str
+    old: str | None
+    new: str | None
+
+
+class ProcessStagesReport(BaseModel):
+    """Столбец «Этапы» листа «Бизнес-процессы» (спринт 56, ADR-45): processes_changed —
+    процессов с новыми этапами (столбца нет — этапы сохранены, код stages в kept_columns),
+    changed — какие это процессы, в предпросмотре тоже: номера в файле читаются по текущему
+    порядку этапов, и файл, выгруженный до перестановки, назначит другие этапы.
+    warnings — этапы процесса number не изменены: bad_stages — ошибка записи, конец раньше
+    начала или пересечение; unknown_stage — этапа с таким номером нет; type_stages — у типа
+    процессов (уровень 1) этапов не бывает."""
+
+    processes_changed: int = 0
+    changed: list[ProcessStagesChanged] = []
+    warnings: list[ConditionRowWarning] = []
+
+
+class ProcessRoleRowError(BaseModel):
+    """Ошибка строки листа «Роли»: код без значений ячеек. Коды: bad_header (у листа с этим
+    названием не распознана шапка), number_not_text (номер процесса — число или дата),
+    bad_number, type_role (номер типа — уровень 1), no_process (процесса нет в карте),
+    no_position, unknown_position (такой должности нет в оргструктуре), ambiguous_position
+    (подпись подходит к нескольким должностям), no_role, role_not_text (роль — число или дата),
+    bad_role, owner_role (владелец задаётся на листе «Бизнес-процессы»), duplicate (та же
+    должность в той же роли процесса), too_many (больше 1000 ролей у процесса)."""
+
+    row: int  # строка листа Excel
+    code: str
+
+
+class ProcessRolesChanged(BaseModel):
+    """Процесс с новым набором ролей: сколько ролей добавлено и снято."""
+
+    number: str
+    added: int
+    removed: int
+
+
+class ProcessRolesReport(BaseModel):
+    """Лист «Роли» (спринт 57, ADR-46): заменяет роли процессов карты, процесс без строк
+    остаётся без ролей. sheet = false — листа нет, роли не тронуты; applied = false при листе —
+    ошибка в строке или шапке (errors), роли не изменены. changed — изменённые процессы,
+    в предпросмотре тоже. Без подписей должностей и ФИО."""
+
+    sheet: bool = False
+    applied: bool = False
+    added: int = 0
+    removed: int = 0
+    processes_changed: int = 0
+    changed: list[ProcessRolesChanged] = []
+    errors: list[ProcessRoleRowError] = []
+
+
 class ProcessReport(BaseModel):
     new: list[ProcessRef] = []
     removed: list[ProcessRef] = []
@@ -320,7 +378,7 @@ class ProcessReport(BaseModel):
     # правки на файл не накладываются — поле не заполняется
     edits_kept: list[ProcessChanged] = []
     # спринт 33 (ADR-23): коды полей, чьих столбцов нет в файле — значения сохранены;
-    # conditions — столбец «Условия» (спринт 39)
+    # conditions — столбец «Условия» (спринт 39), stages — столбец «Этапы» (спринт 56)
     kept_columns: list[str] = []
     # роли, оставшиеся текстом без должности: номер и коды полей (owner / manager /
     # methodologist), без значений
@@ -336,6 +394,10 @@ class ProcessReport(BaseModel):
     control_points: ProcessControlPointsReport = ProcessControlPointsReport()
     # лист и столбец «Условия» (спринт 39); у загрузок до спринта 39 — sheet = false
     conditions: ProcessConditionsReport = ProcessConditionsReport()
+    # столбец «Этапы» (спринт 56); у загрузок до спринта 56 — нули
+    stages: ProcessStagesReport = ProcessStagesReport()
+    # лист «Роли» (спринт 57); у загрузок до спринта 57 — sheet = false
+    roles: ProcessRolesReport = ProcessRolesReport()
 
 
 class ProcessImportOut(BaseModel):
@@ -351,8 +413,9 @@ class ProcessImportOut(BaseModel):
 class ProcessImportResult(BaseModel):
     """Ответ POST /imports/processes: при dry_run — предпросмотр без записи (id = null,
     перечень и история загрузок не меняются). removed_fingerprint — отпечаток удаляемых
-    номеров (report.removed), связей (report.flows.removed_items) и привязок контрольных точек
-    (report.control_points.removed_items); удалений нет — null:
+    номеров (report.removed), связей (report.flows.removed_items), привязок контрольных точек
+    (report.control_points.removed_items) и снимаемых ролей (report.roles.removed); удалений
+    нет — null:
     загрузка с удалениями применяется только с ?confirm_removed= этим значением."""
 
     id: int | None
@@ -611,6 +674,63 @@ class ProcessTriggerInput(BaseModel):
     source_text: str | None
 
 
+StageId = Annotated[StrictInt, Field(ge=1, le=2**63 - 1)]
+
+
+class ProcessStageIn(BaseModel):
+    """Интервал этапов процесса «с этапа — по этап» включительно (ADR-45)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    from_stage_id: StageId
+    to_stage_id: StageId
+
+
+class ProcessStageOut(BaseModel):
+    """Интервал этапов процесса; «index из total» — номер повтора по порядку начала."""
+
+    from_stage_id: int
+    to_stage_id: int
+    index: int
+    total: int
+
+
+# управляющие символы запрещены (\x00 роняет запрос к базе), кроме \t, \n, \r: перенос строки
+# в ячейке Excel входит в ключ должности как есть
+PositionKey = Annotated[
+    str,
+    Field(min_length=1, max_length=500, pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f]*$"),
+]
+# роль набора (ADR-46); владелец — owner_key, менеджер и методолог — свои поля карточки
+ProcessSetRole = Literal["executor", "participant", "informed"]
+
+
+class ProcessRoleIn(BaseModel):
+    """Роль должности в процессе (ADR-46). position_key — ключ должности последней загрузки
+    оргструктуры контура (или уже сохранённый в этой роли). role = owner отклоняется с 422:
+    владелец — поле owner_key. ФИО не принимается."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["executor", "participant", "informed", "owner"]
+    position_key: PositionKey
+
+
+class ProcessRoleOut(BaseModel):
+    """Роль должности в процессе; text — ФИО (ADR-15)."""
+
+    role: ProcessSetRole
+    position_key: str
+    keys: list[str]  # ключи слитой должности; должности нет в оргструктуре — [position_key]
+    position: str  # название должности
+    label: str  # «Должность — Блок — Департамент»
+    # «Должность — Фамилия И.О.[, …]» или «Должность — вакансия» по текущей оргструктуре;
+    # должности там нет — только название
+    text: str
+    in_orgchart: bool  # должность есть в последней загрузке оргструктуры контура
+    vacant: bool  # в должности нет сотрудников
+
+
 class ProcessOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -652,9 +772,12 @@ class ProcessOut(BaseModel):
     manager_key: str | None = None
     methodologist_key: str | None = None
     roles_meta: list[ProcessRoleMeta] = []  # только роли с ключом, порядок owner/manager/meth.
+    # этапы проекта, на которых идёт процесс (ADR-45): интервалы по порядку начала
+    stages: list[ProcessStageOut] = []
+    # исполняет, участвует, информируется (ADR-46): по старшинству роли, затем по подписи
+    roles: list[ProcessRoleOut] = []
 
 
-PositionKey = Annotated[str, Field(min_length=1, max_length=500)]
 # ключи должностей в query (?key=…&key=…): не больше QUERY_KEYS_MAX ключей по 500 символов —
 # иначе 422 (аудит безопасности спринта 30)
 QueryKey = Annotated[str, Field(max_length=500)]
@@ -722,15 +845,23 @@ class ProcessPatch(ProcessFieldsIn):
     переданные поля заменяются (все поля карточки, кроме номера, родителя и типа); название
     не пустое, единица срока не null. trigger_flow_id (ADR-25): id входа процесса — он
     становится триггером, null — триггера-входа нет, ключа нет — без изменений; не поле
-    истории правок."""
+    истории правок. stages (ADR-45): интервалы этапов — заменяют текущие, [] — этапов нет,
+    ключа нет — без изменений; порядок в списке не важен. roles (ADR-46): набор «роль —
+    должность» — так же заменяет текущий."""
 
     name: ProcessName | None = None
     trigger_flow_id: FlowId | None = None
+    stages: Annotated[list[ProcessStageIn], Field(max_length=50)] | None = None
+    roles: Annotated[list[ProcessRoleIn], Field(max_length=1000)] | None = None
 
     @model_validator(mode="after")
     def _not_null(self) -> "ProcessPatch":
         if "name" in self.model_fields_set and self.name is None:
             raise ValueError("Название процесса не может быть пустым")
+        if "stages" in self.model_fields_set and self.stages is None:
+            raise ValueError("Этапы процесса не могут быть null: пустой список — этапов нет")
+        if "roles" in self.model_fields_set and self.roles is None:
+            raise ValueError("Роли процесса не могут быть null: пустой список — ролей нет")
         return self
 
 
@@ -760,6 +891,9 @@ class ProcessImpactOut(BaseModel):
     flows: int  # связи (входы и выходы), где номер ветки — источник или получатель
     control_points: int  # привязки контрольных точек к номерам ветки
     conditions: int  # процессов ветки с условиями применимости (спринт 39)
+    stages: int = 0  # процессов ветки с этапами (спринт 56, ADR-45)
+    gate_artifacts: int = 0  # артефакты гейтов, источник которых — номер ветки
+    roles: int = 0  # роли должностей в процессах ветки (спринт 57, ADR-46), без владельцев
     diagrams: int  # схемы процессов (BPMN или PDF) по номерам ветки (спринт 53, ADR-41)
 
 
@@ -776,11 +910,14 @@ ProcessEditField = Literal[
     "note",
     "duration",
     "trigger",
+    "stages",
+    "roles",
 ]
 
 
 class ProcessEditOut(BaseModel):
-    # duration — «значение единица» одной версией: «5 days», «2.5 hours»
+    # duration — «значение единица» одной версией: «5 days», «2.5 hours»; stages — номера
+    # этапов на момент правки: «2; 4–5»; roles — строка на роль: «код роли: подпись должности»
     field: ProcessEditField
     version: int
     old_value: str | None
@@ -1050,30 +1187,183 @@ class MergeOut(BaseModel):
     """Сводка объединения (и предпросмотра): processes — процессов затронуто (у выхода — его
     процесс, у передачи — источник-процесс, иначе получатель); outputs_merged — выходов,
     склеенных с выходом итоговой записи у того же процесса; flows_merged — передач, склеенных
-    с передачей итоговой записи с теми же концами."""
+    с передачей итоговой записи с теми же концами; gate_artifacts — артефактов гейтов с этой
+    записью (у внешних сторон — 0); gate_artifacts_merged — из них склеенных с артефактом
+    итоговой записи в том же гейте; gate_sources_dropped — склеек, при которых снимается
+    процесс-источник: у обоих артефактов он указан и разный, остаётся источник итоговой записи."""
 
     processes: int
     outputs_merged: int
     flows_merged: int
+    gate_artifacts: int = 0
+    gate_artifacts_merged: int = 0
+    gate_sources_dropped: int = 0
 
 
 class DictionaryRowError(BaseModel):
     """Ошибка строки файла справочника: номер строки листа и код (empty_name, name_too_long,
-    bad_kind, description_too_long, separators, conflict, limit), без значений ячеек."""
+    bad_kind, description_too_long, separators, conflict, limit; у этапов и гейтов — ещё коды
+    services.stage_import), без значений ячеек. sheet — название листа, только у этапов
+    и гейтов (в файле три листа)."""
 
     row: int
     code: str
+    sheet: str | None = None
+
+
+class DictionarySheetCounts(BaseModel):
+    sheet: str
+    created: int
+    updated: int
+    unchanged: int
 
 
 class DictionaryImportOut(BaseModel):
     """Сводка загрузки справочника из Excel (и предпросмотра): записей новых, изменённых и без
     изменений, ошибки строк. Есть ошибки — ничего не записывается (применение — 422)."""
 
-    kind: Literal["artifacts", "parties", "points", "conditions"]
+    kind: Literal["artifacts", "parties", "points", "conditions", "stages"]
     created: int
     updated: int
     unchanged: int
     errors: list[DictionaryRowError]
+    # только stages: те же счётчики по листам файла (в created / updated / unchanged — сумма)
+    sheets: list[DictionarySheetCounts] | None = None
+
+
+StageName = Annotated[str, Field(min_length=1, max_length=200)]
+GateCode = Annotated[str, Field(min_length=1, max_length=20)]
+GateText = Annotated[str, Field(max_length=300)]
+
+
+class StageOut(BaseModel):
+    """Этап проекта контура (спринт 56, ADR-45). name и description — свободные тексты
+    (no-store)."""
+
+    id: int
+    number: int  # порядковый номер: 1…N без пропусков
+    name: str
+    description: str | None
+
+
+class StageIn(BaseModel):
+    """Новый этап — последним; название уникально в контуре без учёта регистра и пробелов."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: StageName
+    description: EntryText | None = None
+
+
+class StagePatch(BaseModel):
+    """Правка этапа: переданные поля заменяются (null у описания — очистить)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: StageName | None = None
+    description: EntryText | None = None
+
+    @model_validator(mode="after")
+    def _not_null(self) -> "StagePatch":
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("Название этапа не может быть null")
+        return self
+
+
+class StageOrderIn(BaseModel):
+    """Новый порядок: id всех этапов контура, каждый один раз."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: Annotated[list[StageId], Field(max_length=50)]
+
+
+class StageImpactOut(BaseModel):
+    """Сводка перед удалением этапа: процессов, в чьи интервалы он входит, гейтов (0 или 1)
+    и артефактов гейта."""
+
+    processes: int
+    gates: int
+    artifacts: int
+
+
+class GateArtifactOut(BaseModel):
+    """Артефакт гейта: name — название записи «Документы и информация» artifact_id;
+    source_number — процесс-источник (null — не указан), source_missing — его нет в перечне;
+    condition_value_ids — условия, пусто — обязателен всегда."""
+
+    id: int
+    artifact_id: int
+    name: str
+    source_number: str | None
+    source_missing: bool
+    condition_value_ids: list[int]
+
+
+class GateOut(BaseModel):
+    """Гейт, которым завершается этап stage_id. code, name и decided_by («кто принимает
+    решение») — свободные тексты (no-store)."""
+
+    id: int
+    stage_id: int
+    code: str
+    name: str
+    decided_by: str | None
+    artifacts: list[GateArtifactOut]
+
+
+class GateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    stage_id: StageId
+    code: GateCode
+    name: StageName
+    decided_by: GateText | None = None
+
+
+class GatePatch(BaseModel):
+    """Правка гейта: переданные поля заменяются (null у decided_by — очистить)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    stage_id: StageId | None = None
+    code: GateCode | None = None
+    name: StageName | None = None
+    decided_by: GateText | None = None
+
+    @model_validator(mode="after")
+    def _not_null(self) -> "GatePatch":
+        for fld in ("stage_id", "code", "name"):
+            if fld in self.model_fields_set and getattr(self, fld) is None:
+                raise ValueError("Этап, код и название гейта не могут быть null")
+        return self
+
+
+class GateArtifactIn(BaseModel):
+    """name — название записи «Документы и информация»: найдётся без учёта регистра
+    и пробелов или будет создана."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: ArtifactName
+    source_number: ProcessNumber | None = None
+    condition_value_ids: Annotated[list[StageId], Field(max_length=200)] = []
+
+
+class GateArtifactsIn(BaseModel):
+    """Артефакты гейта по порядку: заменяют текущие."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: Annotated[list[GateArtifactIn], Field(max_length=100)]
+
+
+class ProcessStagesOut(BaseModel):
+    """Этапы процесса (как ProcessOut.stages); process_missing — процесса нет в перечне."""
+
+    process_number: str
+    intervals: list[ProcessStageOut]
+    process_missing: bool
 
 
 ControlPointKind = Literal["milestone", "control", "decision"]  # Веха / Контроль / Решение
@@ -1165,11 +1455,12 @@ class ConditionUses(BaseModel):
     processes: int
     flows: int
     scenarios: int
+    gate_artifacts: int = 0  # артефактов гейтов (спринт 56, ADR-45)
 
 
 class ConditionValueOut(BaseModel):
     """Значение условия (спринт 39, ADR-29). name — свободный текст (no-store). uses — где
-    выбрано: процессов, связей, сценариев."""
+    выбрано: процессов, связей, сценариев, артефактов гейтов."""
 
     id: int
     condition_id: int
@@ -1222,11 +1513,13 @@ class ConditionValueIn(BaseModel):
 
 
 class ConditionImpactOut(BaseModel):
-    """Сводка перед удалением условия: процессов, связей и сценариев с его значениями."""
+    """Сводка перед удалением условия: процессов, связей, сценариев и артефактов гейтов с его
+    значениями."""
 
     processes: int
     flows: int
     scenarios: int
+    gate_artifacts: int = 0
 
 
 class ProcessConditionsOut(BaseModel):
@@ -1293,6 +1586,44 @@ class ScenarioPatch(BaseModel):
         return self
 
 
+class ProcessRolesOut(BaseModel):
+    """Роли процесса (ADR-46); process_missing — процесса нет в перечне."""
+
+    process_number: str
+    roles: list[ProcessRoleOut]
+    process_missing: bool
+
+
+class ProcessOwnerMissingOut(BaseModel):
+    """Процесс, чей владелец не найден в текущей оргструктуре: position_key и label —
+    пропавшая должность, null — владелец записан текстом без должности."""
+
+    process_number: str
+    position_key: str | None
+    label: str | None
+
+
+class RolesFillItem(BaseModel):
+    process_number: str
+    process_name: str
+    position_key: str
+    label: str  # «Должность — Блок — Департамент»
+
+
+class RolesFillOut(BaseModel):
+    """Заполнение «участвует» из функциональной матрицы (ADR-46): при dry_run — что будет
+    добавлено, иначе — что добавлено."""
+
+    roles: int  # добавляемых ролей (строк items)
+    processes: int  # процессов, у которых они добавляются
+    # строк матрицы с участием в процессах, к которым не привязана ни одна должность
+    rows_unlinked: int
+    positions_missing: int  # должностей матрицы, которых нет в текущей оргструктуре
+    processes_missing: int  # номеров процессов матрицы, которых нет в перечне
+    type_links: int  # связей «строка матрицы — тип процессов»: типам роли не ставятся
+    items: list[RolesFillItem]  # порядок номеров процессов, затем подписи должностей
+
+
 class ProcessModelOut(BaseModel):
     flows: list[FlowOut]
     outputs: list[OutputOut]  # выходы процессов: порядок номеров, затем sort, id
@@ -1303,6 +1634,11 @@ class ProcessModelOut(BaseModel):
     conditions: list[ConditionOut]  # справочник условий: sort, id; значения — sort, id
     process_conditions: list[ProcessConditionsOut]  # порядок номеров
     scenarios: list[ScenarioOut]  # sort, id
+    stages: list[StageOut]  # этапы проекта по порядку (ADR-45)
+    gates: list[GateOut]  # по порядку этапов, артефакты — по порядку в гейте
+    process_stages: list[ProcessStagesOut]  # порядок номеров
+    process_roles: list[ProcessRolesOut]  # порядок номеров; только процессы с ролями (ADR-46)
+    owners_missing: list[ProcessOwnerMissingOut]  # порядок номеров
 
 
 class OrgPersonOut(BaseModel):
@@ -1583,8 +1919,16 @@ class FmInfo(BaseModel):
 
 ProcessRole = Literal["owner", "participant"]
 # роли должности в процессе: матрица (owner / participant) и карточка процесса (ADR-15)
+# и набор ролей (ADR-46: process_executor, process_participant, process_informed)
 PositionProcessRole = Literal[
-    "owner", "participant", "process_owner", "process_manager", "process_methodologist"
+    "owner",
+    "participant",
+    "process_owner",
+    "process_executor",
+    "process_participant",
+    "process_informed",
+    "process_manager",
+    "process_methodologist",
 ]
 
 
@@ -2022,6 +2366,36 @@ class OrgPositionsTreeOut(BaseModel):
 
     import_: OrgChartImport | None = Field(alias="import")
     departments: list[OrgTreeDepartment]
+
+
+class StructurePosition(OrgTreePosition):
+    vacant: bool  # в должности нет сотрудников (как ProcessRoleOut.vacant)
+
+
+class StructureDirection(BaseModel):
+    """Направление — столбец «Блок / направление»."""
+
+    id: str  # уникален в блоке; '' — направления нет, должности прямо в блоке
+    name: str  # у id = '' — «Руководство департамента», как в органиграмме
+    positions: list[StructurePosition]
+
+
+class StructureBlock(BaseModel):
+    """Верхний уровень структуры — столбец «Департамент»."""
+
+    id: str
+    name: str
+    directions: list[StructureDirection]
+
+
+class ProcessStructureOut(BaseModel):
+    """Управленческая структура последней загрузки контура для сетки процессной модели
+    (ADR-48). import = null — оргструктура не загружена, blocks пуст."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    import_: OrgChartImport | None = Field(alias="import")
+    blocks: list[StructureBlock]
 
 
 class OwnedProcess(BaseModel):

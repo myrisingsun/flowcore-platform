@@ -16,6 +16,7 @@ from app.demo.processes import developer_processes_xlsx
 from app.demo.requests import fill_requests
 from app.demo.risk_book import BookOptions, build_book
 from app.demo.risk_book_developer import THEME_DEVELOPER, developer_risk_set
+from app.demo.stages import PROCESS_STAGES, fill_stages
 from app.services import org_import, process_conditions, process_import, risk_import
 
 PROCESSES_FILE = "Бизнес-процессы-01122026.xlsx"
@@ -76,11 +77,12 @@ async def fill_developer(session: AsyncSession, user: User) -> None:
         user.id,
     )
     check("org", new=len(imp.report["new"]), missing=len(imp.report["missing"]))
+    await fill_stages(session, DEVELOPER, user, artifacts=False)
     out = await process_import.import_processes(
         session,
         DEVELOPER,
         PROCESSES_FILE,
-        developer_processes_xlsx(position_labels(positions)),
+        developer_processes_xlsx(position_labels(positions), PROCESS_STAGES[DEVELOPER]),
         user.id,
     )
     report = out["report"]
@@ -92,7 +94,10 @@ async def fill_developer(session: AsyncSession, user: User) -> None:
         points=len(report["control_points"]["errors"]),
         conditions=len(report["conditions"]["errors"]),
         orphans=len(report["orphans"]),
+        stages=len(report["stages"]["warnings"]),
+        roles=len(report["roles"]["errors"]),
     )
+    await fill_stages(session, DEVELOPER, user)
     await _scenarios(session, user)
     await fill_developer_extras(session, user, positions)
     await fill_requests(session, user)

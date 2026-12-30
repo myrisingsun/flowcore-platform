@@ -16,6 +16,20 @@
 	auto_https disable_redirects
 	# Заход по IP: браузер не шлёт SNI, без default_sni Caddy обрывает рукопожатие
 	default_sni {$SITE_ADDRESS}
+	# В адресе /raci — до 30 участников с русскими названиями, это 20 КБ и больше; по умолчанию
+	# Caddy принимает 16 КБ, а по HTTP/2 обрывает соединение (ADR-49)
+	servers {
+		max_header_size 64KiB
+	}
+	# При ошибке 5xx Caddy пишет в журнал запрос целиком, хотя access-лог не включён. В параметрах
+	# бывают ФИО (`q` поиска сотрудников) и названия подразделений (`who`): остаётся только путь
+	log {
+		format filter {
+			wrap json
+			request>uri regexp [?].* ""
+			request>headers>Referer delete
+		}
+	}
 }
 
 (tls_internal) {
@@ -52,7 +66,8 @@
 	header {
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
-		Referrer-Policy "strict-origin-when-cross-origin"
+		# только источник, без пути и параметров: иначе адрес страницы уходит с каждым запросом к API
+		Referrer-Policy "strict-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server

@@ -14,6 +14,13 @@ import {
   KEY_BUILD_2,
   positionFixture,
 } from '../fixtures/processModel'
+import {
+  expectHighlight,
+  inWindow,
+  openPanel,
+  openPointsDictionary,
+  setView,
+} from './support/modelToolbar'
 
 /**
  * Контрольные точки (спринт 38, ADR-28) — демо спринта целиком: точка «Решение» в справочнике →
@@ -252,12 +259,13 @@ test('демо спринта 38: точка «Решение» → у проц�
     for (const value of PRIVATE) expect(text, `${step}: ${value}`).not.toContain(value)
   }
   // переключатель «Контрольные точки» включён по умолчанию (галочки — в расширенном виде)
-  await page.getByRole('radio', { name: 'Расширенный' }).check()
-  await expect(page.getByRole('checkbox', { name: 'Контрольные точки' })).toBeChecked()
+  await setView(page, 'Расширенный')
+  await inWindow(page, 'Вид', (dialog) =>
+    expect(dialog.getByRole('checkbox', { name: 'Контрольные точки' })).toBeChecked(),
+  )
 
   // 1. справочник: новая точка «Решение»
-  await page.getByRole('button', { name: 'Справочник точек' }).click()
-  const dictionary = page.getByRole('dialog', { name: 'Справочник контрольных точек' })
+  const dictionary = await openPointsDictionary(page)
   await expect(dictionary).toContainText('Точек пока нет')
   await dictionary.getByRole('button', { name: 'Новая точка' }).click()
   const form = page.getByRole('dialog', { name: 'Новая контрольная точка' })
@@ -302,8 +310,7 @@ test('демо спринта 38: точка «Решение» → у проц�
   await expect(page.getByRole('list', { name: 'Легенда схемы' })).toContainText('Решение')
 
   // 4. панель точек: точка → процесс → ответственный и владелец
-  await page.getByRole('button', { name: 'Панель точек' }).click()
-  const points = side(page, 'Контрольные точки')
+  const points = await openPanel(page, 'Контрольные точки')
   const region = points.getByRole('region', { name: POINT })
   await expect(region).toContainText('Д.8')
   await expect(region).toContainText(`Ответственный: ${BUILD_TEXT}`)
@@ -319,7 +326,7 @@ test('демо спринта 38: точка «Решение» → у проц�
   // ссылка с подсветкой восстанавливает её
   await page.reload()
   await expect.poll(() => lit(page)).toEqual(['2.8'])
-  await expect(page.getByRole('combobox', { name: 'Подсветка' })).toHaveValue('point')
+  await expectHighlight(page, 'point')
 
   // 6. окно должности: блок «Отвечает за контрольные точки»
   await pick(page, '2.8')
@@ -334,7 +341,7 @@ test('демо спринта 38: точка «Решение» → у проц�
   await clean('окно должности')
 
   // 7. удаление точки с привязками — окно называет число привязок
-  await page.getByRole('button', { name: 'Справочник точек' }).click()
+  await openPointsDictionary(page)
   await dictionary.getByRole('button', { name: `Удалить точку «${POINT}»` }).click()
   const confirm = page.getByRole('dialog', { name: 'Удалить контрольную точку?' })
   await expect(confirm).toContainText(
@@ -432,13 +439,12 @@ test('гость: справочник, панель точек и подсве�
   })
   await page.goto('/developer/process-model')
   await expect(node(page, '2.3').locator('[data-points="milestone"]')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Справочник точек' }).click()
-  const dictionary = page.getByRole('dialog', { name: 'Справочник контрольных точек' })
+  const dictionary = await openPointsDictionary(page)
   await expect(dictionary).toContainText(POINT)
   await expect(dictionary.getByRole('button', { name: 'Новая точка' })).toHaveCount(0)
   await expect(dictionary.getByRole('button', { name: /^(Изменить|Удалить) точку/ })).toHaveCount(0)
   await dictionary.getByRole('button', { name: 'Закрыть' }).click()
-  await page.getByRole('button', { name: 'Панель точек' }).click()
+  // панель точек осталась открытой под окном справочника
   await side(page, 'Контрольные точки').getByRole('button', { name: 'Подсветить' }).click()
   await expect.poll(() => lit(page)).toEqual(['2.3'])
   await pick(page, '2.3')

@@ -17,6 +17,8 @@ export interface ArtifactUsage {
   flows: number
   /** процессов затронуто — как считает сервер (`impact`) */
   processes: string[]
+  /** коды гейтов, где запись — артефакт (ADR-45), по порядку гейтов */
+  gates: string[]
 }
 
 export interface PartyUsage {
@@ -57,9 +59,12 @@ export function artifactUsage(model: ProcessModel): Map<number, ArtifactUsage> {
   const flows = new Map<number, ProcessModel['flows']>()
   for (const o of model.outputs) bucket(creators, o.artifact_id).push(o.process_number)
   for (const f of model.flows) if (f.artifact_id !== null) bucket(flows, f.artifact_id).push(f)
+  const gates = new Map<number, string[]>()
+  for (const g of model.gates ?? [])
+    for (const a of g.artifacts) bucket(gates, a.artifact_id).push(g.code)
 
   const result = new Map<number, ArtifactUsage>()
-  for (const id of new Set([...creators.keys(), ...flows.keys()])) {
+  for (const id of new Set([...creators.keys(), ...flows.keys(), ...gates.keys()])) {
     const own = creators.get(id) ?? []
     const list = flows.get(id) ?? []
     const receivers = new Map<string, Receiver>()
@@ -83,6 +88,7 @@ export function artifactUsage(model: ProcessModel): Map<number, ArtifactUsage> {
       receivers: [...receivers.values()].sort(receiverOrder),
       flows: list.length,
       processes: sorted(touched.filter((n) => n !== '')),
+      gates: gates.get(id) ?? [],
     })
   }
   return result

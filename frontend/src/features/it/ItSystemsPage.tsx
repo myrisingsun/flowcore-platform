@@ -11,7 +11,7 @@ import {
   type ItSystemIn,
 } from '../../api/it'
 import { errorText } from '../../api/reference'
-import { Button, Card, Chip, Input, Modal, useToast } from '../../components'
+import { Button, Card, Chip, ControlPanel, Input, Modal, useToast } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { DropZone } from '../imports/DropZone'
 import { TemplateButtons } from '../imports/TemplateButtons'
@@ -126,16 +126,18 @@ export function ItSystemsPage() {
         {result ? <ImportResult result={result} /> : null}
       </Card>
 
-      <Card className={styles.toolbar}>
-        <Input
-          className={styles.grow}
-          label="Поиск системы"
-          type="search"
-          placeholder="Название, вендор, тип или владелец"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </Card>
+      <ControlPanel active={Number(query.trim() !== '')}>
+        <Card className={styles.toolbar}>
+          <Input
+            className={styles.grow}
+            label="Поиск системы"
+            type="search"
+            placeholder="Название, вендор, тип или владелец"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </Card>
+      </ControlPanel>
 
       {systems.error ? (
         <p className={styles.error} role="alert">

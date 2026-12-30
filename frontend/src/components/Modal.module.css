@@ -57,6 +57,10 @@
   width: 880px;
 }
 
+.extraWide {
+  width: 960px;
+}
+
 @media (max-width: 767px) {
   .dialog {
     padding: var(--sp-5);

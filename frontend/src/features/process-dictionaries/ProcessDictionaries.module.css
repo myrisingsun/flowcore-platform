@@ -103,6 +103,17 @@
   gap: var(--sp-3);
 }
 
+/* Поля окна этапа: блокируются разом на время сохранения, раскладка — как у .form */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .impact {
   margin: 0;
   font-size: var(--fs-caption);
@@ -145,4 +156,194 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-3);
+}
+
+/* Вкладка «Этапы и гейты» (спринт 56): строка этапа — номер, этап, гейт с артефактами, порядок */
+.stageToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.stageToolbar > p {
+  flex: 1 1 260px;
+}
+
+.stages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: var(--sp-5) minmax(0, 2fr) minmax(0, 3fr) auto;
+  align-items: start;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--grey-200);
+}
+
+.stage:first-child {
+  padding-top: 0;
+}
+
+.stage:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.stageNumber {
+  color: var(--grey-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.stageAbout,
+.stageGate,
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stageName,
+.gateName {
+  font-weight: var(--fw-semibold);
+}
+
+.stageText {
+  margin: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.stageMoves {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.gateArtifacts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.artifactSource {
+  white-space: nowrap;
+}
+
+.deleteText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Окно этапа: поля гейта и строки артефактов */
+.gateFields,
+.artifactRow {
+  display: grid;
+  align-items: start;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.gateFields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 2fr);
+}
+
+.artifactRow {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+.artifact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+/* список строк и кнопка добавления: раскладку задаёт раздел */
+.artifacts {
+  display: contents;
+}
+
+/* сообщение окна этапа: чужая правка, этап удалён */
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--sand-100);
+  color: var(--ink-900);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+.notice:focus {
+  outline: 0;
+}
+
+.artifactConditions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  font-size: var(--fs-table);
+  overflow-wrap: anywhere;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: var(--control-height);
+}
+
+@media (max-width: 1023px) {
+  .stage {
+    grid-template-columns: var(--sp-5) minmax(0, 1fr) auto;
+  }
+
+  .stageGate {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .stage {
+    grid-template-columns: var(--sp-5) minmax(0, 1fr);
+  }
+
+  .stageGate {
+    grid-row: auto;
+  }
+
+  .stageMoves {
+    grid-column: 2 / -1;
+  }
+
+  .gateFields,
+  .artifactRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .artifactRow > button {
+    justify-self: start;
+    padding-left: 0;
+  }
 }

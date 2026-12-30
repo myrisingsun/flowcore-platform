@@ -137,7 +137,7 @@ async function mockApi(page: Page, user: unknown = USER, preset?: Partial<State>
           condition_id: id,
           name,
           sort: i + 1,
-          uses: { processes: 0, flows: 0, scenarios: 0 },
+          uses: { processes: 0, flows: 0, scenarios: 0, gate_artifacts: 0 },
         })),
       }
       state.conditions.push(condition)
@@ -255,7 +255,8 @@ test('демо спринта 39: условие → условия процес
   }
 
   // 1. справочник «Условия»: условие с двумя значениями
-  await page.getByRole('button', { name: 'Условия', exact: true }).click()
+  await page.getByRole('button', { name: 'Сценарий', exact: true }).click()
+  await side(page, 'Сценарий').getByRole('button', { name: 'Условия' }).click()
   const dictionary = page.getByRole('dialog', { name: 'Условия' })
   await expect(dictionary).toContainText('Условий пока нет')
   await dictionary.getByRole('button', { name: 'Новое условие' }).click()
@@ -393,7 +394,7 @@ test('гость применяет свой выбор и сохранённы�
       condition_id: 1,
       name,
       sort: i + 1,
-      uses: { processes: 0, flows: 0, scenarios: 0 },
+      uses: { processes: 0, flows: 0, scenarios: 0, gate_artifacts: 0 },
     })),
   }
   const state = await mockApi(page, GUEST, {

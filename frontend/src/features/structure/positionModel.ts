@@ -17,6 +17,9 @@ export interface PositionTarget {
 
 const PROCESS_ROLE_ORDER: ProcessRole[] = [
   'process_owner',
+  'process_executor',
+  'process_participant',
+  'process_informed',
   'process_manager',
   'process_methodologist',
   'owner',

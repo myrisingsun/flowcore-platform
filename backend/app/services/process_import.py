@@ -18,6 +18,9 @@
 справочник условий (services.process_conditions); столбец «Условия» листов «Бизнес-процессы»
 и «Входы и выходы» задаёт условия процессов и связей (столбца нет — условия сохраняются, код
 поля conditions в kept_columns); условия процессов в отпечаток подтверждения не входят.
+Столбец «Этапы» (спринт 56, ADR-45) листа «Бизнес-процессы» задаёт этапы процессов так же
+(код stages): нет столбца — этапы сохраняются. Лист «Роли» (спринт 57, ADR-46) заменяет роли
+процессов перечня (services.process_role_sets); листа нет — роли не меняются.
 """
 
 import asyncio
@@ -110,8 +113,10 @@ _COLUMNS: dict[str, tuple[str, ...]] = {
     "duration_unit": ("единица срока",),
     "trigger": ("триггер",),
     "conditions": ("условия",),  # спринт 39: не поле processes (process_conditions)
+    "stages": ("этапы",),  # спринт 56: не поле processes (process_stages)
 }
 CONDITIONS = "conditions"
+STAGES = "stages"
 _REQUIRED = ("number", "name")
 # поля файла (кроме номера) — сверка при повторной загрузке; parent/depth выводятся из номера,
 # sort — из порядка строк
@@ -165,15 +170,18 @@ def removal_fingerprint(
     flow_ids: Iterable[int] = (),
     point_link_ids: Iterable[int] = (),
     output_ids: Iterable[int] = (),
+    role_ids: Iterable[int] = (),
 ) -> str | None:
     """Отпечаток удалений загрузки: номера удаляемых процессов, id удаляемых связей (ADR-25),
-    привязок контрольных точек (ADR-28) и выходов процессов (ADR-33); удалений нет — None.
-    Без связей, привязок и выходов — как fingerprint(номера)."""
+    привязок контрольных точек (ADR-28), выходов процессов (ADR-33) и снимаемых листом ролей
+    (ADR-46); удалений нет — None. Без связей, привязок, выходов и ролей — как
+    fingerprint(номера)."""
     items = [
         *numbers,
         *(f"flow:{i}" for i in flow_ids),
         *(f"control_point:{i}" for i in point_link_ids),
         *(f"output:{i}" for i in output_ids),
+        *(f"role:{i}" for i in role_ids),
     ]
     return fingerprint(items) if items else None
 
@@ -247,6 +255,7 @@ class ParsedProcess:
     duration_unit: str = DEFAULT_UNIT
     trigger: str | None = None
     conditions: str | None = None  # текст столбца «Условия» (спринт 39)
+    stages: object = None  # ячейка столбца «Этапы» (спринт 56)
     needs_clarification: bool = False
     # поля с ошибкой в ячейке: значение процесса не меняется (warnings)
     kept: set[str] = field(default_factory=set)
@@ -399,6 +408,7 @@ def parse_processes_xlsx(data: bytes) -> ParsedProcesses:
                     setattr(p, fld, value)
         if CONDITIONS in cols:
             p.conditions = cell(CONDITIONS)
+        p.stages = raw(STAGES)
         code = p.map_code
         if code is not None and is_index(code):  # повтор кода по схеме — значение принято
             first = codes.setdefault(code, p.number)
@@ -562,15 +572,18 @@ async def import_processes(
 ) -> dict[str, Any]:
     """Применение файла к перечню контура; ответ — как ProcessImportResult. dry_run — полный
     прогон в транзакции и откат: отчёт без записи перечня и истории загрузок (id = None).
-    removed_fingerprint — отпечаток удаляемых номеров, связей и выходов; загрузка с удалениями
-    применяется только с confirm_removed = отпечаток предпросмотра (состав удалений изменился
-    — 409). Лист «Входы и выходы» (ADR-25) заменяет связи контура после процессов, лист
-    «Контрольные точки» (ADR-28) — привязки точек после связей. Лист «Условия» (ADR-29)
-    пополняет справочник условий до столбцов «Условия» процессов и связей."""
+    removed_fingerprint — отпечаток удаляемых номеров, связей, выходов, привязок точек и ролей;
+    загрузка с удалениями применяется только с confirm_removed = отпечаток предпросмотра
+    (состав удалений изменился — 409). Лист «Входы и выходы» (ADR-25) заменяет связи контура
+    после процессов, лист «Контрольные точки» (ADR-28) — привязки точек после связей. Лист
+    «Условия» (ADR-29) пополняет справочник условий до столбцов «Условия» процессов
+    и связей."""
     from app.services import (  # noqa: PLC0415 — цикл импорта
         control_points,
         process_conditions,
         process_flows,
+        process_role_sets,
+        process_stages,
     )
 
     check_upload(file_name, data)
@@ -579,6 +592,7 @@ async def import_processes(
         parsed_flows = await asyncio.to_thread(process_flows.parse_flows_xlsx, data)
         parsed_points = await asyncio.to_thread(control_points.parse_points_xlsx, data)
         parsed_conditions = await asyncio.to_thread(process_conditions.parse_conditions_xlsx, data)
+        parsed_roles = await asyncio.to_thread(process_role_sets.parse_roles_xlsx, data)
     except XlsxError:
         raise
     except Exception as exc:  # текст исключения не пишем: может содержать данные файла
@@ -603,21 +617,28 @@ async def import_processes(
         await process_conditions.plan_processes(
             session, contour, condition_plan, [(p.row, p.number, p.conditions) for p in parsed.rows]
         )
+    stage_plan = await process_stages.plan_import(
+        session,
+        contour,
+        [(p.row, p.number, p.stages) for p in parsed.rows] if STAGES in parsed.columns else None,
+    )
     # связи сверяются с перечнем после загрузки (kept): номер вне перечня — «разрыв»
     flow_plan = await process_flows.plan_import(
         session, contour, parsed_flows, kept, condition_plan
     )
     point_plan = await control_points.plan_import(session, contour, parsed_points, kept)
+    role_plan = await process_role_sets.plan_import(session, contour, parsed_roles, kept)
     removed_fingerprint = removal_fingerprint(
         (proc.number for proc in gone),
         flow_plan.removed_ids,
         point_plan.removed_ids,
         flow_plan.removed_output_ids,
+        role_plan.removed_ids,
     )
     if removed_fingerprint and not dry_run and confirm_removed != removed_fingerprint:
         raise AppError(
             409,
-            "Состав удаляемых процессов, связей, выходов и контрольных точек изменился — "
+            "Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — "
             "повторите предпросмотр",
         )
     ctx = await _role_context(session, contour, existing)
@@ -659,10 +680,12 @@ async def import_processes(
     await process_flows.apply_import(session, contour, flow_plan, user_id, value_ids)
     await control_points.apply_import(session, contour, point_plan, user_id)
     await process_conditions.apply_processes(session, contour, condition_plan, value_ids, user_id)
+    await process_stages.apply_import(session, contour, stage_plan, user_id)
+    await process_role_sets.apply_import(session, contour, role_plan, user_id)
     flows = flow_plan.report
     points = point_plan.report
     conditions = condition_plan.report
-    kept_columns = [f for f in (*FIELDS, CONDITIONS) if f not in parsed.columns]
+    kept_columns = [f for f in (*FIELDS, CONDITIONS, STAGES) if f not in parsed.columns]
     report: dict[str, Any] = {
         "new": added,
         "removed": removed,
@@ -676,6 +699,8 @@ async def import_processes(
         "flows": flows,
         "control_points": points,
         "conditions": conditions,
+        "stages": stage_plan.report,
+        "roles": role_plan.report,
     }
     imp = ProcessImport(
         contour=contour,
@@ -750,6 +775,13 @@ async def import_processes(
             "conditions_errors": len(conditions["errors"]),
             "conditions_processes_changed": conditions["processes_changed"],
             "conditions_warnings": len(conditions["warnings"]),
+            "stages_processes_changed": stage_plan.report["processes_changed"],
+            "stages_warnings": len(stage_plan.report["warnings"]),
+            "roles_sheet": role_plan.report["sheet"],
+            "roles_applied": role_plan.report["applied"],
+            "roles_added": role_plan.report["added"],
+            "roles_removed": role_plan.report["removed"],
+            "roles_errors": len(role_plan.report["errors"]),
         },
     )
     return out

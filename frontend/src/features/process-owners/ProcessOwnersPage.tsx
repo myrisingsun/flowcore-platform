@@ -8,7 +8,7 @@ import {
   type ProcessOwnerUnmatched,
 } from '../../api/processes'
 import { errorText } from '../../api/reference'
-import { Button, Card, Input, ResponsiveTable, type Column } from '../../components'
+import { Button, Card, ControlPanel, Input, ResponsiveTable, type Column } from '../../components'
 import { cx } from '../../components/cx'
 import { usePhoneLayout } from '../../hooks/usePhoneLayout'
 import { useContour } from '../contour/useContour'
@@ -146,7 +146,12 @@ export function ProcessOwnersPage() {
           </div>
         </Card>
       ) : null}
-      {owners.isLoading ? <p className={styles.note}>Загрузка…</p> : null}
+      {owners.isLoading ? (
+        <>
+          <ControlPanel active={0} />
+          <p className={styles.note}>Загрузка…</p>
+        </>
+      ) : null}
       {data && summary ? (
         <>
           {data.import === null ? (
@@ -154,21 +159,25 @@ export function ProcessOwnersPage() {
               Оргструктура не загружена — владельцы не сопоставлены
             </p>
           ) : null}
-          <div className={styles.toolbar}>
-            <Input
-              className={styles.search}
-              label="Поиск по ФИО, должности или процессу"
-              type="search"
-              autoComplete="off"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <span className={cx(styles.summary, !narrow && 'field-row-action')}>
-              {summary.people} {plural(summary.people, ['сотрудник', 'сотрудника', 'сотрудников'])}
-              {' · '}
-              {summary.processes} {plural(summary.processes, ['процесс', 'процесса', 'процессов'])}
-            </span>
-          </div>
+          <ControlPanel active={Number(query.trim() !== '')}>
+            <div className={styles.toolbar}>
+              <Input
+                className={styles.search}
+                label="Поиск по ФИО, должности или процессу"
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <span className={cx(styles.summary, !narrow && 'field-row-action')}>
+                {summary.people}{' '}
+                {plural(summary.people, ['сотрудник', 'сотрудника', 'сотрудников'])}
+                {' · '}
+                {summary.processes}{' '}
+                {plural(summary.processes, ['процесс', 'процесса', 'процессов'])}
+              </span>
+            </div>
+          </ControlPanel>
           {tableRows.length > 0 || unmatchedRows.length === 0 ? (
             <Card>
               <ResponsiveTable<TableRow>

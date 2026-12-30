@@ -1,6 +1,6 @@
 import { apiFetch, downloadFile, uploadMultipart } from './client'
 import { scoped } from './contour'
-import type { components } from './schema'
+import type { components, operations } from './schema'
 
 /**
  * Процессная модель (спринт 35, ADR-25): связи процессов — входы и выходы. Одна запись на
@@ -24,6 +24,14 @@ export type FlowCreate = Omit<S['FlowCreate'], 'is_trigger' | 'condition_value_i
 /** Правка: только изменённые поля; конец, которого нет в теле, сервер не перепроверяет. */
 export type FlowPatch = S['FlowPatch']
 export type ProcessModel = S['ProcessModelOut']
+/** Роли процесса (спринт 57, ADR-46); `process_missing` — процесса нет в перечне. */
+export type ProcessRoles = S['ProcessRolesOut']
+/** Управленческая структура для сетки (спринт 60, ADR-48): блок → направление → должность с ФИО. */
+export type ProcessStructure = S['ProcessStructureOut']
+/** Процесс, чей владелец не найден в текущей оргструктуре; ключа нет — владелец записан текстом. */
+export type OwnerMissing = S['ProcessOwnerMissingOut']
+/** Заполнение «участвует» из функциональной матрицы: что добавится или добавлено. */
+export type RolesFill = S['RolesFillOut']
 /** Вход, запускающий процесс (`ProcessOut.trigger_input`). */
 export type TriggerInput = S['ProcessTriggerInput']
 /** Блок «Входы и выходы» отчёта загрузки карты: номера и коды, без названий связей. */
@@ -90,29 +98,67 @@ export type PartyIn = S['PartyIn']
 export type PartyPatch = S['PartyPatch']
 /** Сводка объединения и предпросмотра: затронуто процессов, склеено выходов и передач. */
 export type MergeSummary = S['MergeOut']
-export type DictionaryKind = 'artifacts' | 'parties' | 'points' | 'conditions'
+
+/*
+ * Этапы и гейты проекта (спринт 56, ADR-45): гейт завершает этап, артефакты гейта — записи
+ * «Документы и информация» с процессом-источником и условиями. Названия, описания и «кто принимает
+ * решение» — свободные тексты (могут содержать ФИО): в адрес страницы — только id этапа, в
+ * хранилища браузера и консоль — ничего. Части ответа модели сервер читает разными запросами,
+ * поэтому гейт или интервал может сослаться на этап, которого нет в `stages`, — его пропускают.
+ */
+export type Stage = S['StageOut']
+export type StageIn = S['StageIn']
+export type StagePatch = S['StagePatch']
+/** Перед удалением этапа: процессов, гейтов, артефактов гейтов. */
+export type StageImpact = S['StageImpactOut']
+export type Gate = S['GateOut']
+export type GateIn = S['GateIn']
+export type GatePatch = S['GatePatch']
+export type GateArtifact = S['GateArtifactOut']
+export type GateArtifactIn = S['GateArtifactIn']
+/** Этапы процесса: интервалы «с этапа — по этап» по порядку начала. */
+export type ProcessStages = S['ProcessStagesOut']
+/** Блок «Этапы» отчёта загрузки карты: номера процессов и этапов, коды. */
+export type StagesReport = S['ProcessStagesReport']
+
+export type DictionaryKind = 'artifacts' | 'parties' | 'points' | 'conditions' | 'stages'
 export type DictionaryImportResult = S['DictionaryImportOut']
 
-/** Лист книги справочника — он же имя скачиваемого шаблона. */
+/** Лист книги справочника (у этапов и гейтов — название книги) — он же имя скачиваемого шаблона. */
 export const DICTIONARY_SHEETS: Record<DictionaryKind, string> = {
   artifacts: 'Документы и информация',
   parties: 'Внешние стороны',
   points: 'Контрольные точки',
   conditions: 'Условия',
+  stages: 'Этапы и гейты',
 }
 
 export const PMK = {
+  /** предпросмотр заполнения ролей из матрицы; отдельно от `model`: правки его не перечитывают */
+  get rolesFill() {
+    return scoped('process-roles-fill')
+  },
   /** Связи контура */
   get model() {
     return scoped('process-model')
+  },
+  /** Управленческая структура контура; перечитывается вместе с моделью */
+  get structure() {
+    return scoped('process-model', 'structure')
   },
   /** Сводка влияния перед удалением условия */
   conditionImpact(id: number) {
     return scoped('process-model', 'condition-impact', id)
   },
+  /** Сводка влияния перед удалением этапа */
+  stageImpact(id: number) {
+    return scoped('process-model', 'stage-impact', id)
+  },
 }
 
 export const fetchProcessModel = () => apiFetch<ProcessModel>('/process-model')
+/** Должности с ФИО — всем ролям контура; оргструктуры нет — `import: null`, `blocks: []`. */
+export const fetchProcessStructure = () => apiFetch<ProcessStructure>('/process-model/structure')
 /** Новая связь (admin и пользователь): 409 — такая связь уже есть, 422 — недопустимый конец. */
 export const createFlow = (body: FlowCreate) =>
   apiFetch<Flow>('/process-model/flows', { method: 'POST', body })
@@ -255,6 +301,37 @@ export const patchScenario = (id: number, body: ScenarioPatch) =>
 export const deleteScenario = (id: number) =>
   apiFetch<void>(`/process-model/scenarios/${id}`, { method: 'DELETE' })
 
+const DICTIONARIES = '/process-model/dictionaries'
+
+/** Новый этап — последним: 409 — такое название уже есть. */
+export const createStage = (body: StageIn) =>
+  apiFetch<Stage>(`${DICTIONARIES}/stages`, { method: 'POST', body })
+export const patchStage = (id: number, body: StagePatch) =>
+  apiFetch<Stage>(`${DICTIONARIES}/stages/${id}`, { method: 'PATCH', body })
+/** Порядок всех этапов: 409 — состав изменился или порядок нарушит этапы процессов. */
+export const putStageOrder = (ids: number[]) =>
+  apiFetch<Stage[]>(`${DICTIONARIES}/stages/order`, { method: 'PUT', body: { ids } })
+export const fetchStageImpact = (id: number) =>
+  apiFetch<StageImpact>(`${DICTIONARIES}/stages/${id}/impact`)
+/** Удаление этапа; используется и нет `confirm` — 409. */
+export const deleteStage = (id: number, confirm: boolean) =>
+  apiFetch<void>(`${DICTIONARIES}/stages/${id}${confirm ? '?confirm=true' : ''}`, {
+    method: 'DELETE',
+  })
+/** Новый гейт: 409 — у этапа уже есть гейт или код занят. */
+export const createGate = (body: GateIn) =>
+  apiFetch<Gate>(`${DICTIONARIES}/gates`, { method: 'POST', body })
+export const patchGate = (id: number, body: GatePatch) =>
+  apiFetch<Gate>(`${DICTIONARIES}/gates/${id}`, { method: 'PATCH', body })
+/** Удаление гейта; есть артефакты и нет `confirm` — 409. */
+export const deleteGate = (id: number, confirm: boolean) =>
+  apiFetch<void>(`${DICTIONARIES}/gates/${id}${confirm ? '?confirm=true' : ''}`, {
+    method: 'DELETE',
+  })
+/** Артефакты гейта по порядку заменяют текущие (не больше 100). */
+export const putGateArtifacts = (id: number, items: GateArtifactIn[]) =>
+  apiFetch<Gate>(`${DICTIONARIES}/gates/${id}/artifacts`, { method: 'PUT', body: { items } })
+
 /** Шаблон справочника (все роли): лист со столбцами и текущими записями. */
 export const downloadDictionaryTemplate = (kind: DictionaryKind) =>
   downloadFile(
@@ -277,3 +354,52 @@ export const importDictionary = (
     file,
     onProgress,
   )
+
+/**
+ * «Участвует» из функциональной матрицы (admin и пользователь, только Застройщик): `dryRun` —
+ * предпросмотр без записи. Введённые роли не меняются.
+ */
+export const fillRolesFromMatrix = (dryRun: boolean) =>
+  apiFetch<RolesFill>(`/process-model/roles/fill-from-matrix?dry_run=${dryRun}`, {
+    method: 'POST',
+  })
+
+type RaciQuery = operations['raci_xlsx_api_v1_process_model_raci_xlsx_get']['parameters']['query']
+
+/**
+ * Матрица RACI в Excel (все роли): сохранённый сценарий — его id, свой выбор — id значений условий;
+ * вместе сервер их не принимает (422). Удалённый сценарий или значение — 404. Участники (спринт 64) —
+ * строки узлов структуры, `allRows` — и процессы без их ролей.
+ */
+export function downloadRaci({
+  level,
+  scenarioId,
+  valueIds,
+  showEmpty,
+  who,
+  allRows,
+  rows,
+  stage,
+}: {
+  level: RaciQuery['level']
+  scenarioId: number | null
+  valueIds: readonly number[]
+  showEmpty: boolean
+  who: readonly string[]
+  allRows: boolean
+  rows: NonNullable<RaciQuery['rows']>
+  /** null — все этапы */
+  stage: RaciQuery['stage']
+}): Promise<void> {
+  const query = new URLSearchParams({ level })
+  if (scenarioId !== null) query.set('scenario_id', String(scenarioId))
+  else for (const id of valueIds) query.append('value_ids', String(id))
+  if (showEmpty) query.set('show_empty', 'true')
+  for (const id of who) query.append('who', id)
+  if (allRows) query.set('all_rows', 'true')
+  if (rows !== 'processes') {
+    query.set('rows', rows)
+    if (stage != null) query.set('stage', String(stage))
+  }
+  return downloadFile(`/process-model/raci.xlsx?${query}`, 'Матрица_RACI.xlsx')
+}

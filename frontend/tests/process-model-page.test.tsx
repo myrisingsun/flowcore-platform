@@ -37,7 +37,19 @@ import {
 } from './fixtures/processModel'
 import { flow } from './fixtures/processes'
 import { conditionsFixture, processConditionsRow, scenariosFixture } from './fixtures/scenario'
-import { json, mockApi, processCard, testUser, type TestRole } from './helpers'
+import {
+  json,
+  mockApi,
+  processCard,
+  testUser,
+  type TestRole,
+  modelChips,
+  modelCombo,
+  modelField,
+  modelRadio,
+  openModelPanel,
+  closeModelWindow,
+} from './helpers'
 
 /**
  * Раздел «Процессная модель», анализ схемы (спринт 37, ADR-27): выбор узла и стрелки, боковая
@@ -182,10 +194,32 @@ function expected(highlight: Highlight) {
 // d3-zoom в jsdom не обрабатывает mousedown от user-event (нет event.view) — щелчок без него
 const clickNode = (number: string) => fireEvent.click(node(number))
 const panel = (name: string | RegExp) => screen.findByRole('complementary', { name })
-const combo = (name: string) => screen.getByRole('combobox', { name })
+const combo = modelCombo
 const choose = (name: string, option: string | RegExp) =>
   userEvent.selectOptions(combo(name), screen.getByRole('option', { name: option }))
-const field = (name: string) => screen.getByRole('checkbox', { name })
+const field = modelField
+/** Метка владельца в строке состояния: текст — кнопка, открывает панель владельца. */
+const ownerChip = () => screen.getByRole('button', { name: /^Владелец: / })
+
+it('панель процесса: вакансия владельца — одной меткой, без повтора в тексте', async () => {
+  const tree = analysisTreeFixture()
+  const vacant = (nodes: typeof tree): typeof tree =>
+    nodes.map((p) => ({
+      ...p,
+      children: vacant(p.children),
+      ...(p.number === '2.8'
+        ? {
+            owner: 'Синт-Директор по продажам — вакансия',
+            roles_meta: p.roles_meta.map((m) => ({ ...m, vacant: true })),
+          }
+        : {}),
+    }))
+  api({ extra: { 'GET /processes/tree': () => json(vacant(tree)) } })
+  await open(`${PATH}?sel=2.8`)
+  const panel = await screen.findByRole('complementary', { name: 'Процесс 2.8' })
+  expect(within(panel).getAllByText(/вакансия/i)).toHaveLength(1)
+  expect(within(panel).getByText('Вакансия')).toBeVisible()
+})
 
 describe('«Процессная модель» · выбор и боковая панель', () => {
   it('нажатие на узел выбирает его и открывает панель; карточка — кнопкой панели', async () => {
@@ -213,11 +247,11 @@ describe('«Процессная модель» · выбор и боковая 
     expect(inputs).toHaveTextContent('Входы · 6')
     const rows = within(inputs).getAllByRole('listitem')
     expect(rows.map((li) => li.textContent)).toEqual([
-      'Синт-выход 6от: Д.7 Подготовка площадки',
-      'Синт-выход 11от: Д.3 Проектирование',
-      'Синт-выход 12от: Д.9 Технический надзор',
-      'Синт-выход 18от: А.3 Управление рисками',
-      'Синт-выход 26от: Ш.1.1 Управление персоналом: этап 1',
+      'Синт-выход 6от: Д.7 Подготовка площадкиПередача другому владельцу: Синт-Владелец',
+      'Синт-выход 11от: Д.3 ПроектированиеПередача другому владельцу: Синт-Главный инженер',
+      'Синт-выход 12от: Д.9 Технический надзорТот же владелец',
+      'Синт-выход 18от: А.3 Управление рискамиПередача другому владельцу: Синт-Владелец',
+      'Синт-выход 26от: Ш.1.1 Управление персоналом: этап 1Передача другому владельцу: Синт-Владелец',
       'Синт-выход 30от: Синт-Подрядчик · внешняя сторона',
     ])
     const outputs = within(side).getByRole('region', { name: 'Выходы' })
@@ -225,7 +259,7 @@ describe('«Процессная модель» · выбор и боковая 
       within(outputs)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Синт-выход 7кому: Д.9 Технический надзорзапускает'])
+    ).toEqual(['Синт-выход 7кому: Д.9 Технический надзорТот же владелецзапускает'])
     // ввод связей на схеме (спринт 42) — рядом с «Открыть карточку»
     expect(within(side).getByRole('button', { name: '+ Предшественник' })).toBeInTheDocument()
     expect(within(side).getByRole('button', { name: '+ Последователь' })).toBeInTheDocument()
@@ -254,7 +288,10 @@ describe('«Процессная модель» · выбор и боковая 
       within(inputs)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Синт-выход 7от: Д.8 Строительствозапускает', 'Синт-выход 31от: 4.7нет в перечне'])
+    ).toEqual([
+      'Синт-выход 7от: Д.8 СтроительствоТот же владелецзапускает',
+      'Синт-выход 31от: 4.7нет в перечне',
+    ])
     // декомпозиции нет (спринт 42): подпроцессы — свои узлы, «Раскрыть» не нужно
     expect(within(side).queryByRole('button', { name: 'Раскрыть' })).not.toBeInTheDocument()
 
@@ -334,7 +371,7 @@ describe('«Процессная модель» · выбор и боковая 
     const inputs = within(node).getByRole('region', { name: 'Входы' })
     expect(within(inputs).queryByText('Без названия')).not.toBeInTheDocument()
     const unnamed = within(inputs).getAllByRole('listitem').pop() as HTMLElement
-    expect(unnamed).toHaveTextContent(/^Д\.3 — Проектирование$/)
+    expect(unnamed).toHaveTextContent(/^Д\.3 — ПроектированиеТот же владелец$/)
     expect(within(unnamed).getByText('Д.3 — Проектирование').className).toMatch(/ioName/)
   })
 })
@@ -383,16 +420,17 @@ describe('«Процессная модель» · фокус и прокрут�
     expect(heading(await panel('Процесс 2.4'))).toHaveFocus()
   })
 
-  it('панель владельца: после закрытия фокус — на кнопке «Процессы владельца», она возвращает панель с фокусом на заголовке', async () => {
+  it('панель владельца: после закрытия фокус — на метке «Процессы владельца», она возвращает панель с фокусом на заголовке', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по продажам (2)')
     const side = await panel('Процессы владельца')
     // выбор в списке фокус из списка не уводит
     expect(combo('Владелец')).toHaveFocus()
+    closeModelWindow()
     await userEvent.click(within(side).getByRole('button', { name: 'Закрыть панель' }))
-    const reopen = await screen.findByRole('button', { name: 'Процессы владельца' })
+    const reopen = ownerChip()
     expect(reopen).toHaveFocus()
     await userEvent.click(reopen)
     expect(heading(await panel('Процессы владельца'))).toHaveFocus()
@@ -401,30 +439,28 @@ describe('«Процессная модель» · фокус и прокрут�
   it('«Процессы владельца» при выбранном узле или стрелке: выбор снимается, панель владельца — с фокусом на заголовке', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по продажам (2)')
     await panel('Процессы владельца')
-    // панель владельца открыта — кнопки нет
-    const button = () => screen.queryByRole('button', { name: 'Процессы владельца' })
-    expect(button()).not.toBeInTheDocument()
+    closeModelWindow()
+    expect(modelChips()).toEqual(['Владелец: Синт-Директор по продажам'])
 
     clickNode('2.8')
     await panel('Процесс 2.8')
     expect(query()).toBe(`?sel=2.8&owner=${KEY_SALES}`)
-    await userEvent.click(button() as HTMLElement)
+    await userEvent.click(ownerChip())
     const side = await panel('Процессы владельца')
     await waitFor(() => expect(heading(side)).toHaveFocus())
     expect(query()).toBe(`?owner=${KEY_SALES}`)
     expect(node('2.8')).toHaveAttribute('aria-pressed', 'false')
     expect(lit().nodes).toEqual(['2.12', '2.13'])
-    expect(button()).not.toBeInTheDocument()
 
     // стрелка поверх выбранного узла: кнопка снимает и то, и другое
     clickNode('2.7')
     await panel('Процесс 2.7')
     fireEvent.click(hit('2.3>2.4'))
     await panel('Связи Д.3 → Д.4')
-    await userEvent.click(button() as HTMLElement)
+    await userEvent.click(ownerChip())
     const again = await panel('Процессы владельца')
     await waitFor(() => expect(heading(again)).toHaveFocus())
     expect(edge('2.3>2.4')).not.toHaveAttribute('data-selected')
@@ -465,10 +501,11 @@ describe('«Процессная модель» · подсветка', () => {
     api()
     await open()
     expect(dimmed()).toBe(0)
-    expect(screen.getByRole('button', { name: 'Сбросить' })).toBeDisabled()
+    // ничего не включено — строки состояния нет
+    expect(screen.queryByRole('group', { name: 'Сейчас включено' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Направление' })).not.toBeInTheDocument()
 
-    await choose('Подсветка', 'Направление')
+    await choose('Подсветить по', 'Направление')
     // значение ещё не выбрано — ничего не приглушено
     expect(dimmed()).toBe(0)
     expect(
@@ -492,7 +529,7 @@ describe('«Процессная модель» · подсветка', () => {
     expect(query()).toBe('')
 
     // подразделение: ответственное у подпроцесса 2.3.1 и бизнес-подразделение 2.4
-    await choose('Подсветка', 'Подразделение')
+    await choose('Подсветить по', 'Подразделение')
     expect(dimmed()).toBe(0)
     await choose('Подразделение', 'Синт-Проектный офис (2)')
     // правило узла — ядро подсветки (`highlightOf`); узлы 2.3.1 и 2.4 — свои (спринт 42)
@@ -501,16 +538,16 @@ describe('«Процессная модель» · подсветка', () => {
     expect(lit().edges).toContain('2.3.1>2.4')
     expect(query()).toBe('')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     expect(dimmed()).toBe(0)
-    expect(combo('Подсветка')).toHaveValue('none')
+    expect(combo('Подсветить по')).toHaveValue('none')
     expect(screen.queryByRole('combobox', { name: 'Подразделение' })).not.toBeInTheDocument()
   })
 
   it('владелец текстом: список по группам, панель владельца, в адресе владельца нет', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     const owners = combo('Владелец')
     const groups = [...owners.querySelectorAll('optgroup')]
     expect(groups.map((g) => g.label)).toEqual(['Должности', 'Указаны текстом'])
@@ -543,7 +580,8 @@ describe('«Процессная модель» · подсветка', () => {
       '2.3.1.2Синт-раздел проекта 2Владелец',
       'Д.4Получение разрешительной документацииВладелец',
     ])
-    expect(within(side).getByRole('region', { name: 'Участвует' })).toHaveTextContent('Нет')
+    // у владельца-текста участия не бывает: пустого блока нет
+    expect(within(side).queryByRole('region', { name: 'Участвует' })).toBeNull()
 
     // «Синт-Руководитель проекта»: владелец 2.1 и 2.2 (пометка и пробелы не в счёт), менеджер 2.14
     await choose('Владелец', 'Синт-Руководитель проекта (2)')
@@ -551,7 +589,9 @@ describe('«Процессная модель» · подсветка', () => {
     await userEvent.click(within(side).getByRole('tab', { name: 'Все процессы' }))
     expect(lit().nodes).toEqual(['2.1', '2.14', '2.2'])
     expect(
-      within(within(side).getByRole('region', { name: 'Участвует' })).getByRole('button'),
+      within(within(side).getByRole('region', { name: 'Менеджер и методолог' })).getByRole(
+        'button',
+      ),
     ).toHaveTextContent('Д.14Сопровождение сделокМенеджер')
     expect(query()).toBe('')
   })
@@ -559,7 +599,7 @@ describe('«Процессная модель» · подсветка', () => {
   it('«Не выбрано» в списке «Владелец» снимает подсветку — у должности и у владельца текстом', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     // «Не выбрано» — пустое значение: первого владельца списка оно не выбирает
     for (const [option, nodes, address] of [
       ['Синт-Директор по строительству (2)', ['2.8', '2.9'], `?owner=${KEY_BUILD_2}`],
@@ -573,10 +613,10 @@ describe('«Процессная модель» · подсветка', () => {
       await choose('Владелец', 'Не выбрано')
       await waitFor(() => expect(dimmed()).toBe(0))
       expect(combo('Владелец')).toHaveValue('')
-      expect(combo('Подсветка')).toHaveValue('owner')
+      expect(combo('Подсветить по')).toHaveValue('owner')
       expect(query()).toBe('')
       expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Процессы владельца' })).not.toBeInTheDocument()
+      expect(modelChips()).toEqual([])
     }
   })
 
@@ -592,7 +632,7 @@ describe('«Процессная модель» · подсветка', () => {
       },
     })
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по строительству (2)')
     // в адресе — ключ должности (наименьший из слитых), без ФИО
     expect(query()).toBe(`?owner=${KEY_BUILD_2}`)
@@ -628,11 +668,12 @@ describe('«Процессная модель» · подсветка', () => {
         .map((li) => li.textContent),
     ).toEqual([
       'Д.3ПроектированиеУчастник по матрице',
-      'Д.7Подготовка площадкиМенеджер',
       '4.1нет в перечне процессовУчастник по матрице',
     ])
     // процесса 4.1 нет в перечне — строка не кнопка
-    expect(within(part).getAllByRole('button')).toHaveLength(2)
+    expect(within(part).getAllByRole('button')).toHaveLength(1)
+    const managed = within(side).getByRole('region', { name: 'Менеджер и методолог' })
+    expect(within(managed).getByRole('button')).toHaveTextContent('Д.7Подготовка площадкиМенеджер')
 
     await userEvent.click(within(side).getByRole('tab', { name: 'Все процессы' }))
     expect(lit()).toEqual({
@@ -643,7 +684,7 @@ describe('«Процессная модель» · подсветка', () => {
     expect(lit().nodes).toEqual(['2.8', '2.9'])
 
     // строка выбирает узел процесса; подсветка владельца остаётся, панель узла — поверх
-    await userEvent.click(within(part).getByRole('button', { name: /Подготовка площадки/ }))
+    await userEvent.click(within(managed).getByRole('button', { name: /Подготовка площадки/ }))
     const nodePanel = await panel('Процесс 2.7')
     expect(query()).toBe(`?sel=2.7&owner=${KEY_BUILD_2}`)
     expect(lit().nodes).toEqual(['2.8', '2.9'])
@@ -654,10 +695,10 @@ describe('«Процессная модель» · подсветка', () => {
     await userEvent.click(within(again).getByRole('button', { name: 'Закрыть панель' }))
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(lit().nodes).toEqual(['2.8', '2.9'])
-    await userEvent.click(screen.getByRole('button', { name: 'Процессы владельца' }))
+    await userEvent.click(ownerChip())
     expect(await panel('Процессы владельца')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     expect(query()).toBe('')
     expect(dimmed()).toBe(0)
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
@@ -678,7 +719,7 @@ describe('«Процессная модель» · подсветка', () => {
   it('трассировка: направление и глубина, замена подсветки списком и обратно', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Направление')
+    await choose('Подсветить по', 'Направление')
     await choose('Направление', 'Синт-Продажи (3)')
     expect(lit().nodes).toEqual(['2.12', '2.13', '2.14'])
 
@@ -707,14 +748,14 @@ describe('«Процессная модель» · подсветка', () => {
     expect(query()).toBe('?sel=2.3')
     expect(lit().nodes).toEqual(['2.12', '2.13', '2.14'])
 
-    await userEvent.click(within(group).getByRole('button', { name: 'Проследить' }))
+    await userEvent.click(within(group).getByRole('button', { name: 'Включить трассировку' }))
     expect(query()).toBe('?sel=2.3&trace=from&depth=all')
     const chain = expected({ kind: 'trace', start: '2.3', direction: 'from', depth: 'all' })
     expect(lit()).toEqual(chain)
     expect(chain.nodes).toEqual(expect.arrayContaining(['2.3', '2.4', '2.8', '2.9', '3.3']))
     expect(chain.nodes).not.toContain('2.2')
     // трассировка заменила подсветку по «Направлению»
-    expect(combo('Подсветка')).toHaveValue('trace')
+    expect(combo('Подсветить по')).toHaveValue('trace')
     expect(screen.queryByRole('combobox', { name: 'Направление' })).not.toBeInTheDocument()
 
     // при действующей трассировке списки меняют её сразу
@@ -740,7 +781,7 @@ describe('«Процессная модель» · подсветка', () => {
     )
 
     // подсветка списком заменяет трассировку
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     expect(query()).toBe('?sel=2.13')
     expect(dimmed()).toBe(0)
     await choose('Владелец', 'Синт-Директор по продажам (2)')
@@ -750,19 +791,19 @@ describe('«Процессная модель» · подсветка', () => {
     // и обратно: трассировка убирает владельца из адреса
     const current = await panel('Процесс 2.13')
     // списки панели помнят последний выбор — «Соседи»
-    await userEvent.click(within(current).getByRole('button', { name: 'Проследить' }))
+    await userEvent.click(within(current).getByRole('button', { name: 'Включить трассировку' }))
     expect(query()).toBe('?sel=2.13&trace=both&depth=1')
-    expect(combo('Подсветка')).toHaveValue('trace')
+    expect(combo('Подсветить по')).toHaveValue('trace')
 
     await userEvent.click(within(current).getByRole('button', { name: 'Убрать трассировку' }))
     expect(query()).toBe('?sel=2.13')
     expect(dimmed()).toBe(0)
-    expect(combo('Подсветка')).toHaveValue('none')
+    expect(combo('Подсветить по')).toHaveValue('none')
 
     // «Сбросить» убирает и трассировку; выбор узла остаётся
-    await userEvent.click(within(current).getByRole('button', { name: 'Проследить' }))
+    await userEvent.click(within(current).getByRole('button', { name: 'Включить трассировку' }))
     expect(dimmed()).toBeGreaterThan(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     expect(query()).toBe('?sel=2.13')
     expect(dimmed()).toBe(0)
   })
@@ -873,7 +914,7 @@ describe('«Процессная модель» · «Показывать на �
 describe('«Процессная модель» · вид узла (спринт 44)', () => {
   const texts = (number: string) =>
     [...node(number).querySelectorAll('text')].map((t) => t.textContent ?? '')
-  const radio = (name: string) => screen.getByRole('radio', { name })
+  const radio = modelRadio
   /** Пять входов процесса 2.8 — «ещё 2» после трёх строк. */
   const fiveInputs = () =>
     api({
@@ -1004,14 +1045,23 @@ describe('«Процессная модель» · «Во весь экран» 
   const esc = () => fireEvent.keyDown(document, { key: 'Escape' })
   const layer = () => screen.getByRole('group', { name: 'Схема во весь экран' })
 
-  it('fullscreen hides controls and list', async () => {
+  it('fullscreen keeps the toolbar, hides page actions, list and legend', async () => {
     api()
     await open()
     expect(screen.getByRole('searchbox', { name: 'Поиск процесса' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Не связаны' })).toBeInTheDocument()
     await enter()
     expect(screen.getByRole('group', { name: 'Схема во весь экран' })).toBeInTheDocument()
-    expect(screen.queryByRole('searchbox', { name: 'Поиск процесса' })).not.toBeInTheDocument()
+    // тот же набор: поиск, «Подсветка», «Сценарий», «Вид»; вместо «Ещё» — «Выйти» (ADR-44)
+    const bar = within(layer()).getByRole('group', { name: 'Настройки схемы' })
+    expect(within(bar).getByRole('searchbox', { name: 'Поиск процесса' })).toBeInTheDocument()
+    expect(
+      within(bar)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Подсветка', 'Сценарий', 'Вид', 'Скрыть панель', 'Выйти'])
+    expect(screen.getAllByRole('searchbox', { name: 'Поиск процесса' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Выгрузить PDF' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Не связаны' })).not.toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Легенда схемы' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Вид' })).toHaveAttribute('aria-expanded', 'false')
@@ -1075,15 +1125,20 @@ describe('«Процессная модель» · «Во весь экран» 
     expect(node('2.8')).toHaveFocus()
   })
 
-  it('Esc закрывает панель владельца: фокус — на кнопке «Процессы владельца»', async () => {
+  it('Esc закрывает окно «Подсветка», затем панель владельца: фокус — на метке «Процессы владельца»', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по продажам (2)')
     await panel('Процессы владельца')
+    // первым Esc закрывает окно «Подсветка», фокус — на его кнопку
+    esc()
+    expect(screen.queryByRole('dialog', { name: 'Подсветка' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Подсветка' })).toHaveFocus()
+    expect(screen.getByRole('complementary', { name: 'Процессы владельца' })).toBeInTheDocument()
     esc()
     await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Процессы владельца' })).toHaveFocus()
+    expect(ownerChip()).toHaveFocus()
   })
 
   it('Esc с открытым окном панель не закрывает', async () => {
@@ -1155,17 +1210,19 @@ describe('«Процессная модель» · «Во весь экран» 
     expect(layer().contains(document.activeElement)).toBe(true)
   })
 
-  it('во весь экран: закрытие панели владельца — фокус на «Выйти», не на body', async () => {
+  it('во весь экран: закрытие панели владельца — фокус на её метке, не на body', async () => {
     api()
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по продажам (2)')
     await panel('Процессы владельца')
+    closeModelWindow()
     await enter()
     const side = await panel('Процессы владельца')
     await userEvent.click(within(side).getByRole('button', { name: 'Закрыть панель' }))
     await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
-    expect(within(layer()).getByRole('button', { name: 'Выйти' })).toHaveFocus()
+    expect(ownerChip()).toHaveFocus()
+    expect(layer()).toContainElement(ownerChip())
   })
 
   it('fullscreen state is not persisted', async () => {
@@ -1266,6 +1323,8 @@ describe('«Процессная модель» · схема по связям,
       'нет такого',
     )
     expect(within(list()).getByText('Ничего не найдено')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(rows()).toHaveLength(UNLINKED.length)
   })
 
   it('строка списка выбирает процесс: панель с «+ Предшественник», «+ Последователь», «Открыть карточку», без трассировки', async () => {
@@ -1468,7 +1527,7 @@ describe('«Процессная модель» · схема по связям,
     const side = await panel('Процесс 2.8')
     // узел схемы — панель со входами и выходами
     expect(node('2.8')).toHaveAttribute('aria-pressed', 'true')
-    expect(within(side).getByRole('button', { name: 'Проследить' })).toBeInTheDocument()
+    expect(within(side).getByRole('button', { name: 'Включить трассировку' })).toBeInTheDocument()
   })
 
   it('поиск на схеме находит только процессы списка — число в списке «Не связаны»', async () => {
@@ -1537,7 +1596,7 @@ describe('«Процессная модель» · адрес страницы',
       nodes: ['2.3.1', '2.3.2', '2.4'],
       edges: ['2.3.1>2.3.2', '2.3.1>2.4'],
     })
-    expect(combo('Подсветка')).toHaveValue('trace')
+    expect(combo('Подсветить по')).toHaveValue('trace')
     expect(query()).toBe('?sel=2.3.1&trace=from&depth=1')
   })
 
@@ -1562,7 +1621,7 @@ describe('«Процессная модель» · адрес страницы',
   it('ссылка с владельцем-должностью: подсветка и панель; подходит любой ключ слитой должности', async () => {
     api()
     await open(`${PATH}?owner=${enc(KEY_BUILD)}&sel=2.8`)
-    expect(combo('Подсветка')).toHaveValue('owner')
+    expect(combo('Подсветить по')).toHaveValue('owner')
     expect(
       within(combo('Владелец')).getByRole('option', {
         name: 'Синт-Директор по строительству (2)',
@@ -1594,7 +1653,7 @@ describe('«Процессная модель» · адрес страницы',
     expect(
       calls.mock.calls.map(([input]) => String(input)).filter((url) => url.includes('/positions/')),
     ).toEqual([`/api/v1/positions/${enc(KEY_MATRIX)}`])
-    expect(combo('Подсветка')).toHaveValue('owner')
+    expect(combo('Подсветить по')).toHaveValue('owner')
     expect(
       within(combo('Владелец')).getByRole('option', { name: 'синт-аналитик', selected: true }),
     ).toBeInTheDocument()
@@ -1674,7 +1733,7 @@ describe('«Процессная модель» · адрес страницы',
     ).toBeInTheDocument()
     // роль менеджера 2.14 — только у второго ключа
     await waitFor(() =>
-      expect(within(side).getByRole('region', { name: 'Участвует' })).toHaveTextContent(
+      expect(within(side).getByRole('region', { name: 'Менеджер и методолог' })).toHaveTextContent(
         'Д.14Сопровождение сделокМенеджер',
       ),
     )
@@ -1699,7 +1758,7 @@ describe('«Процессная модель» · адрес страницы',
     await open(`${PATH}?owner=${enc(unknown)}`)
     await waitFor(() => expect(query()).toBe(''))
     expect(calls.mock.calls.some(([input]) => String(input).includes('/positions/'))).toBe(true)
-    expect(combo('Подсветка')).toHaveValue('none')
+    expect(combo('Подсветить по')).toHaveValue('none')
     expect(dimmed()).toBe(0)
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     // без сообщений
@@ -1735,7 +1794,7 @@ describe('«Процессная модель» · адрес страницы',
     expect(within(side).getByRole('alert')).toBeInTheDocument()
     expect(within(side).queryByRole('region')).not.toBeInTheDocument()
     expect(query()).toBe(`?owner=${KEY_MATRIX}`)
-    expect(combo('Подсветка')).toHaveValue('owner')
+    expect(combo('Подсветить по')).toHaveValue('owner')
     expect(
       within(combo('Владелец')).getByRole('option', { name: 'синт-аналитик', selected: true }),
     ).toBeInTheDocument()
@@ -1745,7 +1804,7 @@ describe('«Процессная модель» · адрес страницы',
     expect(
       calls.mock.calls.filter(([input]) => String(input).includes('/positions/')),
     ).toHaveLength(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     expect(query()).toBe('')
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
@@ -1771,7 +1830,7 @@ describe('«Процессная модель» · адрес страницы',
       '%2e%2e',
     ]
     await open(`${PATH}?${texts.map((text) => `owner=${enc(text)}`).join('&')}`)
-    expect(combo('Подсветка')).toHaveValue('none')
+    expect(combo('Подсветить по')).toHaveValue('none')
     expect(dimmed()).toBe(0)
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     // выбор узла переписывает адрес: остаётся только он
@@ -1786,18 +1845,18 @@ describe('«Процессная модель» · адрес страницы',
   it('гость: выбор, панель, подсветка и уровни доступны; правки в карточке нет', async () => {
     api({ role: 'viewer' })
     await open()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Директор по продажам (2)')
     await waitFor(() => expect(lit().nodes).toEqual(['2.12', '2.13']))
     expect(await panel('Процессы владельца')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Расширенный' }))
+    await userEvent.click(modelRadio('Расширенный'))
     await userEvent.click(field('Владелец'))
     expect(field('Владелец')).toBeChecked()
 
     clickNode('2.8')
     const side = await panel('Процесс 2.8')
     expect(within(side).getByRole('region', { name: 'Входы' })).toHaveTextContent('Синт-выход 6')
-    await userEvent.click(within(side).getByRole('button', { name: 'Проследить' }))
+    await userEvent.click(within(side).getByRole('button', { name: 'Включить трассировку' }))
     expect(dimmed()).toBeGreaterThan(0)
     await userEvent.click(within(side).getByRole('button', { name: 'Открыть карточку' }))
     const card = await processCard('Строительство')
@@ -1930,13 +1989,13 @@ describe('«Процессная модель» · свободные текст
     expect(document.body.textContent).toContain('Синт-выход 44')
     clean()
     // подсветка: «Направление», подразделение, владелец текстом и должностью
-    await choose('Подсветка', 'Направление')
+    await choose('Подсветить по', 'Направление')
     await choose('Направление', 'Синт-Продажи (3)')
     clean()
-    await choose('Подсветка', 'Подразделение')
+    await choose('Подсветить по', 'Подразделение')
     await choose('Подразделение', 'Синт-Дирекция строительства (2)')
     clean()
-    await choose('Подсветка', 'Владелец')
+    await choose('Подсветить по', 'Владелец')
     await choose('Владелец', 'Синт-Главный инженер (5)')
     const owner = await panel('Процессы владельца')
     await userEvent.click(within(owner).getByRole('tab', { name: 'Все процессы' }))
@@ -1956,13 +2015,13 @@ describe('«Процессная модель» · свободные текст
     clean()
     // узел, трассировка
     const side = await panel('Процесс 2.4')
-    await userEvent.click(within(side).getByRole('button', { name: 'Проследить' }))
+    await userEvent.click(within(side).getByRole('button', { name: 'Включить трассировку' }))
     expect(search()).toBe('?sel=2.4&trace=both&depth=all')
     clean()
     clickNode('2.3.2')
     const leaf = await panel('Процесс 2.3.2')
     expect(leaf).toHaveTextContent('Синт-выход 43кому: Синт-Заказчик · внешняя сторона')
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     clean()
     // список «Не связаны» (спринт 42): строка поиска — только в состоянии страницы
     const listSearch = screen.getByRole('searchbox', { name: 'Поиск в списке' })
@@ -1981,8 +2040,7 @@ describe('«Процессная модель» · свободные текст
     await userEvent.click(within(unlinkedPanel).getByRole('button', { name: 'Закрыть панель' }))
     clean()
     // контрольные точки: панель, подсветка по точке (в адресе — id), справочник
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    const points = await panel('Контрольные точки')
+    const points = await openModelPanel('Контрольные точки')
     expect(points).toHaveTextContent('Синт-примечание к точке')
     await userEvent.click(within(points).getAllByRole('button', { name: 'Подсветить' })[0])
     await waitFor(() => expect(search()).toBe('?cp=1'))

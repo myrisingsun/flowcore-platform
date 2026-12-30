@@ -48,6 +48,11 @@ function modelFixture(): ProcessModel {
     conditions: [],
     process_conditions: [],
     scenarios: [],
+    stages: [],
+    gates: [],
+    process_stages: [],
+    process_roles: [],
+    owners_missing: [],
   }
 }
 
@@ -191,14 +196,22 @@ describe('«Справочники процессов»', () => {
 
   it('previews and confirms a merge', async () => {
     const calls: string[] = []
+    const summary = {
+      processes: 3,
+      outputs_merged: 1,
+      flows_merged: 2,
+      gate_artifacts: 0,
+      gate_artifacts_merged: 0,
+      gate_sources_dropped: 0,
+    }
     api('admin', {
       'POST /process-model/artifacts/2/merge?dry_run=true': () => {
         calls.push('dry')
-        return json({ processes: 3, outputs_merged: 1, flows_merged: 2 })
+        return json(summary)
       },
       'POST /process-model/artifacts/2/merge?dry_run=false': () => {
         calls.push('merge')
-        return json({ processes: 3, outputs_merged: 1, flows_merged: 2 })
+        return json(summary)
       },
     })
     renderApp('/developer/process-dictionaries')
@@ -218,8 +231,33 @@ describe('«Справочники процессов»', () => {
         'Эта запись будет удалена, её выходы и передачи перейдут к «Синт-Договор»',
       ),
     ).toBeInTheDocument()
+    // гейтов объединение не касается — о них ни слова
+    expect(dialog).not.toHaveTextContent(/гейт/)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Объединить' }))
     await waitFor(() => expect(calls).toEqual(['dry', 'merge']))
+  })
+
+  it('объединение: склеенные артефакты гейтов и снятые источники названы до подтверждения', async () => {
+    api('admin', {
+      'POST /process-model/artifacts/2/merge?dry_run=true': () =>
+        json({
+          processes: 0,
+          outputs_merged: 0,
+          flows_merged: 0,
+          gate_artifacts: 3,
+          gate_artifacts_merged: 2,
+          gate_sources_dropped: 1,
+        }),
+    })
+    renderApp('/developer/process-dictionaries')
+    await userEvent.click(await screen.findByRole('button', { name: 'Синт-Акт' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Объединить в…' }), 'договор')
+    await userEvent.click(screen.getByRole('option', { name: /Синт-Договор/ }))
+    expect(await within(dialog).findByText(/таких гейтов 2\. В каждом останется/)).toBeVisible()
+    expect(dialog).toHaveTextContent(
+      'Процессы-источники у них разные в гейтах: 1. Там останется источник записи «Синт-Договор»',
+    )
   })
 
   it('shows the server message when delete is refused', async () => {

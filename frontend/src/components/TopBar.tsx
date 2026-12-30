@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from './Button'
-import { IconHome, IconMenu } from './icons'
+import { IconHome, IconMenu, IconPanelHide, IconPanelShow } from './icons'
 import { Tabs, type TabItem } from './Tabs'
 import styles from './TopBar.module.css'
 import { cx } from './cx'
@@ -39,6 +39,9 @@ export interface TopBarProps {
   menuId?: string
   /** Телефон: пользователь, роль, контур и выход — в выпадающем меню под аватаром */
   compact?: boolean
+  /** Панель страницы скрыта; не передано — у страницы нет панели, кнопки тоже нет (ADR-50) */
+  panelHidden?: boolean
+  onPanelHidden?: (hidden: boolean) => void
 }
 
 function initials(name: string): string {
@@ -70,7 +73,10 @@ export function TopBar({
   menuOpen,
   menuId,
   compact,
+  panelHidden,
+  onPanelHidden,
 }: TopBarProps) {
+  const panelLabel = panelHidden ? 'Показать панель' : 'Скрыть панель'
   const switcher =
     contours && contour && onContourChange ? (
       <Tabs label="Контур" items={contours} value={contour} onChange={onContourChange} />
@@ -116,9 +122,29 @@ export function TopBar({
         )}
       </div>
       <div className={styles.title}>
-        <span className={cx('label', styles.service)}>{serviceLabel}</span>
-        <span className={styles.dot} aria-hidden="true" />
-        <h1 className={styles.heading}>{title}</h1>
+        <div className={styles.service}>
+          <span className="label">{serviceLabel}</span>
+          <span className={styles.dot} aria-hidden="true" />
+        </div>
+        <div className={styles.section}>
+          <h1 className={styles.heading}>{title}</h1>
+          {panelHidden === undefined ? null : (
+            <button
+              type="button"
+              className={styles.panelToggle}
+              data-panel-toggle=""
+              aria-label={panelLabel}
+              title={panelLabel}
+              onClick={(event) => {
+                // Safari не ставит фокус на нажатую кнопку, а поле скрытой панели его теряет
+                event.currentTarget.focus()
+                onPanelHidden?.(!panelHidden)
+              }}
+            >
+              {panelHidden ? <IconPanelShow /> : <IconPanelHide />}
+            </button>
+          )}
+        </div>
       </div>
       {compact ? (
         <>
@@ -150,7 +176,9 @@ export function TopBar({
           {extra}
           <div className={styles.user}>
             <div className={styles.userText}>
-              <span className={styles.userName}>{userName}</span>
+              <span className={styles.userName} title={userName}>
+                {userName}
+              </span>
               <span className={styles.userRole}>{userRole}</span>
             </div>
             <div className={styles.avatar} aria-hidden="true">

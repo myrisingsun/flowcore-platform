@@ -1,0 +1,44 @@
+/* Обёртка не участвует в раскладке: отступы и «прилипание» — у самих панелей страницы */
+.body {
+  display: contents;
+}
+
+.body[hidden] {
+  display: none;
+}
+
+/* Строка на месте скрытой панели: одна строка текста, на телефоне переносится по словам */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  color: var(--graphite-700);
+}
+
+.line > .action {
+  height: var(--sp-6);
+  padding: 0;
+  font-size: var(--fs-table);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* на телефоне кнопки переносятся: точка в конце строки была бы лишней */
+@media (max-width: 479px) {
+  .line {
+    column-gap: var(--sp-4);
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .line > .action {
+    height: var(--control-height-lg);
+  }
+}

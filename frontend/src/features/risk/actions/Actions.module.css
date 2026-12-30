@@ -97,6 +97,13 @@
   border-left: 1px solid var(--grey-200);
 }
 
+/* узкий телефон: место — названию раздела */
+@media (max-width: 479px) {
+  .bell {
+    padding: 0 var(--sp-1);
+  }
+}
+
 .bellButton {
   position: relative;
   display: inline-flex;

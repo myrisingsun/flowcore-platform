@@ -57,18 +57,32 @@
 }
 
 .title {
+  /* подпись сервиса, если не помещается рядом с названием раздела, переносится под него и обрезается:
+     `wrap-reverse` ставит название на верхнюю, видимую строку */
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
+  flex-wrap: wrap-reverse;
+  align-content: flex-end;
+  column-gap: var(--sp-3);
+  overflow: hidden;
+  /* самое длинное название раздела с кнопкой: уступает имя пользователя */
+  min-width: 324px;
   height: 100%;
   padding: 0 var(--sp-6);
   border-left: 1px solid var(--grey-200);
 }
 
-.service {
+.service,
+.section {
+  display: flex;
+  align-items: center;
   flex: none;
+  gap: var(--sp-3);
+  height: var(--topbar-height);
+}
+
+.service {
+  white-space: nowrap;
 }
 
 .dot {
@@ -80,12 +94,33 @@
 }
 
 .heading {
-  min-width: 0;
-  overflow: hidden;
+  /* название раздела не сжимается: место уступают подпись сервиса и текст контура */
+  flex: none;
   font-size: var(--fs-body);
   font-weight: var(--fw-semibold);
   white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+/* «Скрыть панель» (ADR-50) — вплотную к названию раздела */
+.panelToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-left: calc(-1 * var(--sp-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.panelToggle:hover {
+  background: var(--grey-100);
 }
 
 .contour {
@@ -112,12 +147,15 @@
 .user {
   display: flex;
   align-items: center;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: var(--sp-3);
   padding: 0 var(--sp-6);
 }
 
 .userText {
+  min-width: 0;
+  max-width: 200px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -125,6 +163,10 @@
 }
 
 .userName {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--fs-table);
   font-weight: var(--fw-semibold);
 }
@@ -213,25 +255,24 @@
   }
 }
 
-/* Планшет и ноутбук: подпись сервиса и текст контура/пользователя уступают место заголовку */
-@media (max-width: 1279px) {
-  .service,
-  .dot {
+/* Место уступают по очереди: подпись сервиса (выше), текст контура — его название уже на
+   переключателе, длинная подпись «Сменить пароль», имя и роль. Название раздела — никогда */
+@media (max-width: 1599px) {
+  .withSwitch .contourText {
     display: none;
   }
+}
 
+@media (max-width: 1439px) {
+  /* плотнее: рядом с коротким названием раздела помещается подпись сервиса */
   .title {
-    padding: 0 var(--sp-5);
+    min-width: 348px;
   }
 
+  .title,
   .contour,
   .user {
     padding: 0 var(--sp-4);
-  }
-
-  /* Название контура уже на переключателе */
-  .withSwitch .contourText {
-    display: none;
   }
 
   .longLabel {
@@ -243,7 +284,70 @@
   }
 }
 
+@media (max-width: 1279px) {
+  .service {
+    display: none;
+  }
+
+  .title {
+    min-width: 272px;
+    padding: 0 var(--sp-3);
+  }
+
+  .contour,
+  .user {
+    padding: 0 var(--sp-3);
+  }
+}
+
+@media (max-width: 1199px) {
+  .userText {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .panelToggle {
+    width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
+}
+
 @media (max-width: 1023px) {
+  .title {
+    min-width: 0;
+  }
+
+  .section {
+    flex: 0 1 auto;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+
+  /* длинное название — в две строки */
+  .heading {
+    display: -webkit-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .panelToggle {
+    margin-left: 0;
+  }
+
+  .user {
+    gap: var(--sp-1);
+  }
+
+  .user > button {
+    padding: 0 var(--sp-2);
+  }
+
   .logo {
     width: auto;
     padding: 0 var(--sp-4);
@@ -251,10 +355,6 @@
 
   .logoImg {
     height: 14px;
-  }
-
-  .userText {
-    display: none;
   }
 }
 
@@ -267,6 +367,11 @@
   .compact .title {
     padding: 0 var(--sp-3);
   }
+
+  .compact .panelToggle {
+    width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
 }
 
 @media (max-width: 479px) {
@@ -274,8 +379,21 @@
     height: 11px;
   }
 
+  .compact .logo {
+    padding: 0 var(--sp-1);
+  }
+
+  .compact .section {
+    gap: 0;
+  }
+
   .compact .title {
     border-left: 0;
-    padding: 0 var(--sp-2);
+    padding: 0 var(--sp-1);
+  }
+
+  .compact .heading {
+    font-size: var(--fs-table);
+    line-height: var(--lh-table);
   }
 }

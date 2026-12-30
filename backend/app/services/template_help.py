@@ -29,6 +29,8 @@ from app.services import (
     process_dictionaries,
     process_flows,
     process_import,
+    process_role_sets,
+    process_stages,
 )
 from app.services.export import _BOLD, _FONT, _table, _workbook_bytes
 from app.services.xlsx import HELP_SHEET
@@ -43,6 +45,7 @@ HelpKind = Literal[
     "parties",
     "points",
     "conditions",
+    "stages",
     "risks",
 ]
 HELP_COLUMNS = ("Лист", "Столбец", "Обязательный", "Что писать", "Пример значения")
@@ -138,7 +141,11 @@ def _processes() -> tuple[list[HelpRow], list[str]]:
     rows = [
         *_rows(
             process_import.SHEET,
-            [*process_import.TITLES.values(), process_conditions.COLUMN],
+            [
+                *process_import.TITLES.values(),
+                process_conditions.COLUMN,
+                process_stages.COLUMN,
+            ],
             [
                 (
                     True,
@@ -174,6 +181,14 @@ def _processes() -> tuple[list[HelpRow], list[str]]:
                     False,
                     f"{_CONDITIONS_TEXT}; у процесса с номером без точки не заполняется",
                     _CONDITIONS_EXAMPLE,
+                ),
+                (
+                    False,
+                    "Номера этапов из справочника «Этапы и гейты» текстом: один этап или интервал "
+                    "через тире, повторы — через «;» без общих этапов; у процесса с номером без "
+                    "точки не заполняется. Номера читаются по порядку этапов на момент загрузки: "
+                    "если после выгрузки файла порядок изменился, выгрузите карту заново",
+                    "2; 4–5",
                 ),
             ],
         ),
@@ -250,6 +265,27 @@ def _processes() -> tuple[list[HelpRow], list[str]]:
         *_conditions(
             "ячейку можно оставить пустой; уже заполненное в сервисе описание не изменится"
         ),
+        *_rows(
+            process_role_sets.SHEET,
+            process_role_sets.TITLES.values(),
+            [
+                (True, f"Процесс: {number}; номер без точки не подходит", "1.2.10"),
+                (False, _REFERENCE, "Согласование проекта"),
+                (
+                    True,
+                    f"Подпись должности {_LABEL} с листа «{org_import.LIST_SHEET}»; одна должность "
+                    "может стоять в разных ролях",
+                    _LABEL_EXAMPLE,
+                ),
+                (
+                    True,
+                    f"Одно из значений: {', '.join(process_role_sets.LABELS.values())}. Владелец "
+                    f"здесь не указывается: он — в столбце «{process_import.TITLES['owner']}» "
+                    f"листа «{process_import.SHEET}»",
+                    "Исполняет",
+                ),
+            ],
+        ),
         *_positions("Список для выбора в столбцах ролей; при загрузке не читается"),
     ]
     return rows, [
@@ -261,7 +297,10 @@ def _processes() -> tuple[list[HelpRow], list[str]]:
         "необязательный столбец целиком, прежние значения сохранятся.",
         f"Листы «{process_flows.SHEET}» и «{control_points.SHEET}» заменяют связи и точки "
         "процессов, при ошибке в любой строке лист не применяется; без листа они не меняются. "
-        f"Лист «{process_conditions.SHEET}» только пополняет справочник.",
+        f"Лист «{process_conditions.SHEET}» только пополняет справочник. Лист "
+        f"«{process_role_sets.SHEET}» заменяет роли процессов карты: процесс без строк останется "
+        "без ролей, снятие ролей нужно подтвердить; при ошибке в любой строке лист не применяется, "
+        "без листа роли не меняются.",
     ]
 
 
@@ -413,6 +452,78 @@ def _conditions(description: str) -> list[HelpRow]:
     )
 
 
+def _stages() -> list[HelpRow]:
+    from app.services.dictionary_import import SPECS  # noqa: PLC0415 — цикл импорта
+
+    spec = SPECS["stages"]
+    gates, artifacts = spec.more
+    name = f"до {process_stages.NAME_MAX} символов"
+    code = f"до {process_stages.CODE_MAX} символов"
+    return [
+        *_rows(
+            spec.sheet,
+            spec.titles.values(),
+            [
+                (
+                    False,
+                    "Место этапа по порядку: целое число от 1, без повторов; у нового этапа "
+                    "пусто — встанет последним",
+                    "2",
+                ),
+                (True, f"Название этапа, {name}", "Проектирование"),
+                (
+                    False,
+                    f"Свободный текст, до {process_stages.DESCRIPTION_MAX} символов",
+                    "От задания до заключения экспертизы",
+                ),
+            ],
+        ),
+        *_rows(
+            gates.sheet,
+            gates.titles.values(),
+            [
+                (True, f"Код гейта текстом, {code}", "G2"),
+                (True, f"Название гейта, {name}", "Проект готов к строительству"),
+                (
+                    False,
+                    f"Комитет или должность, до {process_stages.DECIDED_BY_MAX} символов",
+                    "Инвестиционный комитет",
+                ),
+                (
+                    True,
+                    f"Название этапа с листа «{spec.sheet}», который гейт завершает; на этап — "
+                    "один гейт",
+                    "Проектирование",
+                ),
+            ],
+        ),
+        *_rows(
+            artifacts.sheet,
+            artifacts.titles.values(),
+            [
+                (True, f"Код гейта текстом, как на листе «{gates.sheet}»", "G2"),
+                (
+                    True,
+                    "Название из справочника «Документы и информация», новое добавится в него; "
+                    "в одном гейте — один раз",
+                    "Рабочая документация",
+                ),
+                (
+                    False,
+                    "Процесс, который даёт артефакт: номер текстом, цифры через точку; номер без "
+                    "точки не подходит",
+                    "1.2.10",
+                ),
+                (
+                    False,
+                    f"{_CONDITIONS_TEXT}; пусто у нового артефакта — обязателен всегда",
+                    _CONDITIONS_EXAMPLE,
+                ),
+            ],
+        ),
+    ]
+
+
 def _dictionary(kind: str) -> tuple[list[HelpRow], list[str]]:
     from app.services.dictionary_import import SPECS  # noqa: PLC0415 — цикл импорта
 
@@ -424,6 +535,17 @@ def _dictionary(kind: str) -> tuple[list[HelpRow], list[str]]:
         "Пустая ячейка не меняет прежнее значение.",
         "Ошибка хотя бы в одной строке — не записывается ничего.",
     ]
+    if kind == "stages":
+        return _stages(), [
+            f"{_BY_HEADER} Обязателен только лист «{spec.sheet}».",
+            "Карта процессов и справочник условий загружаются раньше: процесс-источник должен "
+            "быть в перечне, а условия со значениями — в справочнике.",
+            "Этапы сверяются по названию, гейты — по коду, артефакты — по коду гейта "
+            "и названию: новые добавляются, найденные обновляются, ничего не удаляется. "
+            "Порядок этапов задаёт «№»: новый этап в середине — новые номера у следующих.",
+            "Пустая ячейка не меняет прежнее значение. Ошибка хотя бы в одной строке любого "
+            "листа — не записывается ничего.",
+        ]
     if kind == "conditions":
         return _conditions("ячейку можно оставить пустой; новое описание заменит прежнее"), rules
     description = f"Свободный текст, до {process_dictionaries.DESCRIPTION_MAX} символов"

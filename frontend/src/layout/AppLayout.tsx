@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Sidebar, TopBar } from '../components'
+import { ControlPanelProvider, Sidebar, TopBar, usePanelState } from '../components'
 import { SidebarDrawer } from '../components/Sidebar'
 import { useLogout, useMe } from '../features/auth/useAuth'
 import { refreshBranding, useBranding } from '../features/branding/useBranding'
@@ -33,6 +33,7 @@ const PAGE_TITLES: Array<[string, string]> = [
   ['/settings', 'Настройки сервиса'],
   ['/users', 'Пользователи'],
   ['/process-model', 'Процессная модель'],
+  ['/raci', 'Матрица RACI'],
   ['/process-dictionaries', 'Справочники процессов'],
   ['/processes', 'Карта процессов'],
   ['/process-owners', 'Владельцы процессов'],
@@ -125,6 +126,14 @@ function writeCompact(value: boolean) {
 const DRAWER_ID = 'main-menu-drawer'
 
 export function AppLayout() {
+  return (
+    <ControlPanelProvider>
+      <Layout />
+    </ControlPanelProvider>
+  )
+}
+
+function Layout() {
   const { data: user } = useMe()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -133,6 +142,7 @@ export function AppLayout() {
   const branding = useBranding(contour.code)
   const queryClient = useQueryClient()
   const breakpoint = useBreakpoint()
+  const panel = usePanelState()
   const [compact, setCompact] = useState(readCompact)
   const canEdit = useCanEdit()
   const isServiceAdmin = useIsServiceAdmin()
@@ -194,6 +204,8 @@ export function AppLayout() {
         logoPending={branding.isLoading}
         onLogoError={onLogoError}
         compact={phone}
+        panelHidden={panel.present ? panel.hidden : undefined}
+        onPanelHidden={panel.setHidden}
         onMenuClick={phone ? () => setDrawerAt(location) : undefined}
         menuOpen={drawerOpen}
         menuId={DRAWER_ID}
@@ -233,7 +245,11 @@ export function AppLayout() {
         >
           <Sidebar key={contour.code} {...menuProps} onNavigate={closeDrawer} />
         </SidebarDrawer>
-        <main className={styles.content}>
+        <main
+          className={styles.content}
+          // высоты холстов: без панели над ними больше места
+          data-panel-hidden={panel.present && panel.hidden ? '' : undefined}
+        >
           <div className={enter.odd ? styles.pageOdd : styles.page}>
             {/* Смена контура пересоздаёт раздел: локальное состояние прежнего контура не переносится. */}
             <Outlet key={contour.code} />

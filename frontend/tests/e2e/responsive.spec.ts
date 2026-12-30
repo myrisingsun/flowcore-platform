@@ -4,6 +4,14 @@ import { canceledJob, doneJob, failedJob, jobFixture, runningJob } from '../fixt
 import { output } from '../fixtures/processes'
 import { TREE } from '../fixtures/riskExport'
 import { inspectLayout, listRowAlignment, type LayoutReport } from './support/collisions'
+import {
+  highlight,
+  openPanel,
+  openPointsDictionary,
+  openWindow,
+  setFields,
+  setView,
+} from './support/modelToolbar'
 import { mockApi, type MockedApi } from './support/mockApi'
 
 /**
@@ -1094,7 +1102,7 @@ const SCHEMES: Screen[] = [
       await page.getByRole('button', { name: 'Процесс 2.2.1 «Технический надзор»' }).press('Enter')
       const side = page.getByRole('complementary', { name: 'Процесс 2.2.1' })
       await expect(side.getByRole('region', { name: 'Входы' })).toContainText('Акт скрытых работ')
-      await side.getByRole('button', { name: 'Проследить' }).click()
+      await side.getByRole('button', { name: 'Включить трассировку' }).click()
       await expect(page.locator('g[data-process][data-dim]').first()).toBeAttached()
     },
   },
@@ -1107,7 +1115,7 @@ const SCHEMES: Screen[] = [
       const layer = page.getByRole('group', { name: 'Схема во весь экран' })
       await expect(layer).toBeVisible()
       // малая панель не перекрывает кнопки масштаба
-      const bar = (await layer.getByRole('button', { name: 'Вид' }).boundingBox())!
+      const bar = (await layer.getByRole('button', { name: 'Вид', exact: true }).boundingBox())!
       const exit = (await layer.getByRole('button', { name: 'Выйти' }).boundingBox())!
       for (const name of ['Отдалить', 'Приблизить', 'Вписать в экран']) {
         const zoom = (await layer.getByRole('button', { name }).boundingBox())!
@@ -1148,23 +1156,29 @@ const SCHEMES: Screen[] = [
     ready: heading('Процессная модель'),
     act: async (page) => {
       // галочки — только в расширенном виде (спринт 44)
-      await page.getByRole('radio', { name: 'Расширенный' }).check()
-      for (const name of ['Владелец', 'Входы и выходы', 'Внешние стороны'])
-        await page.getByRole('checkbox', { name }).check()
-      await page.getByRole('combobox', { name: 'Подсветка' }).selectOption('owner')
-      await page.getByRole('combobox', { name: 'Владелец' }).selectOption({ index: 1 })
+      await setView(page, 'Расширенный')
+      await setFields(page, ['Владелец', 'Входы и выходы', 'Внешние стороны'])
+      await highlight(page, 'owner', { label: 'Владелец', option: { index: 1 } })
       await expect(page.getByRole('complementary', { name: 'Процессы владельца' })).toBeVisible()
       await expect(page.locator('g[data-process][data-dim]').first()).toBeAttached()
     },
   },
+  // спринт 55: окна панели настроек — целиком на экране, на телефоне — лист снизу
+  ...(['Подсветка', 'Вид', 'Ещё'] as const).map((name) => ({
+    name: `процессная модель: окно «${name}»`,
+    path: '/developer/process-model',
+    ready: heading('Процессная модель'),
+    act: async (page: Page) => {
+      await openWindow(page, name)
+    },
+  })),
   // спринт 38: контрольные точки — панель точек, справочник, раздел карточки процесса
   {
     name: 'процессная модель: панель контрольных точек и подсветка',
     path: '/developer/process-model',
     ready: heading('Процессная модель'),
     act: async (page) => {
-      await page.getByRole('button', { name: 'Панель точек' }).click()
-      const side = page.getByRole('complementary', { name: 'Контрольные точки' })
+      const side = await openPanel(page, 'Контрольные точки')
       await expect(side.getByRole('region', { name: 'Синт-Решение о запуске' })).toBeVisible()
       await side.getByRole('button', { name: 'Подсветить' }).first().click()
       await expect(page.locator('g[data-process][data-dim]').first()).toBeAttached()
@@ -1175,10 +1189,7 @@ const SCHEMES: Screen[] = [
     path: '/developer/process-model',
     ready: heading('Процессная модель'),
     act: async (page) => {
-      await page.getByRole('button', { name: 'Справочник точек' }).click()
-      await expect(
-        page.getByRole('dialog', { name: 'Справочник контрольных точек' }),
-      ).toContainText('Синт-Веха участка')
+      await expect(await openPointsDictionary(page)).toContainText('Синт-Веха участка')
     },
   },
   // спринт 39: панель «Сценарий» (сохранённый сценарий применён) и справочник условий
@@ -1202,6 +1213,7 @@ const SCHEMES: Screen[] = [
     path: '/developer/process-model',
     ready: heading('Процессная модель'),
     act: async (page) => {
+      await page.getByRole('button', { name: 'Сценарий', exact: true }).click()
       await page.getByRole('button', { name: 'Условия', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Условия' })).toContainText('Синт-Генподряд')
     },
@@ -1212,8 +1224,7 @@ const SCHEMES: Screen[] = [
     path: '/developer/process-model',
     ready: heading('Процессная модель'),
     act: async (page) => {
-      await page.getByRole('button', { name: 'Проверка модели' }).click()
-      const side = page.getByRole('complementary', { name: 'Проверка модели' })
+      const side = await openPanel(page, 'Проверка модели')
       await expect(side.getByRole('region', { name: 'Замечания' })).toBeVisible()
     },
   },
@@ -1447,48 +1458,27 @@ test.describe('экраны спринтов 36 и 42: процессная мо
       b.x + b.width <= a.x + 1 ||
       a.y + a.height <= b.y + 1 ||
       b.y + b.height <= a.y + 1
-    // управление схемой (спринт 37): «Подсветка» и «Показывать на схеме» — в той же панели
-    const mode = await box(page.getByRole('combobox', { name: 'Подсветка' }))
-    const fields = await box(page.getByRole('group', { name: 'Показывать на схеме' }))
-    // контрольные точки (спринт 38): кнопки панели точек и справочника — в той же панели
-    const points = await box(page.getByRole('button', { name: 'Панель точек' }))
-    const dictionary = await box(page.getByRole('button', { name: 'Справочник точек' }))
-    // условия и сценарии (спринт 39): кнопки «Сценарий» и «Условия» — в той же панели
-    const scenario = await box(page.getByRole('button', { name: 'Сценарий', exact: true }))
-    const conditions = await box(page.getByRole('button', { name: 'Условия', exact: true }))
-    for (const [name, other] of [
-      ['поиск', search],
-      ['подсветка', mode],
-      ['поля схемы', fields],
-      ['легенда', legend],
-      ['холст', canvas],
-      ['список «Не связаны»', list],
-    ] as const) {
-      expect(apart(points, other), `панель точек × ${name}`).toBe(true)
-      expect(apart(dictionary, other), `справочник точек × ${name}`).toBe(true)
-      expect(apart(scenario, other), `сценарий × ${name}`).toBe(true)
-      expect(apart(conditions, other), `условия × ${name}`).toBe(true)
-    }
-    expect(apart(points, dictionary), 'панель точек × справочник точек').toBe(true)
-    for (const [name, other] of [
-      ['панель точек', points],
-      ['справочник точек', dictionary],
-    ] as const) {
-      expect(apart(scenario, other), `сценарий × ${name}`).toBe(true)
-      expect(apart(conditions, other), `условия × ${name}`).toBe(true)
-    }
-    expect(apart(scenario, conditions), 'сценарий × условия').toBe(true)
-    expect(apart(search, mode), 'поиск × подсветка').toBe(true)
-    expect(apart(mode, fields), 'подсветка × поля схемы').toBe(true)
-    expect(apart(fields, legend), 'поля схемы × легенда').toBe(true)
-    expect(apart(fields, canvas), 'поля схемы × холст').toBe(true)
+    // панель настроек (спринт 55): четыре кнопки рядом с поиском
+    const names = ['Подсветка', 'Сценарий', 'Вид', 'Ещё']
+    const buttons = await Promise.all(
+      names.map((name) => box(page.getByRole('button', { name, exact: true }))),
+    )
+    buttons.forEach((button, i) => {
+      for (const [name, other] of [
+        ['поиск', search],
+        ['легенда', legend],
+        ['холст', canvas],
+        ['список «Не связаны»', list],
+        ...buttons.slice(i + 1).map((next, k) => [names[i + 1 + k], next] as const),
+      ] as const)
+        expect(apart(button, other), `${names[i]} × ${name}`).toBe(true)
+    })
     expect(apart(search, legend), 'поиск × легенда').toBe(true)
     expect(apart(legend, canvas), 'легенда × холст').toBe(true)
     expect(apart(search, canvas), 'поиск × холст').toBe(true)
     expect(apart(legend, zoom), 'легенда × кнопки масштаба').toBe(true)
     for (const [name, other] of [
       ['поиск', search],
-      ['поля схемы', fields],
       ['легенда', legend],
       ['холст', canvas],
       ['кнопки масштаба', zoom],
@@ -1498,18 +1488,7 @@ test.describe('экраны спринтов 36 и 42: процессная мо
     const width = page.viewportSize()!.width
     expect(zoom.x).toBeGreaterThanOrEqual(canvas.x)
     expect(zoom.y + zoom.height).toBeLessThanOrEqual(canvas.y + canvas.height + 1)
-    for (const item of [
-      search,
-      legend,
-      zoom,
-      list,
-      mode,
-      fields,
-      points,
-      dictionary,
-      scenario,
-      conditions,
-    ]) {
+    for (const item of [search, legend, zoom, list, ...buttons]) {
       expect(item.x).toBeGreaterThanOrEqual(0)
       expect(item.x + item.width).toBeLessThanOrEqual(width + 1)
     }

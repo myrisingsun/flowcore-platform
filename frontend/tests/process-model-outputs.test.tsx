@@ -22,7 +22,15 @@ import { flowsAppendix } from '../src/features/process-model/pdf/appendix'
 import { conditionLookup } from '../src/features/process-model/conditions'
 import { modelNode, pointsFixture } from './fixtures/processModel'
 import { flow, output, toTree } from './fixtures/processes'
-import { json, mockApi, processCardName, testUser, type TestRole } from './helpers'
+import {
+  json,
+  mockApi,
+  processCardName,
+  testUser,
+  type TestRole,
+  modelCombo,
+  openModelPanel,
+} from './helpers'
 
 /**
  * Выходы процесса на схеме процессной модели (спринт 43, ADR-33): `outputs` и `unusedOutputs`
@@ -464,7 +472,7 @@ describe('«Процессная модель» · выходы', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual([
-      'Синт-план участкакому: Д.2 Синт-КонцепцияПередать…',
+      'Синт-план участкакому: Д.2 Синт-КонцепцияТот же владелецПередать…',
       'Синт-отчёткому: Синт-Заказчик · внешняя сторонаПередать…',
       'Синт-акт приёмкиНе используетсяПередать…',
       'Синт-акт сверкиНе используетсяПередать…',
@@ -503,7 +511,7 @@ describe('«Процессная модель» · выходы', () => {
     await screen.findByRole('complementary', { name: 'Процесс 2.1' })
     await waitFor(() => expect(where.href).toBe(`${PATH}?sel=2.1`))
     expect(lit()).toEqual(['2.1'])
-    expect(screen.getByRole('combobox', { name: 'Подсветка' })).toHaveValue('unused')
+    expect(modelCombo('Подсветить по')).toHaveValue('unused')
     // строки «Не связаны»: с выходами без передач — подсвечены, остальные приглушены
     const list = screen.getByRole('region', { name: 'Не связаны' })
     expect(within(list).getByRole('button', { name: /Синт-Смета/ }).className).not.toMatch(
@@ -512,7 +520,7 @@ describe('«Процессная модель» · выходы', () => {
     expect(within(list).getByRole('button', { name: /Синт-Персонал/ }).className).toMatch(
       /unlinkedDim/,
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     expect(lit()).toHaveLength(3)
     expectClean()
   })
@@ -542,7 +550,7 @@ describe('«Процессная модель» · выходы', () => {
     fireEvent.click(node('2.1').querySelector('[data-unused]') as Element)
     const side = await screen.findByRole('complementary', { name: 'Процесс 2.1' })
     await waitFor(() => expect(lit()).toEqual(['2.1']))
-    const mode = screen.getByRole('combobox', { name: 'Подсветка' })
+    const mode = modelCombo('Подсветить по')
     expect(mode).toHaveValue('unused')
 
     const section = within(side).getByRole('region', { name: 'Выходы' })
@@ -565,8 +573,7 @@ describe('«Процессная модель» · выходы', () => {
   it('«Проверка модели»: «Подсветить» и строка — узел или строка «Не связаны» и карточка на «Входы и выходы»', async () => {
     api('calc_user')
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Проверка модели' }))
-    const side = await screen.findByRole('complementary', { name: 'Проверка модели' })
+    const side = await openModelPanel('Проверка модели')
     const group = within(side).getByRole('region', { name: 'Неиспользуемые выходы' })
     expect(
       within(group).getByRole('heading', { name: 'Неиспользуемые выходы · 4' }),

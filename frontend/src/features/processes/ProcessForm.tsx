@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import {
   createProcess,
   fetchNextNumber,
+  fetchProcess,
   fetchProcessTree,
   invalidateProcessData,
   patchProcess,
@@ -22,6 +24,17 @@ import { errorText, fetchTree, QK } from '../../api/reference'
 import { Button, Input, Modal, Select, TextArea, useToast } from '../../components'
 import { cx } from '../../components/cx'
 import {
+  hasIntervalErrors,
+  intervalErrors,
+  intervalRows,
+  sameIntervals,
+  spanNote,
+  spansOf,
+  spanText,
+  stageLookup,
+  type StageLookup,
+} from '../process-model/stages'
+import {
   codeHint,
   displayCode,
   DURATION_UNIT_OPTIONS,
@@ -33,6 +46,10 @@ import {
   receiptText,
 } from './model'
 import { PositionPickerModal, type RolePick } from './PositionPickerModal'
+import { ProcessRoleValue } from './ProcessRoleValue'
+import { RolesField } from './ProcessRoles'
+import { StagesField } from './ProcessStages'
+import { mergeRoles, roleRow, sameRoles, type RoleRow } from './roles'
 import styles from './Processes.module.css'
 import { UnitPicker } from './UnitPicker'
 
@@ -97,6 +114,10 @@ const fields = z.object({
   duration_unit: z.enum(['days', 'workdays', 'hours']),
   /** запуск процесса (правка): '' — событие текстом, иначе id входа */
   trigger_flow: z.string(),
+  /** этапы (правка, спринт 56): id этапов из списков */
+  stages: z.array(z.object({ from: z.string(), to: z.string() })),
+  /** роли процесса (правка, спринт 57): строки задаёт окно выбора, проверять нечего */
+  roles: z.custom<RoleRow[]>(),
   owner: roleSchema,
   manager: roleSchema,
   methodologist: roleSchema,
@@ -105,10 +126,17 @@ type Values = z.infer<typeof fields>
 
 /**
  * Новый процесс верхнего уровня без типа получает тип из названия (сервер); тип — до 200
- * символов, поэтому при длинном названии тип нужно указать.
+ * символов, поэтому при длинном названии тип нужно указать. Изменённые этапы проверяются по
+ * справочнику `lookup`; тексты ошибок строк показывает `StagesField`.
  */
-const schemaOf = (root: boolean) =>
+const schemaOf = (root: boolean, process: Process | null, lookup: StageLookup) =>
   fields.superRefine((v, ctx) => {
+    if (
+      process &&
+      !sameIntervals(v.stages, intervalRows(process.stages)) &&
+      hasIntervalErrors(intervalErrors(v.stages, lookup, true))
+    )
+      ctx.addIssue({ code: 'custom', path: ['stages'], message: 'Проверьте этапы' })
     if (root && v.kind.trim() === '' && v.name.trim().length > 200)
       ctx.addIssue({ code: 'custom', path: ['kind'], message: 'Укажите тип (до 200 символов)' })
   })
@@ -142,6 +170,8 @@ function valuesOf(p: Process): Values {
         : String(p.duration_value).replace('.', ','),
     duration_unit: p.duration_unit,
     trigger_flow: triggerFlowOf(p),
+    stages: intervalRows(p.stages),
+    roles: rolesOf(p),
     ...(Object.fromEntries(
       ROLES.map((role) => [
         role,
@@ -160,6 +190,8 @@ function emptyValues(parent: Process | null): Values {
     duration_value: '',
     duration_unit: 'days',
     trigger_flow: EVENT,
+    stages: [],
+    roles: [],
     owner: EMPTY_ROLE,
     manager: EMPTY_ROLE,
     methodologist: EMPTY_ROLE,
@@ -175,6 +207,10 @@ function roleChanged(process: Process, role: ProcessRole, d: RoleDraft): boolean
     d.key !== keyOf(process, role) || d.via !== null || (d.key === null && process[role] !== null)
   )
 }
+
+const rolesOf = (p: Process): RoleRow[] => (p.roles ?? []).map(roleRow)
+const rolesBody = (rows: readonly RoleRow[]) =>
+  rows.map((r) => ({ role: r.role, position_key: r.key }))
 
 /** Правка: только изменённые поля; роли — ключом должности (null — очистить), через сотрудника — id. */
 function patchOf(process: Process, v: Values): ProcessPatch {
@@ -194,6 +230,13 @@ function patchOf(process: Process, v: Values): ProcessPatch {
   // запускающий вход — только при смене выбора; null — триггер снова только текстом
   if (v.trigger_flow !== triggerFlowOf(process))
     body.trigger_flow_id = v.trigger_flow === EVENT ? null : Number(v.trigger_flow)
+  if (!sameIntervals(v.stages, intervalRows(process.stages)))
+    body.stages = v.stages.map((s) => ({
+      from_stage_id: Number(s.from),
+      to_stage_id: Number(s.to),
+    }))
+  // набор ролей заменяется целиком; перед записью — слияние со свежим (`saveEdit`)
+  if (!sameRoles(v.roles, rolesOf(process))) body.roles = rolesBody(v.roles)
   for (const role of ROLES) {
     const d = v[role]
     if (!roleChanged(process, role, d)) continue
@@ -201,6 +244,38 @@ function patchOf(process: Process, v: Values): ProcessPatch {
     if (d.via) body.via_person = { ...body.via_person, [role]: d.via.id }
   }
   return body
+}
+
+/** Этапы за время правки изменил кто-то ещё: ничего не записано. */
+const STAGES_CHANGED = 'stages-changed'
+type Saved = { process: Process; rolesMerged: boolean }
+
+/**
+ * Сохранение правки. Этапы и роли заменяются набором, а снимок `process` мог устареть, поэтому
+ * перед записью процесс перечитывается: к свежим ролям применяются только свои добавления и
+ * удаления; чужая правка этапов останавливает сохранение — интервалы не объединить.
+ */
+async function saveEdit(process: Process, v: Values): Promise<Saved | typeof STAGES_CHANGED> {
+  const body = patchOf(process, v)
+  if (!body.roles && !body.stages)
+    return { process: await patchProcess(process.number, body), rolesMerged: false }
+  const fresh = await fetchProcess(process.number)
+  if (body.stages) {
+    const now = intervalRows(fresh.stages)
+    if (sameIntervals(v.stages, now)) delete body.stages
+    else if (!sameIntervals(now, intervalRows(process.stages))) return STAGES_CHANGED
+  }
+  let rolesMerged = false
+  if (body.roles) {
+    const now = rolesOf(fresh)
+    const merged = mergeRoles(rolesOf(process), v.roles, now)
+    rolesMerged = !sameRoles(rolesOf(process), now)
+    if (sameRoles(merged, now)) delete body.roles
+    else body.roles = rolesBody(merged)
+  }
+  // всё введённое уже на сервере — записывать нечего
+  const saved = Object.keys(body).length > 0 ? await patchProcess(process.number, body) : fresh
+  return { process: saved, rolesMerged }
 }
 
 /**
@@ -315,6 +390,8 @@ function triggerOptionsOf(
 const isCodeConflict = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.status === 409 && error.message.startsWith('Код ')
 
+export type FormSection = 'main' | 'stages'
+
 export type ProcessFormMode =
   | { mode: 'edit'; process: Process }
   /** parent = null — процесс верхнего уровня (новый тип) */
@@ -335,6 +412,8 @@ export function ProcessForm({
   onDirty,
   onPending,
   formId,
+  section = 'main',
+  onSection,
   hideActions = false,
   ...target
 }: ProcessFormMode & {
@@ -347,25 +426,40 @@ export function ProcessForm({
   onPending?: (pending: boolean) => void
   /** id формы: кнопка «Сохранить» подвала карточки отправляет её атрибутом `form` */
   formId?: string
+  /** видимая часть формы: вкладка карточки «Основное» или «Этапы и роли» (спринт 56) */
+  section?: FormSection
+  /** ошибка на другой вкладке — показать её */
+  onSection?: (section: FormSection) => void
   /** без своих «Отмена» / «Сохранить» — они в подвале карточки */
   hideActions?: boolean
 }) {
   const queryClient = useQueryClient()
   const toast = useToast()
-  const editing = target.mode === 'edit' ? target.process : null
+  const source = target.mode === 'edit' ? target.process : null
+  /** этапы сервера после «Обновить данные»: с ними сравнивается введённое */
+  const [serverStages, setServerStages] = useState<Process['stages'] | null>(null)
+  const editing = source && serverStages ? { ...source, stages: serverStages } : source
+  /** этапы на сервере изменились после входа в правку: сохранение остановлено */
+  const [stagesStale, setStagesStale] = useState(false)
   const parent = target.mode === 'create' ? target.parent : null
   const [picking, setPicking] = useState<ProcessRole | null>(null)
+  // запуск процесса (правка): входы процесса — связи, где он получатель; этапы справочника
+  const model = useQuery({ queryKey: PMK.model, queryFn: fetchProcessModel, enabled: !!editing })
+  const stages = model.data?.stages ?? []
   const {
     register,
     handleSubmit,
     control,
     setValue,
     setError,
+    setFocus,
     resetField,
     getFieldState,
-    formState: { errors, isDirty, dirtyFields },
+    formState: { errors, isDirty, dirtyFields, isSubmitted },
   } = useForm<Values>({
-    resolver: zodResolver(schemaOf(target.mode === 'create' && parent === null)),
+    resolver: zodResolver(
+      schemaOf(target.mode === 'create' && parent === null, editing, stageLookup(stages)),
+    ),
     defaultValues: editing ? valuesOf(editing) : emptyValues(parent),
   })
   const roles = useWatch({
@@ -376,12 +470,17 @@ export function ProcessForm({
       methodologist: v.methodologist,
     }),
   })
-  // правка: изменённые поля (пусто — сохранять нечего); создание — любое изменение формы
-  const patch = useWatch({
+  const stageRows = useWatch({ control, name: 'stages' })
+  // правка: есть изменённые поля; этапы сравниваются с сервером (`serverStages`); создание — любое
+  // изменение формы
+  const fieldsDirty = useWatch({
     control,
-    compute: (v: Values) => (editing ? patchOf(editing, v) : null),
+    compute: (v: Values) =>
+      source !== null && Object.keys(patchOf(source, v)).some((key) => key !== 'stages'),
   })
-  const dirty = patch ? Object.keys(patch).length > 0 : isDirty
+  const dirty = editing
+    ? fieldsDirty || !sameIntervals(stageRows, intervalRows(editing.stages))
+    : isDirty
   useEffect(() => {
     onDirty(dirty)
   }, [dirty, onDirty])
@@ -404,8 +503,6 @@ export function ProcessForm({
   // пояснение — только к подсказке: свой код пользователя не поясняется
   const hint = editing || dirtyFields.map_code ? undefined : codeHint(parent, next.data?.map_code)
 
-  // запуск процесса (правка): входы процесса — связи, где он получатель
-  const model = useQuery({ queryKey: PMK.model, queryFn: fetchProcessModel, enabled: !!editing })
   const tree = useQuery({
     queryKey: PK.tree,
     queryFn: fetchProcessTree,
@@ -413,6 +510,7 @@ export function ProcessForm({
     enabled: !!editing,
   })
   const triggerFlow = useWatch({ control, name: 'trigger_flow' })
+  const roleRows = useWatch({ control, name: 'roles' })
   // справочник расчёта: пустой или недоступный — поля остаются текстовыми
   const unitTree = useQuery({ queryKey: QK.tree, queryFn: fetchTree, staleTime: 60_000 })
   const units = unitTree.data ?? []
@@ -423,29 +521,80 @@ export function ProcessForm({
   const triggerOptions = editing ? triggerOptionsOf(editing, model.data?.flows, tree.data) : []
 
   const save = useMutation({
-    mutationFn: (v: Values) =>
+    mutationFn: async (v: Values): Promise<Saved | typeof STAGES_CHANGED> =>
       editing
-        ? patchProcess(editing.number, patchOf(editing, v))
-        : createProcess(createOf(parent, v, getFieldState('map_code').isDirty)),
-    onSuccess: async (saved) => {
+        ? saveEdit(editing, v)
+        : {
+            process: await createProcess(createOf(parent, v, getFieldState('map_code').isDirty)),
+            rolesMerged: false,
+          },
+    onSuccess: async (result) => {
+      if (result === STAGES_CHANGED) {
+        setStagesStale(true)
+        onSection?.('stages')
+        return
+      }
+      const { process: saved, rolesMerged } = result
       await invalidateProcessData(queryClient)
-      toast.show(editing ? 'Процесс сохранён' : `Процесс ${saved.number} создан`)
+      toast.show(
+        !editing
+          ? `Процесс ${saved.number} создан`
+          : rolesMerged
+            ? 'Процесс сохранён. Роли изменил кто-то ещё — ваша и чужая правки объединены'
+            : 'Процесс сохранён',
+      )
       onDone(saved)
     },
     onError: (error) => {
-      if (isCodeConflict(error))
-        setError('map_code', { type: 'server', message: error.message }, { shouldFocus: true })
+      if (!isCodeConflict(error)) return
+      flushSync(() => onSection?.('main'))
+      setError('map_code', { type: 'server', message: error.message })
     },
   })
-  const pending = save.isPending
+  // на время запроса поля заблокированы и фокус теряют; после отказа он возвращается
+  const sentFrom = useRef<HTMLElement | null>(null)
+  const failure = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (save.isPending || !save.error) return
+    if (isCodeConflict(save.error)) setFocus('map_code')
+    else {
+      const lost = () => document.activeElement?.matches('body, :disabled') ?? true
+      if (lost()) sentFrom.current?.focus()
+      // «Сохранить» в подвале карточки ещё заблокирована — фокус на причину отказа
+      if (lost()) failure.current?.focus()
+    }
+  }, [save.isPending, save.error, setFocus])
+  /** «Обновить данные»: этапы — с сервера для сравнения, введённое остаётся в полях */
+  const refresh = useMutation({
+    mutationFn: () => fetchProcess((source as Process).number),
+    onSuccess: async (fresh) => {
+      await invalidateProcessData(queryClient)
+      setServerStages(fresh.stages ?? [])
+      setStagesStale(false)
+    },
+  })
+  // «Обновить данные» после нажатия исчезает — фокус остаётся на сообщении
+  const notice = useRef<HTMLDivElement>(null)
+  const noticeShown = stagesStale || serverStages !== null
+  useEffect(() => {
+    if (noticeShown) notice.current?.focus()
+  }, [noticeShown, stagesStale])
+  /** в полях — те же этапы, что на сервере */
+  const stagesTaken = sameIntervals(stageRows, intervalRows(serverStages ?? undefined))
+  const serverSpans = spansOf(serverStages ?? [], stageLookup(stages))
+  const pending = save.isPending || refresh.isPending
   useEffect(() => {
     onPending?.(pending)
   }, [pending, onPending])
   useEffect(() => () => onPending?.(false), [onPending])
-  const submit = handleSubmit((v) => {
-    // повторное нажатие во время сохранения (кнопка подвала не знает о запросе) — без дубля
-    if ((dirty || !editing) && !save.isPending) save.mutate(v)
-  })
+  const submit = handleSubmit(
+    (v) => {
+      // повторное нажатие во время сохранения (кнопка подвала не знает о запросе) — без дубля
+      if ((dirty || !editing) && !pending) save.mutate(v)
+    },
+    (invalid) =>
+      onSection?.(Object.keys(invalid).some((key) => key !== 'stages') ? 'main' : 'stages'),
+  )
   const setRole = (role: ProcessRole, pick: RolePick | null) =>
     setValue(
       role,
@@ -474,165 +623,257 @@ export function ProcessForm({
       id={formId}
       className={styles.editForm}
       aria-label={editing ? 'Правка процесса' : 'Новый процесс'}
-      onSubmit={submit}
+      onSubmit={(event) => {
+        sentFrom.current = document.activeElement as HTMLElement | null
+        void submit(event)
+      }}
       noValidate
     >
-      {editing ? (
-        // правка: номера и типа нет — код в строке названия
-        <div className={styles.formGrid}>
-          <div className={styles.formSpan2}>{nameInput}</div>
-          {codeInput}
-        </div>
-      ) : (
-        <>
-          {nameInput}
-          <div className={styles.formGrid}>
-            <Input
-              label="Номер"
-              inputMode="decimal"
-              maxLength={50}
-              placeholder={next.isLoading ? 'Подбираем номер…' : undefined}
-              error={errors.number?.message}
-              {...register('number')}
-            />
-            {codeInput}
-            {parent ? (
-              <p className={cx(styles.muted, styles.formNote)}>
-                Родитель — {parent.number} «{parent.name}»
-                {parent.kind ? `, тип — «${parent.kind}»` : ''}. Номер предложен свободный; после
-                создания он не меняется.
-              </p>
-            ) : (
-              <Input
-                label="Тип бизнес-процесса"
-                maxLength={200}
-                placeholder="По умолчанию — название"
-                error={errors.kind?.message}
-                {...register('kind')}
-              />
-            )}
-          </div>
-          {parent ? null : (
-            <p className={styles.muted}>
-              Процесс верхнего уровня — новый тип процессов. Номер предложен свободный; после
-              создания он не меняется.
-            </p>
+      {/* запрос в пути: набранное после нажатия «Сохранить» пропало бы */}
+      <fieldset className={styles.formFields} disabled={pending}>
+        <div className={styles.formSection} hidden={section !== 'main'}>
+          {editing ? (
+            // правка: номера и типа нет — код в строке названия
+            <div className={styles.formGrid}>
+              <div className={styles.formSpan2}>{nameInput}</div>
+              {codeInput}
+            </div>
+          ) : (
+            <>
+              {nameInput}
+              <div className={styles.formGrid}>
+                <Input
+                  label="Номер"
+                  inputMode="decimal"
+                  maxLength={50}
+                  placeholder={next.isLoading ? 'Подбираем номер…' : undefined}
+                  error={errors.number?.message}
+                  {...register('number')}
+                />
+                {codeInput}
+                {parent ? (
+                  <p className={cx(styles.muted, styles.formNote)}>
+                    Родитель — {parent.number} «{parent.name}»
+                    {parent.kind ? `, тип — «${parent.kind}»` : ''}. Номер предложен свободный;
+                    после создания он не меняется.
+                  </p>
+                ) : (
+                  <Input
+                    label="Тип бизнес-процесса"
+                    maxLength={200}
+                    placeholder="По умолчанию — название"
+                    error={errors.kind?.message}
+                    {...register('kind')}
+                  />
+                )}
+              </div>
+              {parent ? null : (
+                <p className={styles.muted}>
+                  Процесс верхнего уровня — новый тип процессов. Номер предложен свободный; после
+                  создания он не меняется.
+                </p>
+              )}
+            </>
           )}
-        </>
-      )}
-      {editing && levelOf(editing) === 0 ? (
-        <p className={styles.muted}>
-          Переименование не меняет тип у процессов ветки; тип меняется через Excel
-        </p>
-      ) : null}
-      <div className={styles.formGrid}>
-        {units.length > 0 ? (
-          <UnitPicker
-            tree={units}
-            businessUnit={businessUnit}
-            responsibleUnit={responsibleUnit}
-            labels={{ businessUnit: L.business_unit, responsibleUnit: L.responsible_unit }}
-            errors={{
-              businessUnit: errors.business_unit?.message,
-              responsibleUnit: errors.responsible_unit?.message,
-            }}
-            onChange={(next) => {
-              for (const [field, value] of Object.entries(next))
-                setValue(field as 'business_unit' | 'responsible_unit', value, {
-                  shouldDirty: true,
-                })
-            }}
-          />
-        ) : (
-          <>
+          {editing && levelOf(editing) === 0 ? (
+            <p className={styles.muted}>
+              Переименование не меняет тип у процессов ветки; тип меняется через Excel
+            </p>
+          ) : null}
+          <div className={styles.formGrid}>
+            {units.length > 0 ? (
+              <UnitPicker
+                tree={units}
+                businessUnit={businessUnit}
+                responsibleUnit={responsibleUnit}
+                labels={{ businessUnit: L.business_unit, responsibleUnit: L.responsible_unit }}
+                errors={{
+                  businessUnit: errors.business_unit?.message,
+                  responsibleUnit: errors.responsible_unit?.message,
+                }}
+                onChange={(next) => {
+                  for (const [field, value] of Object.entries(next))
+                    setValue(field as 'business_unit' | 'responsible_unit', value, {
+                      shouldDirty: true,
+                    })
+                }}
+              />
+            ) : (
+              <>
+                <Input
+                  label={L.business_unit}
+                  maxLength={200}
+                  error={errors.business_unit?.message}
+                  {...register('business_unit')}
+                />
+                <Input
+                  label={L.responsible_unit}
+                  error={errors.responsible_unit?.message}
+                  {...register('responsible_unit')}
+                />
+              </>
+            )}
             <Input
-              label={L.business_unit}
-              maxLength={200}
-              error={errors.business_unit?.message}
-              {...register('business_unit')}
+              label={L.direction}
+              error={errors.direction?.message}
+              {...register('direction')}
+            />
+          </div>
+          <div className={styles.formGrid}>
+            {ROLES.map((role) => (
+              <RoleField
+                key={role}
+                label={L[role]}
+                value={roles[role]}
+                onChoose={() => setPicking(role)}
+              />
+            ))}
+          </div>
+          {picking ? (
+            <PositionPickerModal
+              role={L[picking]}
+              currentKey={roles[picking].key}
+              canClear={roles[picking].key !== null || roles[picking].label !== null}
+              onPick={(pick) => setRole(picking, pick)}
+              onClose={() => setPicking(null)}
+            />
+          ) : null}
+          {/* уровень ИТ и срок — число и единица рядом */}
+          <div className={styles.formGrid}>
+            {/* текст из загруженного файла; оценка ИТ — вкладка «ИТ» (спринт 51) */}
+            <Input
+              label={`${L.it_level} (из файла)`}
+              error={errors.it_level?.message}
+              {...register('it_level')}
             />
             <Input
-              label={L.responsible_unit}
-              error={errors.responsible_unit?.message}
-              {...register('responsible_unit')}
+              label={L.duration}
+              inputMode="decimal"
+              placeholder="Например, 5 или 2,5"
+              error={errors.duration_value?.message}
+              {...register('duration_value')}
             />
-          </>
-        )}
-        <Input label={L.direction} error={errors.direction?.message} {...register('direction')} />
-      </div>
-      <div className={styles.formGrid}>
-        {ROLES.map((role) => (
-          <RoleField
-            key={role}
-            label={L[role]}
-            value={roles[role]}
-            onChoose={() => setPicking(role)}
-          />
-        ))}
-      </div>
-      {picking ? (
-        <PositionPickerModal
-          role={L[picking]}
-          currentKey={roles[picking].key}
-          canClear={roles[picking].key !== null || roles[picking].label !== null}
-          onPick={(pick) => setRole(picking, pick)}
-          onClose={() => setPicking(null)}
-        />
-      ) : null}
-      {/* уровень ИТ и срок — число и единица рядом */}
-      <div className={styles.formGrid}>
-        {/* текст из загруженного файла; оценка ИТ — вкладка «ИТ» (спринт 51) */}
-        <Input
-          label={`${L.it_level} (из файла)`}
-          error={errors.it_level?.message}
-          {...register('it_level')}
-        />
-        <Input
-          label={L.duration}
-          inputMode="decimal"
-          placeholder="Например, 5 или 2,5"
-          error={errors.duration_value?.message}
-          {...register('duration_value')}
-        />
-        <Select
-          label={L.duration_unit}
-          options={DURATION_UNIT_OPTIONS}
-          {...register('duration_unit')}
-        />
-      </div>
-      {editing ? (
-        <div className={styles.formGrid}>
-          <Select label="Запуск процесса" options={triggerOptions} {...register('trigger_flow')} />
-          <div className={styles.formSpan2}>
+            <Select
+              label={L.duration_unit}
+              options={DURATION_UNIT_OPTIONS}
+              {...register('duration_unit')}
+            />
+          </div>
+          {editing ? (
+            <div className={styles.formGrid}>
+              <Select
+                label="Запуск процесса"
+                options={triggerOptions}
+                {...register('trigger_flow')}
+              />
+              <div className={styles.formSpan2}>
+                <TextArea
+                  label={triggerFlow === EVENT ? L.trigger : 'Уточнение триггера'}
+                  rows={2}
+                  hint={
+                    triggerFlow === EVENT
+                      ? 'Условие или событие, с которого начинается процесс'
+                      : 'Процесс запускает выбранный вход; текст — уточнение'
+                  }
+                  error={errors.trigger?.message}
+                  {...register('trigger')}
+                />
+              </div>
+            </div>
+          ) : (
             <TextArea
-              label={triggerFlow === EVENT ? L.trigger : 'Уточнение триггера'}
+              label={L.trigger}
               rows={2}
-              hint={
-                triggerFlow === EVENT
-                  ? 'Условие или событие, с которого начинается процесс'
-                  : 'Процесс запускает выбранный вход; текст — уточнение'
-              }
+              hint="Условие или событие, с которого начинается процесс"
               error={errors.trigger?.message}
               {...register('trigger')}
             />
-          </div>
+          )}
+          <TextArea label={L.note} rows={2} error={errors.note?.message} {...register('note')} />
         </div>
-      ) : (
-        <TextArea
-          label={L.trigger}
-          rows={2}
-          hint="Условие или событие, с которого начинается процесс"
-          error={errors.trigger?.message}
-          {...register('trigger')}
-        />
-      )}
-      <TextArea label={L.note} rows={2} error={errors.note?.message} {...register('note')} />
+        {editing && levelOf(editing) > 0 ? (
+          <div className={styles.formSection} hidden={section !== 'stages'}>
+            <StagesField
+              stages={stages}
+              loading={model.isLoading}
+              error={model.data ? null : model.error}
+              rows={stageRows}
+              complete={isSubmitted}
+              onChange={(rows) =>
+                setValue('stages', rows, { shouldDirty: true, shouldValidate: isSubmitted })
+              }
+            />
+            <RolesField
+              owner={
+                roles.owner.touched ? (
+                  roles.owner.label || <span className={styles.muted}>Не указан</span>
+                ) : (
+                  <ProcessRoleValue process={editing} role="owner" vacancyChipOnly />
+                )
+              }
+              rows={roleRows}
+              onChange={(rows) => setValue('roles', rows, { shouldDirty: true })}
+            />
+          </div>
+        ) : null}
+      </fieldset>
       <p className={styles.muted}>
         Изменения сохраняются версиями в истории процесса. Загрузка карты из Excel заменяет значения
         полей.
       </p>
-      {save.error && !isCodeConflict(save.error) ? (
+      {errors.stages ? (
         <p role="alert" className={styles.error}>
+          Не сохранено: проверьте этапы на вкладке «Этапы и роли».
+        </p>
+      ) : null}
+      {noticeShown ? (
+        <div ref={notice} role="alert" tabIndex={-1} className={styles.notice}>
+          {stagesStale ? (
+            <>
+              <p>
+                Пока карточка была открыта, этапы процесса изменил кто-то ещё. Ваши изменения не
+                записаны. Обновите данные: введённое вами останется в полях.
+              </p>
+              <Button
+                variant="secondary"
+                disabled={refresh.isPending}
+                onClick={() => refresh.mutate()}
+              >
+                {refresh.isPending ? 'Обновляем…' : 'Обновить данные'}
+              </Button>
+              {refresh.error ? <p>{errorText(refresh.error)}</p> : null}
+            </>
+          ) : stagesTaken ? (
+            <p>В полях — этапы с сервера. Роли и остальные поля не изменились.</p>
+          ) : (
+            <>
+              <p>
+                Данные обновлены. Сейчас этапы процесса:{' '}
+                {serverSpans.map((s) => `${spanText(s)} (${spanNote(s)})`).join('; ') ||
+                  'не указаны'}
+                . «Сохранить» запишет этапы из полей. Чтобы оставить этапы с сервера, возьмите их:
+                роли и остальные поля не изменятся.
+              </p>
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  setValue('stages', intervalRows(serverStages ?? undefined), {
+                    shouldDirty: true,
+                    shouldValidate: isSubmitted,
+                  })
+                  // кнопка исчезает — фокус остаётся на сообщении
+                  notice.current?.focus()
+                }}
+              >
+                Взять этапы с сервера
+              </Button>
+            </>
+          )}
+        </div>
+      ) : null}
+      {save.error && !isCodeConflict(save.error) ? (
+        <p ref={failure} role="alert" tabIndex={-1} className={styles.error}>
           {errorText(save.error)}
         </p>
       ) : null}
@@ -663,6 +904,7 @@ export function ConfirmDiscard({
   onDiscard,
   title = 'Закрыть без сохранения?',
   discardLabel = 'Закрыть без сохранения',
+  text = 'Изменения процесса не сохранены и будут потеряны.',
 }: {
   open: boolean
   onStay: () => void
@@ -671,6 +913,7 @@ export function ConfirmDiscard({
   title?: string
   /** кнопка отказа от изменений: «Готово» карточки — «Выйти без сохранения» (окно остаётся) */
   discardLabel?: string
+  text?: string
 }) {
   return (
     <Modal
@@ -686,7 +929,7 @@ export function ConfirmDiscard({
         </>
       }
     >
-      <p className={styles.muted}>Изменения процесса не сохранены и будут потеряны.</p>
+      <p className={styles.muted}>{text}</p>
     </Modal>
   )
 }

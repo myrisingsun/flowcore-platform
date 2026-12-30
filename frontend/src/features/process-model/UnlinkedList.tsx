@@ -167,6 +167,8 @@ export function UnlinkedList({
             placeholder="Номер, код или название"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery('')}
+            clearLabel="Очистить поиск в списке"
           />
           {rows.length === 0 ? (
             <p className={styles.empty}>Ничего не найдено</p>

@@ -7,7 +7,7 @@ import type {
   ProcessPoint,
 } from '../../api/processModel'
 import { bandTone, type BandTone } from '../processes/layout'
-import { displayCode } from '../processes/model'
+import { displayCode, flowNameText } from '../processes/model'
 import { compareNumbers, rankGraph } from './rank'
 
 export { compareNumbers }
@@ -97,6 +97,38 @@ export interface ModelNode {
   unusedOutputs: number
   /** свои контрольные точки — по `sort` и id привязки */
   points: ModelPointItem[]
+}
+
+/** Строка раздела «Выходы»: выход справочника или передачи без выхода (по названию). */
+export interface OutputRow {
+  key: string
+  name: string
+  output: ModelOutputItem | null
+  transfers: ModelIoItem[]
+}
+
+/**
+ * Строки «Выходов» узла, как в колонке «Выходы» карточки процесса: выходы справочника по порядку
+ * с их передачами, затем передачи без выхода (связь без названия, ADR-31), сгруппированные по
+ * названию. Число выходов в панели и в строке пояснения сетки — длина этого списка.
+ */
+export function outputRows(node: Pick<ModelNode, 'outputs' | 'outgoing'>): OutputRow[] {
+  const ids = new Set(node.outputs.map((o) => o.id))
+  const rows: OutputRow[] = node.outputs.map((o) => ({
+    key: `o:${o.id}`,
+    name: o.name,
+    output: o,
+    transfers: node.outgoing.filter((f) => f.outputId === o.id),
+  }))
+  const loose = new Map<string, OutputRow>()
+  for (const f of node.outgoing) {
+    if (f.outputId !== null && ids.has(f.outputId)) continue
+    const title = flowNameText(f.name)
+    const row = loose.get(title) ?? { key: `n:${title}`, name: f.name, output: null, transfers: [] }
+    row.transfers.push(f)
+    loose.set(title, row)
+  }
+  return [...rows, ...loose.values()]
 }
 
 export interface ModelEdge {

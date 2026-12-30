@@ -38,6 +38,9 @@ import { ProcessDiagram } from './diagram/ProcessDiagram'
 import { ProcessLinks } from './ProcessLinks'
 import { ProcessPoints } from './ProcessPoints'
 import { ProcessRoleValue } from './ProcessRoleValue'
+import { ProcessRolesView } from './ProcessRoles'
+import { ProcessStagesView } from './ProcessStages'
+import { rolesEditText } from './roles'
 import styles from './Processes.module.css'
 
 type MainField = keyof Process | 'duration'
@@ -57,7 +60,8 @@ const WIDE: MainField[] = ['trigger', 'note']
 
 const ROLES: ProcessRole[] = ['owner', 'manager', 'methodologist']
 
-type Tab = 'main' | 'flows' | 'maturity' | 'it' | 'docs' | 'diagram' | 'risks' | 'history'
+type Tab =
+  'main' | 'stages' | 'flows' | 'maturity' | 'it' | 'docs' | 'diagram' | 'risks' | 'history'
 
 /** Тексты подтверждения отказа от черновика (по умолчанию — закрытие окна). */
 type DiscardTexts = { title: string; label: string }
@@ -171,9 +175,13 @@ function MainTab({ process }: { process: Process }) {
   )
 }
 
-/** Значение версии: срок — «5 дн.», остальное — как есть. */
+/** Значение версии: срок — «5 дн.», роли — подписями с новой строки, остальное — как есть. */
 const editValue = (e: ProcessEdit, value: string | null) =>
-  (e.field === 'duration' ? durationEditText(value) : value) || '—'
+  (e.field === 'duration'
+    ? durationEditText(value)
+    : e.field === 'roles' && value
+      ? `\n${rolesEditText(value)}`
+      : value) || '—'
 
 /** История ручных правок (ADR-14, ADR-23): поле, версия, было → стало, автор, дата. */
 function EditHistory({ number }: { number: string }) {
@@ -214,14 +222,14 @@ function EditHistory({ number }: { number: string }) {
 }
 
 /**
- * Карточка процесса — модальное окно (на телефоне — во весь экран): вкладки «Основное», «Входы и
- * выходы» (выходы и связи, ADR-25, ADR-33; контрольные точки, ADR-28; условия применимости,
+ * Карточка процесса — модальное окно (на телефоне — во весь экран): вкладки «Основное», «Этапы и
+ * роли» (этапы проекта, ADR-45; роли «исполняет», «участвует», «информируется», ADR-46), «Входы и выходы» (выходы и связи, ADR-25, ADR-33; контрольные точки, ADR-28; условия применимости,
  * ADR-29), «Зрелость», «ИТ», «Документы», «Риски» (модуль рисков), «История правок».
  * Шапка — «индекс по карте + название» (спринт 51).
  *
  * Режим правки (ADR-40): просмотр — только чтение для всех ролей; «Редактировать» (admin и
- * пользователь) открывает правку всех вкладок. Основные поля и роли (ADR-14, ADR-15) — форма
- * на «Основном», смонтирована весь режим (черновик не теряется при переходе по вкладкам и
+ * пользователь) открывает правку всех вкладок. Основные поля, роли (ADR-14, ADR-15) и этапы — одна
+ * форма на «Основном» и «Этапах и ролях», смонтирована весь режим (черновик не теряется при переходе по вкладкам и
  * перечитывании процесса), сохраняется кнопкой «Сохранить» подвала; действия во вкладках
  * сохраняются сразу. «Отмена» возвращает основные поля к сохранённым, «Готово» — в просмотр
  * (с черновиком — подтверждение). «Добавить подпроцесс» и удаление ветки (ADR-23) — в просмотре.
@@ -236,9 +244,9 @@ export function ProcessCard({
   process: Process
   /**
    * вкладка при открытии (спринт 43: строка «Неиспользуемые выходы» «Проверки модели» открывает
-   * «Входы и выходы»); у типа вкладки «Входы и выходы» нет — «Основное»
+   * «Входы и выходы», «Процесс без этапа» — «Этапы и роли»); у типа этих вкладок нет — «Основное»
    */
-  initialTab?: 'main' | 'flows'
+  initialTab?: 'main' | 'stages' | 'flows'
   onClose: () => void
   /** открыть карточку другого процесса (другая сторона связи) */
   onOpen: (number: string) => void
@@ -314,8 +322,13 @@ export function ProcessCard({
   }
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'main', label: 'Основное' },
-    // у типа (полосы карты) связей не бывает: тип не может быть концом связи
-    ...(levelOf(process) > 0 ? [{ id: 'flows' as const, label: 'Входы и выходы' }] : []),
+    // у типа (полосы карты) этапов и связей не бывает: тип не может быть концом связи
+    ...(levelOf(process) > 0
+      ? [
+          { id: 'stages' as const, label: 'Этапы и роли' },
+          { id: 'flows' as const, label: 'Входы и выходы' },
+        ]
+      : []),
     { id: 'maturity', label: 'Зрелость' },
     { id: 'it', label: 'ИТ' },
     { id: 'docs', label: 'Документы' },
@@ -331,12 +344,14 @@ export function ProcessCard({
       <Button variant="text" disabled={!dirty || saving} onClick={() => resetForm(process)}>
         Отмена
       </Button>
-      {/* форма основных полей — на «Основном»: сохранение показывает её (ошибки — под полями) */}
+      {/* сохранение показывает форму: «Основное» или «Этапы и роли» (ошибки — под полями) */}
       <Button
         form={formId}
         type="submit"
         disabled={!dirty || saving}
-        onClick={() => setTab('main')}
+        onClick={() => {
+          if (current !== 'stages') setTab('main')
+        }}
       >
         {saving ? 'Сохраняется…' : 'Сохранить'}
       </Button>
@@ -373,7 +388,7 @@ export function ProcessCard({
         titlePrefix={process.map_code ?? undefined}
         onClose={requestClose}
         actions={actions}
-        wide
+        wide="xl"
       >
         {process.needs_clarification ? (
           <div className={styles.cardMeta}>
@@ -400,14 +415,22 @@ export function ProcessCard({
           onClickCapture={guardLinks}
         >
           {current === 'main' && !editing ? <MainTab process={process} /> : null}
-          {/* правка основных полей: форма живёт весь режим, на других вкладках — скрыта */}
+          {current === 'stages' && !editing ? (
+            <>
+              <ProcessStagesView process={process} />
+              <ProcessRolesView process={process} />
+            </>
+          ) : null}
+          {/* правка полей и этапов: форма живёт весь режим, на других вкладках — скрыта */}
           {editing ? (
-            <div hidden={current !== 'main'}>
+            <div hidden={current !== 'main' && current !== 'stages'}>
               <ProcessForm
                 key={formKey}
                 mode="edit"
                 process={base}
                 formId={formId}
+                section={current === 'stages' ? 'stages' : 'main'}
+                onSection={setTab}
                 hideActions
                 onDone={resetForm}
                 onCancel={() => resetForm(process)}

@@ -48,18 +48,29 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
     }
   }, [itemsKey])
 
-  // Активная вкладка не прячется за краем прокрутки.
+  // Активная вкладка не прячется за краем прокрутки; с загрузкой шрифта ширина вкладок меняется.
   useEffect(() => {
-    const element = ref.current
-    if (!element || element.scrollWidth <= element.clientWidth) return
-    const active = element.querySelector<HTMLElement>('[aria-selected="true"]')
-    if (!active) return
-    // Только горизонтальная прокрутка самого переключателя, страница не сдвигается.
-    const left = active.offsetLeft
-    const right = left + active.offsetWidth
-    if (left < element.scrollLeft) element.scrollLeft = left
-    else if (right > element.scrollLeft + element.clientWidth)
-      element.scrollLeft = right - element.clientWidth
+    const show = () => {
+      const element = ref.current
+      if (!element || element.scrollWidth <= element.clientWidth) return
+      const active = element.querySelector<HTMLElement>('[aria-selected="true"]')
+      if (!active) return
+      // Только горизонтальная прокрутка самого переключателя, страница не сдвигается.
+      const left = active.offsetLeft
+      const right = left + active.offsetWidth
+      if (left < element.scrollLeft) element.scrollLeft = left
+      else if (right > element.scrollLeft + element.clientWidth)
+        element.scrollLeft = right - element.clientWidth
+    }
+    show()
+    let current = true
+    // в jsdom `document.fonts` нет
+    void (document.fonts as FontFaceSet | undefined)?.ready.then(() => {
+      if (current) show()
+    })
+    return () => {
+      current = false
+    }
   }, [value])
 
   return (

@@ -18,6 +18,8 @@ import { EDMS, ERP, IT_METHODOLOGY, systemsFixture } from '../fixtures/it'
 import { LEVELS } from '../fixtures/maturity'
 import {
   conditionsReport,
+  rolesReport,
+  stagesReport,
   flowsReport,
   pointsReport,
   PEOPLE,
@@ -1184,6 +1186,8 @@ const report = (extra: Partial<ProcessReport> = {}): ProcessReport => ({
   flows: flowsReport(),
   control_points: pointsReport(),
   conditions: conditionsReport(),
+  stages: stagesReport(),
+  roles: rolesReport(),
   ...extra,
 })
 
@@ -1372,7 +1376,7 @@ test('admin: «Загрузки» — карта изменилась после
         status: 409,
         json: {
           detail:
-            'Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите предпросмотр',
+            'Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — повторите предпросмотр',
         },
       })
     const result: ProcessImportResult = {
@@ -1419,7 +1423,7 @@ test('admin: «Загрузки» — карта изменилась после
   await expect(preview.getByRole('button', { name: 'Применить' })).toBeDisabled()
   await expect(
     page.getByText(
-      'Состав удаляемых процессов, связей, выходов и контрольных точек изменился — повторите предпросмотр',
+      'Состав удаляемых процессов, связей, выходов, контрольных точек и ролей изменился — повторите предпросмотр',
     ),
   ).toHaveCount(0)
 

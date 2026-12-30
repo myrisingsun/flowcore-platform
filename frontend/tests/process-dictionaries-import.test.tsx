@@ -4,7 +4,13 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProcessModel } from '../src/api/processModel'
 import { ProcessImportReport } from '../src/features/imports/ProcessImportReport'
-import { conditionsReport, flowsReport, pointsReport } from './fixtures/processes'
+import {
+  conditionsReport,
+  rolesReport,
+  stagesReport,
+  flowsReport,
+  pointsReport,
+} from './fixtures/processes'
 import { json, mockApi, renderApp, stubDownloads, testUser, type TestRole } from './helpers'
 
 /**
@@ -27,6 +33,11 @@ const EMPTY: ProcessModel = {
   conditions: [],
   process_conditions: [],
   scenarios: [],
+  stages: [],
+  gates: [],
+  process_stages: [],
+  process_roles: [],
+  owners_missing: [],
 }
 
 /** Минимальный XHR: uploadMultipart шлёт файл через XMLHttpRequest. */
@@ -65,6 +76,60 @@ const pick = async (dialog: HTMLElement) =>
   userEvent.upload(within(dialog).getByLabelText(/^Файл:/), new File(['x'], 'справочник.xlsx'))
 
 describe('загрузка справочника из Excel', () => {
+  it('этапы и гейты: счётчики по листам, у ошибки — лист, строка и причина (спринт 56)', async () => {
+    api()
+    const sheet = (name: string, created: number) => ({
+      sheet: name,
+      created,
+      updated: 0,
+      unchanged: 1,
+    })
+    stubUpload(200, {
+      kind: 'stages',
+      created: 3,
+      updated: 0,
+      unchanged: 3,
+      sheets: [sheet('Этапы', 2), sheet('Гейты', 1), sheet('Артефакты гейтов', 0)],
+      errors: [{ sheet: 'Гейты', row: 4, code: 'stage_taken' }],
+    })
+    renderApp('/developer/process-dictionaries?tab=stages')
+    const dialog = await openDialog()
+    await pick(dialog)
+    const sheets = await within(dialog).findByRole('list', { name: 'Изменения по листам' })
+    expect(sheets).toHaveTextContent('«Этапы»: новых — 2, изменённых — 0, без изменений — 1')
+    expect(within(sheets).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(dialog).getByRole('list', { name: 'Ошибки строк' })).toHaveTextContent(
+      'Лист «Гейты», строка 4: у этапа уже есть другой гейт',
+    )
+    expect(within(dialog).getByRole('button', { name: 'Применить' })).toBeDisabled()
+  })
+
+  it('этапы и гейты: у каждого кода ошибки есть текст', async () => {
+    api()
+    const codes = (
+      'empty_name name_too_long description_too_long separators conflict limit ' +
+      'bad_stage_number number_taken order_conflict empty_code code_too_long code_not_text ' +
+      'no_stage unknown_stage stage_taken decided_by_too_long unknown_gate number_not_text ' +
+      'bad_process no_process bad_conditions'
+    ).split(' ')
+    stubUpload(200, {
+      kind: 'stages',
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      errors: codes.map((code, i) => ({ sheet: 'Гейты', row: i + 2, code })),
+    })
+    renderApp('/developer/process-dictionaries?tab=stages')
+    const dialog = await openDialog()
+    await pick(dialog)
+    const list = await within(dialog).findByRole('list', { name: 'Ошибки строк' })
+    const texts = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent)
+    expect(texts).toHaveLength(codes.length)
+    for (const text of texts) expect(text).not.toMatch(/: [a-z_]+$/)
+  })
+
   it('предпросмотр с ошибками: «Применить» недоступна, видна «Строка 3»', async () => {
     api()
     const sent = stubUpload(200, {
@@ -255,6 +320,8 @@ describe('отчёт загрузки карты: пополнение спра�
             flows: flowsReport({ sheet: true, applied: true, artifacts_added, parties_added }),
             control_points: pointsReport(),
             conditions: conditionsReport(),
+            stages: stagesReport(),
+            roles: rolesReport(),
           }}
         />
       </MemoryRouter>,

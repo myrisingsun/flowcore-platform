@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchItSystems, IK, itLevelOf, itSystemsOf, type ProcessIt } from '../../api/it'
 import type { ProcessNode } from '../../api/processes'
-import { Card, Select, Table } from '../../components'
+import { Card, ControlPanel, Select, Table } from '../../components'
 import { cx } from '../../components/cx'
 import { usePhoneLayout } from '../../hooks/usePhoneLayout'
 import { useContour } from '../contour/useContour'
@@ -39,32 +39,35 @@ export function ItProcessesTable({
       (!onlyUnassessed || itLevelOf(p) === null) &&
       (!system || itSystemsOf(p).some((s) => String(s.id) === system)),
   )
+  const found = `Процессов: ${rows.length} из ${all.length}`
 
   return (
     <>
-      <Card className={styles.toolbar}>
-        <label className={cx(styles.compare, !narrow && 'field-row-action')}>
-          <input
-            type="checkbox"
-            checked={onlyUnassessed}
-            onChange={(event) => setOnlyUnassessed(event.target.checked)}
+      <ControlPanel active={Number(onlyUnassessed) + Number(system !== '')} found={found}>
+        <Card className={styles.toolbar}>
+          <label className={cx(styles.compare, !narrow && 'field-row-action')}>
+            <input
+              type="checkbox"
+              checked={onlyUnassessed}
+              onChange={(event) => setOnlyUnassessed(event.target.checked)}
+            />
+            Не оценено
+          </label>
+          <Select
+            className={styles.select}
+            label="ИТ-система"
+            value={system}
+            options={[
+              { value: '', label: 'Все системы' },
+              ...(systems.data ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+            ]}
+            onChange={(event) => setSystem(event.target.value)}
           />
-          Не оценено
-        </label>
-        <Select
-          className={styles.select}
-          label="ИТ-система"
-          value={system}
-          options={[
-            { value: '', label: 'Все системы' },
-            ...(systems.data ?? []).map((s) => ({ value: String(s.id), label: s.name })),
-          ]}
-          onChange={(event) => setSystem(event.target.value)}
-        />
-        <span className={cx(styles.muted, !narrow && 'field-row-action')} role="status">
-          Процессов: {rows.length} из {all.length}
-        </span>
-      </Card>
+          <span className={cx(styles.muted, !narrow && 'field-row-action')} role="status">
+            {found}
+          </span>
+        </Card>
+      </ControlPanel>
       <Card className={styles.tableWrap}>
         <div aria-label="ИТ-оценки процессов" role="region">
           <Table<Row>

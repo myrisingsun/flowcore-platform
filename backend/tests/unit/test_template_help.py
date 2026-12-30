@@ -33,7 +33,10 @@ from app.services import (
     process_export,
     process_flows,
     process_import,
+    process_role_sets,
+    process_stages,
     risk_import,
+    stage_import,
 )
 from app.services.request_parse import parse_request_file
 from app.services.risk_book import parse_book
@@ -52,7 +55,7 @@ def template(kind: HelpKind) -> bytes:
     if kind == "org":
         return org_template._build([["1"] * len(org_import.TEMPLATE_TITLES)], [LABEL])
     if kind == "processes":
-        return process_export._build([], [LABEL], [], [], [])
+        return process_export._build([], [LABEL], [], [], [], [])
     if kind == "fm":
         return fm_template._build([])
     if kind == "it-systems":
@@ -154,6 +157,7 @@ ROWS: dict[HelpKind, dict[str, dict[str, Any]]] = {
         },
         control_points.SHEET: {"process_number": "1.1", "name": "Синт-Точка", "kind": "Веха"},
         process_conditions.SHEET: {"condition": "Синт-Сезон", "value": "Синт-лето"},
+        process_role_sets.SHEET: {"process_number": "1.1", "position": LABEL, "role": "Исполняет"},
     },
     "fm": {fm_import.SHEET: {"n": 1}},
     "it-systems": {it_systems.SHEET: {"name": "Синт-ERP"}},
@@ -169,6 +173,11 @@ ROWS: dict[HelpKind, dict[str, dict[str, Any]]] = {
     "parties": {"Внешние стороны": {"name": "Синт-Банк"}},
     "points": {control_points.SHEET: {"name": "Синт-Точка", "kind": "Веха"}},
     "conditions": {process_conditions.SHEET: {"condition": "Синт-Сезон", "value": "Синт-лето"}},
+    "stages": {
+        stage_import.STAGES: {"name": "Синт-Этап"},
+        stage_import.GATES: {"code": "Синт-G1", "name": "Синт-Гейт", "stage": "Синт-Этап"},
+        stage_import.ARTIFACTS: {"gate": "Синт-G1", "name": "Синт-Акт"},
+    },
 }
 TITLES: dict[HelpKind, dict[str, dict[str, str]]] = {
     "org": {org_import.SHEET: org_import.TEMPLATE_TITLES},
@@ -176,10 +185,12 @@ TITLES: dict[HelpKind, dict[str, dict[str, str]]] = {
         process_import.SHEET: {
             **process_import.TITLES,
             process_import.CONDITIONS: process_conditions.COLUMN,
+            process_import.STAGES: process_stages.COLUMN,
         },
         process_flows.SHEET: process_flows.TITLES,
         control_points.SHEET: control_points.TITLES,
         process_conditions.SHEET: process_conditions.TITLES,
+        process_role_sets.SHEET: process_role_sets.TITLES,
     },
     "fm": {fm_import.SHEET: fm_import.TEMPLATE_TITLES},
     "it-systems": {
@@ -189,7 +200,8 @@ TITLES: dict[HelpKind, dict[str, dict[str, str]]] = {
     },
     "legal": {legal_import.SHEET: LINK_TITLES},
     **{  # type: ignore[dict-item]
-        kind: {spec.sheet: spec.titles} for kind, spec in dictionary_import.SPECS.items()
+        kind: {s.sheet: s.titles for s in (spec, *spec.more)}
+        for kind, spec in dictionary_import.SPECS.items()
     },
 }
 
@@ -218,8 +230,10 @@ def _processes(data: bytes) -> bool:
     flows = process_flows.parse_flows_xlsx(data)
     points = control_points.parse_points_xlsx(data)
     conditions = process_conditions.parse_conditions_xlsx(data)
+    roles = process_role_sets.parse_roles_xlsx(data)
     assert flows is not None and points is not None and conditions is not None
-    parts = (processes, flows, points, conditions)
+    assert roles is not None
+    parts = (processes, flows, points, conditions, roles)
     return all(p.rows and not p.errors for p in parts)
 
 
@@ -236,6 +250,12 @@ def _dictionary(kind: str) -> Callable[[bytes], bool]:
     return loads
 
 
+def _stages(data: bytes) -> bool:
+    """Все три листа дали записи без ошибок."""
+    plan = stage_import.build_plan(stage_import.parse(data), stage_import.State())
+    return not plan.errors and all(plan.created.values())
+
+
 LOADS: dict[HelpKind, Callable[[bytes], bool]] = {
     "org": _org,
     "processes": _processes,
@@ -243,6 +263,7 @@ LOADS: dict[HelpKind, Callable[[bytes], bool]] = {
     "it-systems": lambda data: not it_systems.parse_systems_xlsx(data).errors,
     "legal": lambda data: bool(legal_import.parse_link_xlsx(data).rows),
     **{kind: _dictionary(kind) for kind in dictionary_import.SPECS},  # type: ignore[dict-item]
+    "stages": _stages,
 }
 
 

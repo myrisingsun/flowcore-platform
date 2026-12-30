@@ -3,6 +3,7 @@ import { Chip } from '../../components'
 import { fmtAssessedAt } from '../maturity/levels'
 import { PositionLink } from '../structure/PositionDialog'
 import { Marked } from './Marked'
+import { withoutVacancy } from './roles'
 import styles from './Processes.module.css'
 
 /** Дата без времени: «23.10.2026». */
@@ -18,9 +19,12 @@ const dateOf = (iso: string) => fmtAssessedAt(iso).split(' ')[0]
 export function ProcessRoleValue({
   process,
   role,
+  vacancyChipOnly = false,
 }: {
   process: Process | ProcessNode
   role: ProcessRole
+  /** вакансия — только меткой, без «— вакансия» в тексте (блок «Роли процесса») */
+  vacancyChipOnly?: boolean
 }) {
   const meta = process.roles_meta.find((m) => m.role === role)
   const chip = !meta
@@ -30,6 +34,8 @@ export function ProcessRoleValue({
       : meta.vacant
         ? 'Вакансия'
         : null
+  const value = process[role]
+  const text = vacancyChipOnly && chip === 'Вакансия' && value ? withoutVacancy(value) : value
   return (
     <>
       {meta?.key ? (
@@ -38,11 +44,13 @@ export function ProcessRoleValue({
           positionKeys={meta.keys}
           name={meta.position ?? undefined}
         >
-          <Marked text={process[role]} />
+          <Marked text={text} />
         </PositionLink>
       ) : (
-        <Marked text={process[role]} />
+        <Marked text={text} />
       )}
+      {/* в блоке ролей у метки нет отступа: он сдвигал бы её после переноса */}
+      {vacancyChipOnly ? ' ' : null}
       {chip ? (
         <span className={styles.roleChips}>
           <Chip>{chip}</Chip>

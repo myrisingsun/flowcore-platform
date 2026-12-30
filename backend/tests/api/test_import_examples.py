@@ -47,12 +47,13 @@ FILES = {
     "parties": "Пример_Внешние_стороны.xlsx",
     "points": "Пример_Контрольные_точки.xlsx",
     "conditions": "Пример_Условия.xlsx",
+    "stages": "Пример_Этапы_и_гейты.xlsx",
     "risks": "Пример_Матрица_рисков.xlsx",
     "request": "Пример_Запрос.docx",
     "diagram": "Пример_Схема_процесса.bpmn",
 }
 CALC_ONLY = ("fm", "request")  # только контур с методикой расчёта
-DICTIONARIES = ("artifacts", "parties", "points", "conditions")
+DICTIONARIES = ("artifacts", "parties", "points", "conditions", "stages")
 DIAGRAM_PROCESS = {"developer": "4.3.1", "mc": "4.1"}  # демо-процессы обработки обращений
 CONTOURS = ("developer", "mc")
 

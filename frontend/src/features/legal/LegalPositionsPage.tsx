@@ -10,7 +10,7 @@ import {
   type LegalUnlinked,
 } from '../../api/legal'
 import { errorText } from '../../api/reference'
-import { Button, Card, Chip, Select, Tabs } from '../../components'
+import { Button, Card, Chip, ControlPanel, Select, Tabs } from '../../components'
 import type { CardLayout, Column } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { GenerateDialog } from '../jobs/GenerateDialog'
@@ -172,46 +172,51 @@ function PositionsTab({
   return (
     <div className={styles.panel}>
       <LinkImport report={report} onReport={onReport} />
+      {list.isLoading ? <ControlPanel active={0} /> : null}
       {selection ? (
         <>
-          <Card className={styles.toolbar}>
-            <ValueSelect
-              label="Юридическое лицо"
-              allLabel="Все юрлица"
-              values={selection.entities}
-              value={selection.legalEntity}
-              onChange={(value) => onFilter({ legalEntity: value, subdivision: null })}
-            />
-            <ValueSelect
-              label="Подразделение"
-              allLabel="Все подразделения"
-              values={selection.subdivisions}
-              value={selection.subdivision}
-              format={(v) => v || 'Без подразделения'}
-              // подразделение отбирается только внутри юрлица
-              disabled={selection.legalEntity === null}
-              onChange={(value) =>
-                onFilter({ legalEntity: selection.legalEntity, subdivision: value })
-              }
-            />
-            {canEdit ? (
-              <div className={styles.toolbarEnd}>
-                {filtered ? (
-                  <Button variant="secondary" onClick={() => onGenerate(filtered)}>
-                    {filtered.button}
+          <ControlPanel
+            active={Number(selection.legalEntity !== null) + Number(selection.subdivision !== null)}
+          >
+            <Card className={styles.toolbar}>
+              <ValueSelect
+                label="Юридическое лицо"
+                allLabel="Все юрлица"
+                values={selection.entities}
+                value={selection.legalEntity}
+                onChange={(value) => onFilter({ legalEntity: value, subdivision: null })}
+              />
+              <ValueSelect
+                label="Подразделение"
+                allLabel="Все подразделения"
+                values={selection.subdivisions}
+                value={selection.subdivision}
+                format={(v) => v || 'Без подразделения'}
+                // подразделение отбирается только внутри юрлица
+                disabled={selection.legalEntity === null}
+                onChange={(value) =>
+                  onFilter({ legalEntity: selection.legalEntity, subdivision: value })
+                }
+              />
+              {canEdit ? (
+                <div className={styles.toolbarEnd}>
+                  {filtered ? (
+                    <Button variant="secondary" onClick={() => onGenerate(filtered)}>
+                      {filtered.button}
+                    </Button>
+                  ) : null}
+                  {targets && targets.all.count > 0 ? (
+                    <Button variant="secondary" onClick={() => onGenerate(targets.all)}>
+                      Все ДИ
+                    </Button>
+                  ) : null}
+                  <Button variant="secondary" onClick={onCreate}>
+                    Добавить должность
                   </Button>
-                ) : null}
-                {targets && targets.all.count > 0 ? (
-                  <Button variant="secondary" onClick={() => onGenerate(targets.all)}>
-                    Все ДИ
-                  </Button>
-                ) : null}
-                <Button variant="secondary" onClick={onCreate}>
-                  Добавить должность
-                </Button>
-              </div>
-            ) : null}
-          </Card>
+                </div>
+              ) : null}
+            </Card>
+          </ControlPanel>
           <Card className={styles.tableWrap}>
             <ResponsiveTable<LegalPosition>
               id="legal.positions"

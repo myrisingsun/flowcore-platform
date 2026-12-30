@@ -11,7 +11,7 @@ import { CHECK_LABELS, modelChecks, type CheckItem } from '../src/features/proce
 import { buildModelGraph } from '../src/features/process-model/graph'
 import { modelNode, syntheticModel } from './fixtures/processModel'
 import { flow, output, toTree } from './fixtures/processes'
-import { json, mockApi, testUser } from './helpers'
+import { json, mockApi, testUser, openModelPanel } from './helpers'
 
 /**
  * «Проверка модели» (спринт 40, ADR-30): замечания и сведения по данным контура, панель и переход
@@ -354,8 +354,7 @@ describe('панель «Проверка модели»', () => {
       })
     api()
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Проверка модели' }))
-    const side = await screen.findByRole('complementary', { name: 'Проверка модели' })
+    const side = await openModelPanel('Проверка модели')
     // фокус — на заголовке панели
     expect(within(side).getByRole('heading', { name: 'Проверка модели' })).toHaveFocus()
     const warnings = within(side).getByRole('region', { name: 'Замечания' })
@@ -417,26 +416,21 @@ describe('панель «Проверка модели»', () => {
       'GET /me/ui-preferences?prefix=table:': () => json([]),
     })
     await open()
-    const button = screen.getByRole('button', { name: 'Проверка модели' })
-    await userEvent.click(button)
-    const side = await screen.findByRole('complementary', { name: 'Проверка модели' })
+    const side = await openModelPanel('Проверка модели')
     expect(within(side).getByRole('status')).toHaveTextContent('Замечаний нет')
     expect(within(side).queryByRole('region')).toBeNull()
     await userEvent.click(within(side).getByRole('button', { name: 'Закрыть панель' }))
     expect(screen.queryByRole('complementary', { name: 'Проверка модели' })).toBeNull()
-    expect(button).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Ещё' })).toHaveFocus()
   })
 
   it('панель точек и сценария закрывают проверку, и наоборот', async () => {
     api()
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Проверка модели' }))
-    await screen.findByRole('complementary', { name: 'Проверка модели' })
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    await screen.findByRole('complementary', { name: 'Контрольные точки' })
+    await openModelPanel('Проверка модели')
+    await openModelPanel('Контрольные точки')
     expect(screen.queryByRole('complementary', { name: 'Проверка модели' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Проверка модели' }))
-    await screen.findByRole('complementary', { name: 'Проверка модели' })
+    await openModelPanel('Проверка модели')
     expect(screen.queryByRole('complementary', { name: 'Контрольные точки' })).toBeNull()
   })
 })

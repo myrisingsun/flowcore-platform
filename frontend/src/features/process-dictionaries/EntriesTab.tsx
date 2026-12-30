@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Artifact, Party, ProcessModel } from '../../api/processModel'
-import { Button, Card, Chip, Input } from '../../components'
+import { Button, Card, Chip, ControlPanel, Input } from '../../components'
 import { cx } from '../../components/cx'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import { usePhoneLayout } from '../../hooks/usePhoneLayout'
@@ -21,7 +21,13 @@ export interface EntriesTabProps {
   onOpen: (id: number | null) => void
 }
 
-const EMPTY_ARTIFACT: ArtifactUsage = { creators: [], receivers: [], flows: 0, processes: [] }
+const EMPTY_ARTIFACT: ArtifactUsage = {
+  creators: [],
+  receivers: [],
+  flows: 0,
+  processes: [],
+  gates: [],
+}
 const EMPTY_PARTY: PartyUsage = { sendTo: [], receiveFrom: [], flows: 0, processes: [] }
 
 /** Вкладки «Документы и информация» и «Внешние стороны»: таблица с поиском и фильтрами. */
@@ -46,7 +52,7 @@ export function EntriesTab({ kind, model, openId, onOpen }: EntriesTabProps) {
   const usageOf = (e: Entry) => usage.get(e.id) ?? (artifacts ? EMPTY_ARTIFACT : EMPTY_PARTY)
   const isUnused = (e: Entry) => {
     const u = usageOf(e)
-    return u.flows === 0 && (!('creators' in u) || u.creators.length === 0)
+    return u.flows === 0 && (!('creators' in u) || u.creators.length + u.gates.length === 0)
   }
 
   const q = nameKey(query)
@@ -74,42 +80,48 @@ export function EntriesTab({ kind, model, openId, onOpen }: EntriesTabProps) {
 
   return (
     <>
-      <Card className={styles.toolbar}>
-        <Input
-          className={styles.grow}
-          label="Поиск"
-          type="search"
-          autoComplete="off"
-          placeholder="Название записи"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {canEdit ? (
-          <Button
-            className={narrow ? undefined : 'field-row-action'}
-            onClick={() => setCreating(true)}
-          >
-            + Запись
-          </Button>
-        ) : null}
-        {/* флажки — своя линия под поиском: без отступа под подпись поля */}
-        <div className={cx(styles.checks, styles.checksLine)}>
-          <label className={styles.check}>
-            <input type="checkbox" checked={unused} onChange={(e) => setUnused(e.target.checked)} />
-            Не используется
-          </label>
-          {artifacts ? (
+      <ControlPanel active={Number(q !== '') + Number(unused) + Number(noKind)}>
+        <Card className={styles.toolbar}>
+          <Input
+            className={styles.grow}
+            label="Поиск"
+            type="search"
+            autoComplete="off"
+            placeholder="Название записи"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {canEdit ? (
+            <Button
+              className={narrow ? undefined : 'field-row-action'}
+              onClick={() => setCreating(true)}
+            >
+              + Запись
+            </Button>
+          ) : null}
+          {/* флажки — своя линия под поиском: без отступа под подпись поля */}
+          <div className={cx(styles.checks, styles.checksLine)}>
             <label className={styles.check}>
               <input
                 type="checkbox"
-                checked={noKind}
-                onChange={(e) => setNoKind(e.target.checked)}
+                checked={unused}
+                onChange={(e) => setUnused(e.target.checked)}
               />
-              Вид не указан
+              Не используется
             </label>
-          ) : null}
-        </div>
-      </Card>
+            {artifacts ? (
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={noKind}
+                  onChange={(e) => setNoKind(e.target.checked)}
+                />
+                Вид не указан
+              </label>
+            ) : null}
+          </div>
+        </Card>
+      </ControlPanel>
 
       <Card className={styles.tableWrap}>
         <ResponsiveTable<Entry>

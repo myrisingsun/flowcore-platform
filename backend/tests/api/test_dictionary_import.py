@@ -71,7 +71,10 @@ async def send(
 def summary(r: httpx.Response, status: int) -> dict[str, Any]:
     assert r.status_code == status, r.text
     assert r.headers["cache-control"] == "no-store"
-    return DictionaryImportOut.model_validate(r.json()).model_dump(exclude={"kind"})
+    body = r.json()
+    assert "sheets" not in body  # только у вида stages
+    assert not [e for e in body["errors"] if "sheet" in e]
+    return DictionaryImportOut.model_validate(body).model_dump(exclude={"kind", "sheets"})
 
 
 def counts(created: int = 0, updated: int = 0, unchanged: int = 0) -> dict[str, Any]:

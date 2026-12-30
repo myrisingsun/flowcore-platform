@@ -128,6 +128,8 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("DELETE", f"{API}/processes/{{number}}/diagram"): EDIT,
     # связи процессов — входы и выходы (спринт 35, ADR-25): чтение — любая роль, правка — EDIT
     ("GET", f"{API}/process-model"): READ,
+    ("GET", f"{API}/process-model/structure"): READ,  # дерево структуры с ФИО (спринт 60)
+    ("GET", f"{API}/process-model/raci.xlsx"): READ,  # матрица RACI с ФИО (спринт 61)
     ("POST", f"{API}/process-model/flows"): EDIT,
     ("PATCH", f"{API}/process-model/flows/{{id}}"): EDIT,
     ("DELETE", f"{API}/process-model/flows/{{id}}"): EDIT,
@@ -151,6 +153,18 @@ EXPECT: dict[tuple[str, str], set[str]] = {
     ("GET", f"{API}/process-model/dictionaries/{{kind}}/template.xlsx"): READ,
     ("POST", f"{API}/process-model/dictionaries/{{kind}}/import"): EDIT,
     # контрольные точки (спринт 38, ADR-28): справочник и точки процесса
+    # этапы и гейты (спринт 56, ADR-45): чтение — в GET /process-model
+    ("POST", f"{API}/process-model/dictionaries/stages"): EDIT,
+    ("PUT", f"{API}/process-model/dictionaries/stages/order"): EDIT,
+    ("PATCH", f"{API}/process-model/dictionaries/stages/{{id}}"): EDIT,
+    ("DELETE", f"{API}/process-model/dictionaries/stages/{{id}}"): EDIT,
+    ("GET", f"{API}/process-model/dictionaries/stages/{{id}}/impact"): READ,
+    ("POST", f"{API}/process-model/dictionaries/gates"): EDIT,
+    ("PATCH", f"{API}/process-model/dictionaries/gates/{{id}}"): EDIT,
+    ("DELETE", f"{API}/process-model/dictionaries/gates/{{id}}"): EDIT,
+    ("PUT", f"{API}/process-model/dictionaries/gates/{{id}}/artifacts"): EDIT,
+    # роли процесса из функциональной матрицы (спринт 57, ADR-46); сами роли — PATCH процесса
+    ("POST", f"{API}/process-model/roles/fill-from-matrix"): EDIT,
     ("POST", f"{API}/process-model/control-points"): EDIT,
     ("PATCH", f"{API}/process-model/control-points/{{id}}"): EDIT,
     ("DELETE", f"{API}/process-model/control-points/{{id}}"): EDIT,

@@ -1,8 +1,13 @@
 """Текст роли процесса из должности и сотрудников (спринт 27, ADR-15). ФИО — вымышленные."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from app.domain.process_roles import is_vacant, role_text, short_fio
+
+SHARED = Path(__file__).resolve().parents[3] / "docs/tests/raci/cases.json"
 
 
 @pytest.mark.parametrize(
@@ -14,10 +19,17 @@ from app.domain.process_roles import is_vacant, role_text, short_fio
         ("Синт-Ким Сергей", "Синт-Ким С."),
         ("  Синт-Ли   анна  ", "Синт-Ли А."),
         ("Синт-Моно", "Синт-Моно"),
+        ("Синт-Ким, Д’Арк; Ли,", "Синт-Ким Д.Л."),
     ],
 )
 def test_short_fio(fio: str, short: str) -> None:
     assert short_fio(fio) == short
+
+
+@pytest.mark.parametrize("case", json.loads(SHARED.read_text("utf-8"))["short_fio"])
+def test_short_fio_shared(case: dict[str, str]) -> None:
+    """Общий с vitest набор: экран и файл сокращают ФИО одинаково."""
+    assert short_fio(case["fio"]) == case["short"]
 
 
 # единое правило вакансии сервиса (органиграмма, роли процесса, назначения рисков); SQL-двойник

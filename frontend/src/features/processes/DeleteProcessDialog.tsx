@@ -15,14 +15,22 @@ import { plural } from '../home/format'
 import styles from './Processes.module.css'
 
 /**
- * Записи, которые остаются по номерам удалённой ветки (риски, связи, контрольные точки и условия
- * применимости — отдельными строками).
+ * Записи, которые остаются по номерам удалённой ветки (риски, связи, контрольные точки, условия
+ * применимости, этапы, роли и артефакты гейтов — отдельными строками).
  */
 const KEPT: Array<
   [
     Exclude<
       keyof ProcessImpact,
-      'number' | 'risks' | 'flows' | 'control_points' | 'conditions' | 'fingerprint'
+      | 'number'
+      | 'risks'
+      | 'flows'
+      | 'control_points'
+      | 'conditions'
+      | 'stages'
+      | 'roles'
+      | 'gate_artifacts'
+      | 'fingerprint'
     >,
     string,
   ]
@@ -44,6 +52,9 @@ function ImpactText({ impact }: { impact: ProcessImpact }) {
   const flows = impact.flows
   const points = impact.control_points
   const conditions = impact.conditions ?? 0
+  const stages = impact.stages ?? 0
+  const roles = impact.roles ?? 0
+  const gateArtifacts = impact.gate_artifacts ?? 0
   return (
     <>
       <p>
@@ -62,7 +73,12 @@ function ImpactText({ impact }: { impact: ProcessImpact }) {
             ))}
           </ul>
         </>
-      ) : flows > 0 || points > 0 || conditions > 0 ? null : (
+      ) : flows > 0 ||
+        points > 0 ||
+        conditions > 0 ||
+        stages > 0 ||
+        roles > 0 ||
+        gateArtifacts > 0 ? null : (
         <p className={styles.muted}>Связанных записей нет.</p>
       )}
       {impact.risks > 0 ? <p>Риски получат флаг «разрыв» — {impact.risks}.</p> : null}
@@ -70,6 +86,11 @@ function ImpactText({ impact }: { impact: ProcessImpact }) {
       {points > 0 ? <p>Контрольные точки: {points} — привязки останутся «разрывом».</p> : null}
       {conditions > 0 ? (
         <p>Условия применимости: {conditions} — останутся у номера «разрывом».</p>
+      ) : null}
+      {stages > 0 ? <p>Этапы: {stages} — останутся у номера «разрывом».</p> : null}
+      {roles > 0 ? <p>Роли процесса: {roles} — останутся у номера «разрывом».</p> : null}
+      {gateArtifacts > 0 ? (
+        <p>Артефакты гейтов: {gateArtifacts} — их источник будет помечен «нет в перечне».</p>
       ) : null}
       <p className={styles.muted}>
         Если снова создать процесс с этим номером, записи снова будут связаны с ним.

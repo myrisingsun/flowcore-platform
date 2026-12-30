@@ -33,7 +33,7 @@ import {
 } from './fixtures/processModel'
 import { output } from './fixtures/processes'
 import { conditionsFixture, processConditionsRow, scenariosFixture } from './fixtures/scenario'
-import { json, mockApi, testUser, type TestRole } from './helpers'
+import { json, mockApi, testUser, type TestRole, modelCombo } from './helpers'
 
 /**
  * Обзорный PDF схемы процессной модели (спринт 37, ADR-27): один лист A3 или A2 в текущем
@@ -641,7 +641,7 @@ describe('PDF процессной модели · кнопка страницы
     api()
     await open(PATH)
     await screen.findByRole('button', { name: 'Процесс 2.3.1 «Проектирование: этап 1»' })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Подсветка' }), 'owner')
+    await userEvent.selectOptions(modelCombo('Подсветить по'), 'owner')
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Владелец' }),
       screen.getByRole('option', { name: 'Синт-Главный инженер (5)' }),
@@ -686,7 +686,7 @@ describe('PDF процессной модели · кнопка страницы
   it('«Направление» из списка: подпись — как в списке; после «Сбросить» строки подсветки нет', async () => {
     api()
     await open(PATH)
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Подсветка' }), 'direction')
+    await userEvent.selectOptions(modelCombo('Подсветить по'), 'direction')
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Направление' }),
       screen.getByRole('option', { name: 'Синт-Девелопмент (3)' }),
@@ -699,7 +699,7 @@ describe('PDF процессной модели · кнопка страницы
     expectStatic(pdf.state.sheets[0])
 
     pdf.reset()
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     await download()
     expect(pdf.state.texts.slice(0, 4)).toEqual([
       'Процессная модель',

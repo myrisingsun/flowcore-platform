@@ -57,7 +57,7 @@ jobs:
           echo "Изменённые файлы:"; cat "$changed"
           match() { if grep -qE "$1" "$changed"; then echo true; else echo false; fi; }
           be=$(match '^(backend/|docs/seed/|docs/tests/|infra/docker/api\.Dockerfile$|infra/docker/worker\.Dockerfile$|\.github/workflows/ci\.yml$)')
-          fe=$(match '^(frontend/|infra/docker/web\.Dockerfile$|\.github/workflows/ci\.yml$)')
+          fe=$(match '^(frontend/|docs/tests/raci/|infra/docker/web\.Dockerfile$|\.github/workflows/ci\.yml$)')
           echo "backend=$be, frontend=$fe"
           { echo "backend=$be"; echo "frontend=$fe"; } >> "$GITHUB_OUTPUT"
 

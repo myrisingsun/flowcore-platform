@@ -8,7 +8,7 @@ import {
   type SetStateAction,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Button } from '../../../components'
+import { Button, usePanelState } from '../../../components'
 import buttonStyles from '../../../components/Button.module.css'
 import { cx } from '../../../components/cx'
 import { IconClose } from '../../../components/icons'
@@ -44,6 +44,13 @@ export function FilterSheet<T>({
   title = 'Фильтры',
 }: FilterSheetProps<T>) {
   const [draft, setDraft] = useState<T | null>(null)
+  // лист открыт из панели: вместе с ней и закрывается
+  const { hidden } = usePanelState()
+  const [wasHidden, setWasHidden] = useState(hidden)
+  if (hidden !== wasHidden) {
+    setWasHidden(hidden)
+    setDraft(null)
+  }
   const [flushers] = useState<FlushRegistry>(() => new Set())
   // «Применить» в два шага: отложенный ввод (пауза 300 мс) сбрасывается в черновик, и после
   // перерисовки с обновлённым черновиком он передаётся наверх.

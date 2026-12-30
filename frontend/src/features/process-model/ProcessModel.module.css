@@ -1,18 +1,450 @@
 /* Раздел «Процессная модель» (спринт 36, ADR-26): панель с поиском, холст схемы, легенда */
+
+/* ---------- спринт 55 (ADR-44): шапка и панель настроек ---------- */
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.pageActions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* вкладки вида (спринт 58): между названием и действиями; не помещаются — отдельной строкой */
+.headTabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* на сером фоне страницы дорожка вкладок темнее фона, иначе её не видно */
+.headTabs > [role='tablist'] {
+  background: var(--grey-canvas);
+}
+
+/* «Этапы и гейты»: панель — одной высоты с сеткой (высоту строки задаёт сетка) */
+.withStages > .panel {
+  align-self: stretch;
+  min-height: 420px;
+  max-height: none;
+  contain: size;
+}
+
+/* название — отдельной строкой: порядок вкладок и действий на экране — как в разметке */
+@media (max-width: 1279px) {
+  .pageHead:has(.headTabs) > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* файл готовится: фокус остаётся на кнопке */
+.pageActions > [aria-disabled='true'],
+.pageActions > [aria-disabled='true']:hover {
+  border-color: transparent;
+  background: var(--grey-200);
+  color: var(--graphite-700);
+  cursor: progress;
+}
+
+.toolbar,
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* Один ряд: поиск растягивается от 180 до 360 px, кнопки — своей ширины. Все элементы высотой
+   --control-height и без подписей над ними: верхние края на одной линии */
+.bar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
 .search {
-  flex: 1 1 240px;
-  max-width: 320px;
-  min-width: 220px;
+  flex: 1 1 180px;
+  min-width: 180px;
+  max-width: 360px;
+}
+
+.barButtons {
+  display: flex;
+  flex: 1 0 auto;
+  gap: var(--sp-2);
+}
+
+.barButton {
+  flex: none;
+  padding: 0 var(--sp-4);
+}
+
+/* поле внутри значка не добавляет отступа справа */
+.chevronDown {
+  display: inline-flex;
+  margin-right: calc(-1 * var(--sp-1));
+}
+
+/* планшет: меню слева занимает место — кнопки компактнее, чтобы ряд не переносился */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* «Как читать» шире «Вида» */
+  .searchNarrow {
+    flex-basis: 150px;
+    min-width: 150px;
+  }
+
+  .barButtons > button {
+    gap: var(--sp-1);
+    padding: 0 var(--sp-3);
+  }
+
+  /* в матрице кнопка выгрузки длинная */
+  .barButtons:has(.raciExport) > button {
+    padding: 0 var(--sp-2);
+  }
+
+  /* вкладки и действия страницы — в одном ряду */
+  .pageHead:has(.headTabs) {
+    column-gap: var(--sp-3);
+  }
+
+  .pageHead:has(.headTabs) .pageActions > button {
+    padding: 0 var(--sp-3);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  /* длинная кнопка выгрузки: «Ещё» не выходит за карточку */
+  .barButtons:has(.raciExport) > button {
+    padding: 0 var(--sp-3);
+  }
+
+  /* во весь экран добавлены «Скрыть панель» и «Выйти» (ADR-50) */
+  .fullBar .barButtons > button {
+    padding: 0 var(--sp-2);
+  }
+}
+
+/* второй ряд: что в строках сетки и до какого уровня раскрыто (спринт 60), «Проверка модели · N» и
+   строка состояния (спринт 62) — что помещается, стоит рядом. Поля плотнее: высота остаётся сетке */
+.toolbar:has(.cuts) {
+  padding-bottom: var(--sp-3);
+}
+
+.second {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.second:has(.cuts) {
+  margin-top: calc(var(--sp-2) - var(--sp-3));
+}
+
+.cuts {
+  display: contents;
+}
+
+.checksLink {
+  height: var(--sp-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink-900);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-table);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.checksLink:hover {
+  text-decoration-thickness: 2px;
+}
+
+.checksLink:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .checksLink {
+    height: var(--control-height-lg);
+  }
+}
+
+.cut {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+}
+
+/* узкая панель: подписи, которые понятны из самих вкладок, уступают место — вкладки разреза и
+   уровня стоят в одном ряду (для диктора подписи остаются) */
+@media (max-width: 1279px) {
+  .cutName {
+    display: none;
+  }
+}
+
+/* планшет: рядом с «Раскрыть до» */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .levelName {
+    display: none;
+  }
+
+  .cuts .cutRows {
+    gap: var(--sp-1);
+    padding: 0 var(--sp-3);
+  }
+}
+
+.cut > :first-child:not(button) {
+  flex: none;
+}
+
+/* «Этап» — подпись слева от списка: одной высоты с вкладками ряда */
+.stageSelect {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.stageSelect > label {
+  color: inherit;
+  font-size: var(--fs-table);
+}
+
+.stageSelect > :last-child {
+  width: 190px;
+  padding: 0 var(--sp-2);
+}
+
+.stageSelect select {
+  font-size: var(--fs-table);
+  text-overflow: ellipsis;
+}
+
+/* «Выгрузить в Excel» — у правого края ряда; во весь экран за ней — «Выйти» */
+.raciExport {
+  margin-left: auto;
+}
+
+.raciExport[aria-disabled='true'],
+.raciExport[aria-disabled='true']:hover:not(:disabled) {
+  background: var(--grey-200);
+  color: var(--graphite-700);
+  cursor: progress;
+}
+
+.raciExport + .exit {
+  margin-left: 0;
+}
+
+@media (max-width: 767px) {
+  .cut {
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+  }
+
+  .cut > :first-child {
+    width: 100%;
+  }
+
+  /* «Скрыто без участия: процессов N, документов K» длиннее экрана — переносится */
+  .cuts .cutRows {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control-height);
+    padding-block: var(--sp-1);
+    white-space: normal;
+  }
+
+  /* «Строки» и «Этап» — рядом */
+  .rowsSelect {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+
+  .raciExport {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* во весь экран: «Выйти» — у правого края */
+.exit {
+  margin-left: auto;
+}
+
+/* Строка состояния: только когда что-то включено */
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.second > .state {
+  min-width: 0;
+}
+
+/* метки — в общем ряду с «Сбросить всё» */
+.chips {
+  display: contents;
 }
 
 .status {
-  align-self: center;
+  margin-right: var(--sp-2);
   font-size: var(--fs-table);
+  line-height: var(--lh-table);
   color: var(--grey-500);
 }
 
-/* Легенда — образцы под холстом (спринт 37: рядом с поиском — управление схемой),
-   переносится по словам */
+.chipOpen {
+  display: block;
+  width: 100%;
+  height: var(--sp-6);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.chipOpen:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* селектор сильнее базового .button */
+.state > .resetAll {
+  height: var(--sp-6);
+  padding: 0;
+}
+
+/* Содержимое окон «Подсветка» и «Вид» */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+}
+
+.traceNode {
+  font-size: var(--fs-table);
+  line-height: var(--lh-table);
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.fieldsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: var(--sp-6);
+}
+
+.fieldsHead > .pointButton {
+  height: var(--sp-6);
+  padding: 0 var(--sp-2);
+}
+
+/* флажок или переключатель — вровень с первой строкой подписи */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  margin: 2px 0 0;
+  accent-color: var(--graphite-700);
+}
+
+.option input:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.option:has(input:disabled) {
+  color: var(--grey-400);
+  cursor: default;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Окно «Ещё»: разделы строками во всю ширину */
+.more {
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.moreItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  background: none;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.moreItem:hover {
+  background: var(--grey-100);
+}
+
+.moreItem:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -2px;
+}
+
+/* Легенда — образцы под холстом, переносится по словам */
 .legendCard {
   padding: var(--sp-3) var(--sp-5);
 }
@@ -59,8 +491,21 @@
   background: var(--grey-canvas);
 }
 
-/* Фокус с клавиатуры на узле: сплошная рамка, видна и у узла, приглушённого поиском */
-.canvas [data-process]:focus-visible {
+/* панель над холстом скрыта (ADR-50): холст занимает её место */
+:where([data-panel-hidden]) .canvas {
+  height: max(520px, calc(100vh - 210px - var(--panel-line, 0px)));
+}
+
+/* У элементов SVG браузер рисует свою синюю рамку при любом фокусе, в том числе после мыши:
+   без клавиатуры рамки нет */
+.canvas
+  :is([data-process], [data-process] [role='button'], [data-edge-hit]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Фокус с клавиатуры на узле и «ещё N»: сплошная рамка, видна и у узла, приглушённого поиском */
+.canvas [data-process]:focus-visible,
+.canvas [data-process] [role='button']:focus-visible {
   outline: 2px solid var(--ink-900);
   outline-offset: 2px;
   opacity: 1;
@@ -75,10 +520,38 @@
 }
 
 @media (max-width: 767px) {
+  .toolbar {
+    padding: var(--sp-4);
+  }
+
+  /* поиск — во всю ширину, под ним кнопки сеткой 2×2 */
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-3);
+  }
+
   .search {
-    flex: 1 1 100%;
+    flex: none;
     max-width: none;
-    min-width: 0;
+  }
+
+  .barButtons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exit {
+    margin-left: 0;
+  }
+
+  .pageActions {
+    width: 100%;
+  }
+
+  .pageActions > * {
+    flex: 1 1 0;
+    padding: 0 var(--sp-2);
   }
 
   .canvas {
@@ -86,47 +559,7 @@
   }
 }
 
-/* ---------- спринт 37 (ADR-27): управление, боковая панель ---------- */
-
-/* «Подсветка», значение, «Сбросить» и переключатели — в строке поиска, переносятся вместе
-   с ним: обёртка в раскладке не участвует */
-.controls {
-  display: contents;
-}
-
-.mode {
-  flex: 0 1 170px;
-  min-width: 150px;
-}
-
-.value {
-  flex: 1 1 240px;
-  min-width: 200px;
-  max-width: 360px;
-}
-
-.fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-4);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.fields legend {
-  padding: 0;
-}
-
-/* Переключатель вида «Сжатый» / «Расширенный» (спринт 44) */
-.viewKind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-3);
-}
+/* ---------- спринт 37 (ADR-27): боковая панель ---------- */
 
 /* Холст и панель: панель справа от холста, в узком окне — под ним; список «Не связаны» (спринт 42)
    — слева от холста от 1280 px, уже — блоком над холстом во всю ширину */
@@ -153,9 +586,18 @@
   max-height: max(520px, calc(100vh - 380px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* элемент в фокусе — не под закреплённым заголовком */
+  scroll-padding-top: calc(var(--sp-8) + var(--sp-6));
 }
 
+/* заголовок и «×» остаются на месте, когда панель прокручена: закрыть её — одно нажатие */
 .panelHead {
+  position: sticky;
+  top: calc(-1 * var(--sp-5));
+  z-index: 1;
+  margin: calc(-1 * var(--sp-5)) 0 calc(-1 * var(--sp-2));
+  padding: var(--sp-5) 0 var(--sp-2);
+  background: var(--white);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -229,6 +671,13 @@
   background: var(--grey-100);
 }
 
+/* на сером фоне вторичный серый бледен: контраст меньше 4,5 */
+.trace label,
+.trace :global(.label),
+.rowButton:not(:disabled):hover .rowCode {
+  color: var(--graphite-700);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -240,6 +689,7 @@
 
 .io,
 .rowButton,
+.gatePlain,
 .ownerRow {
   display: flex;
   flex-direction: column;
@@ -258,6 +708,7 @@
   font-family: inherit;
   text-align: left;
   color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -542,20 +993,40 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .panel {
+  .panel,
+  .withStages > .panel {
+    min-height: 0;
     max-height: none;
+    contain: none;
     /* прокрутка к панели при открытии: не под верхнюю панель страницы */
     scroll-margin: calc(var(--topbar-height) + var(--sp-3)) 0 var(--sp-3);
   }
 }
 
-@media (max-width: 767px) {
-  .mode,
-  .value {
-    flex: 1 1 100%;
-    max-width: none;
+/* «Этапы и гейты»: рядом с панелью (360 + 16) должны помещаться столбец владельцев (234 с полем) и
+   почти три этапа по 168 px — иначе панель под сеткой. Окно 1440 px с полосой прокрутки Windows —
+   это около 1103 px, панель там ещё справа. Порог повторён в `.toPanel` (StageGrid.module.css) */
+.stageArea {
+  container-type: inline-size;
+}
+
+@container (max-width: 1089px) {
+  .withStages.withPanel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .withStages > .panel {
+    min-height: 0;
+    contain: none;
+    scroll-margin: calc(var(--topbar-height) + var(--sp-3)) 0 var(--sp-3);
+  }
+
+  .stageFull.withStages.withPanel {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 45%);
+  }
+}
+
+@media (max-width: 767px) {
   .close {
     width: 44px;
     height: 44px;
@@ -616,26 +1087,41 @@
   background: var(--grey-100);
 }
 
-/* Малая панель: «Вид» и «Выйти» справа сверху, над схемой — зум холста внизу слева не перекрывает */
+/* Панель настроек над схемой — зум холста внизу слева не перекрывает */
 .fullBar {
-  position: relative;
-  display: flex;
   flex: none;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3);
 }
 
-.viewPopover {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 3;
-  max-width: 100%;
-  margin-top: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-control);
-  background: var(--white);
-  box-shadow: var(--shadow-toast);
+/* скрытая панель: `display: flex` перебил бы `hidden` */
+.fullBar[hidden] {
+  display: none;
+}
+
+/* вместо неё — узкая полоса: «Показать панель», число фильтров и «Выйти» */
+.fullStrip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.fullStrip > .exit {
+  margin-left: auto;
+}
+
+.fullBar:has(.cuts) {
+  padding-block: var(--sp-2);
+}
+
+.fullBar > .controls {
+  flex: 1 1 640px;
+  min-width: 0;
 }
 
 .stageFull {
@@ -655,5 +1141,118 @@
 @media (max-width: 1023px) {
   .stageFull.withPanel {
     grid-template-rows: minmax(0, 1fr) minmax(0, 45%);
+  }
+}
+
+/* Телефон, во весь экран: метки одной строкой с прокруткой вбок — высота остаётся схеме */
+@media (max-width: 767px) {
+  .fullBar .state {
+    flex: 1 1 100%;
+  }
+
+  .fullBar .status {
+    flex: 0 0 100%;
+    margin-right: 0;
+  }
+
+  .fullBar .chips {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .fullBar .chips > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .fullBar .resetAll {
+    flex: none;
+  }
+
+  /* число фильтров — под кнопками */
+  .fullStrip > .status {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+
+/* Сенсорный экран: цели касания не меньше 44 px */
+@media (pointer: coarse) {
+  .chipOpen,
+  .state > .resetAll {
+    height: var(--control-height-lg);
+  }
+
+  .option {
+    min-height: var(--control-height-lg);
+    align-items: center;
+  }
+
+  .option input {
+    margin: 0;
+  }
+}
+
+/* ---------- спринт 59 (ADR-47): паспорт гейта, пояснения связей ---------- */
+
+.gateSkipped {
+  background: var(--grey-100);
+}
+
+.gateSkipped .ioName {
+  font-weight: var(--fw-regular);
+  color: var(--graphite-700);
+}
+
+.gateWhen {
+  align-self: flex-start;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-small);
+  background: var(--grey-200);
+  font-size: var(--fs-caption);
+}
+
+.gateSource {
+  padding: 2px 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--graphite-700);
+  font-size: var(--fs-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gateSourceName {
+  color: var(--ink-900);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gateSource:hover .gateSourceName {
+  text-decoration-thickness: 2px;
+}
+
+.gateSource:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 1px;
+}
+
+.gateWarning {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-small);
+  background: var(--sand-100);
+  font-size: var(--fs-caption);
+}
+
+@media (pointer: coarse) {
+  .gateSource {
+    min-height: var(--control-height-lg);
   }
 }

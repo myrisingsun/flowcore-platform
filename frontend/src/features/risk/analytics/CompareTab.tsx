@@ -8,7 +8,7 @@ import {
 } from '../../../api/riskAnalytics'
 import { downloadSnapshotsCompare } from '../../../api/riskExport'
 import { fetchSnapshots, RMK } from '../../../api/riskMatrix'
-import { Button, Card, Chip, Select, Table } from '../../../components'
+import { Button, Card, Chip, ControlPanel, Select, Table } from '../../../components'
 import tableStyles from '../../../components/Table.module.css'
 import { cx } from '../../../components/cx'
 import { useContourPath } from '../../contour/useContour'
@@ -70,20 +70,25 @@ export function CompareTab({
             </Button>
           </div>
           <ErrorLine error={snapshots.error} />
-          <div className={styles.controls}>
-            <Select
-              label="Было"
-              options={options}
-              value={a === null ? '' : String(a)}
-              onChange={(event) => onParams(withValues(params, 'a', [event.target.value]))}
-            />
-            <Select
-              label="Стало"
-              options={options}
-              value={b === null ? '' : String(b)}
-              onChange={(event) => onParams(withValues(params, 'b', [event.target.value]))}
-            />
-          </div>
+          <ControlPanel
+            active={0}
+            hint={a === null || b === null ? 'Снимки выбирают на панели' : undefined}
+          >
+            <div className={styles.controls}>
+              <Select
+                label="Было"
+                options={options}
+                value={a === null ? '' : String(a)}
+                onChange={(event) => onParams(withValues(params, 'a', [event.target.value]))}
+              />
+              <Select
+                label="Стало"
+                options={options}
+                value={b === null ? '' : String(b)}
+                onChange={(event) => onParams(withValues(params, 'b', [event.target.value]))}
+              />
+            </div>
+          </ControlPanel>
           {snapshots.data && snapshots.data.length === 0 ? (
             <p className={matrixStyles.hint}>Снимков ещё нет — их делают в разделе «Комитет».</p>
           ) : null}

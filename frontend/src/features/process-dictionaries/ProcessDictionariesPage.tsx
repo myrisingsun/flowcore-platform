@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchProcessModel, PMK } from '../../api/processModel'
 import { errorText } from '../../api/reference'
-import { Button, Tabs } from '../../components'
+import { Button, ControlPanel, Tabs } from '../../components'
 import { useContour } from '../contour/useContour'
 import { TemplateButtons } from '../imports/TemplateButtons'
 import { useCanEdit } from '../useCanEdit'
@@ -12,6 +12,7 @@ import { ConditionsTab } from './ConditionsTab'
 import { EntriesTab } from './EntriesTab'
 import { ImportDialog } from './ImportDialog'
 import { PointsTab } from './PointsTab'
+import { StagesTab } from './StagesTab'
 import styles from './ProcessDictionaries.module.css'
 
 const TABS = [
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'parties', label: 'Внешние стороны' },
   { id: 'points', label: 'Контрольные точки' },
   { id: 'conditions', label: 'Условия' },
+  { id: 'stages', label: 'Этапы и гейты' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -26,7 +28,7 @@ const isTab = (value: string | null): value is TabId => TABS.some((t) => t.id ==
 
 /**
  * «Справочники процессов» (спринт 46, ADR-35): документы и информация, внешние стороны,
- * контрольные точки и условия. В адресе — только вкладка (`tab`) и id записи (`id`); названия,
+ * контрольные точки, условия, этапы и гейты (спринт 56). В адресе — только вкладка (`tab`) и id записи (`id`); названия,
  * поиск и фильтры — состояние страницы (свободные тексты могут содержать ФИО).
  */
 export function ProcessDictionariesPage() {
@@ -69,12 +71,15 @@ export function ProcessDictionariesPage() {
           {errorText(model.error)}
         </p>
       ) : null}
+      {model.isLoading && tab !== 'stages' ? <ControlPanel active={0} /> : null}
       {model.isLoading ? <p className={styles.state}>Загрузка…</p> : null}
       {model.data ? (
         tab === 'points' ? (
           <PointsTab model={model.data} onOpenModel={openModel('points')} />
         ) : tab === 'conditions' ? (
           <ConditionsTab model={model.data} onOpenModel={openModel('conditions')} />
+        ) : tab === 'stages' ? (
+          <StagesTab model={model.data} openId={openId} onOpen={open} />
         ) : (
           <EntriesTab key={tab} kind={tab} model={model.data} openId={openId} onOpen={open} />
         )

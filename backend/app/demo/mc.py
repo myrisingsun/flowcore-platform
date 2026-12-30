@@ -12,10 +12,18 @@ from app.demo import SEED
 from app.demo.common import check
 from app.demo.names import Person, people
 from app.demo.org import org_xlsx
+from app.demo.processes import role_rows
 from app.demo.risk_book import THEME_MC, BookOptions, build_book, risk_set
+from app.demo.stages import PROCESS_STAGES, fill_stages
 from app.demo.xlsx import book_bytes
 from app.domain.reference import normalize_position, position_label
-from app.services import org_import, process_import, risk_import
+from app.services import (
+    org_import,
+    process_import,
+    process_role_sets,
+    process_stages,
+    risk_import,
+)
 
 ORG_FILE = "Оргструктура-УК-01122026.xlsx"
 PROCESSES_FILE = "Бизнес-процессы-УК-01122026.xlsx"
@@ -86,6 +94,33 @@ PROCESSES: list[tuple[str, str, int, str, str]] = [
     ("4", "Работа с обращениями собственников", 0, DIRECTION, "Руководитель клиентского сервиса"),
     ("4.1", "Рассмотрение обращений", 0, DIRECTION, "Руководитель клиентского сервиса"),
 ]
+# процесс -> (исполняют, участвуют, информируются): должности STAFF
+ROLES: dict[str, tuple[list[str], list[str], list[str]]] = {
+    "1.1": (["Мастер участка"], ["Техник-смотритель"], ["Генеральный директор"]),
+    "1.1.1": (
+        ["Инженер-теплотехник", "Инженер-электрик"],
+        ["Техник-смотритель"],
+        ["Заместитель главного инженера"],
+    ),
+    "1.1.2": (["Инженер-теплотехник"], ["Мастер участка"], ["Генеральный директор"]),
+    "1.2": (["Диспетчер"], ["Мастер участка"], ["Главный инженер"]),
+    "1.2.1": (["Диспетчер"], ["Сантехник", "Электромонтёр"], ["Главный инженер"]),
+    "2.1": (["Бухгалтер"], ["Экономист"], ["Финансовый директор"]),
+    "2.1.1": (
+        ["Специалист по расчётам с собственниками"],
+        ["Бухгалтер"],
+        ["Руководитель клиентского сервиса"],
+    ),
+    "2.2": (["Специалист по расчётам с собственниками"], ["Юрист"], ["Генеральный директор"]),
+    "2.2.1": (["Экономист"], ["Бухгалтер"], ["Начальник юридической службы"]),
+    "2.2.4": (["Специалист по претензионной работе", "Юрист"], ["Экономист"],
+              ["Финансовый директор"]),
+    "3.1": (["Инженер по охране труда"], ["Мастер участка"], ["Генеральный директор"]),
+    "3.1.1": (["Инженер по охране труда"], ["Мастер участка"], ["Главный инженер"]),
+    "3.1.2": (["Специалист по пожарной безопасности"], ["Техник-смотритель"],
+              ["Начальник службы охраны труда"]),
+    "4.1": (["Служба качества"], ["Диспетчер", "Юрист"], ["Генеральный директор"]),
+}  # fmt: skip
 BUSINESS_UNIT = "Управляющая компания"
 # --- только для примеров загрузки (app.demo.examples): fill_mc этих файлов не загружает ---
 # (название, производитель, тип, описание, владелец, номера процессов)
@@ -177,24 +212,36 @@ def mc_org_xlsx(rng: random.Random) -> bytes:
     return org_xlsx(rows)
 
 
-def mc_processes_xlsx() -> bytes:
-    """Книга процессов УК: лист «Бизнес-процессы»; владелец — подпись должности оргструктуры."""
+def _label(position: str) -> str:
+    """Подпись должности STAFF."""
+    return position_label(
+        POSITION_DEPARTMENT[position], POSITION_BLOCK[position], normalize_position(position)
+    )
+
+
+def mc_processes_xlsx(stages: dict[str, str] | None = None) -> bytes:
+    """Книга процессов УК: листы «Бизнес-процессы» и «Роли»; владелец — подпись должности
+    оргструктуры; stages — столбец «Этапы» (номер процесса -> ячейка), None — столбца нет."""
     titles = process_import.TITLES
     rows: list[list[object]] = [list(titles.values())]
+    if stages is not None:
+        rows[0].append(process_stages.COLUMN)
     for number, name, kind, dept, owner in PROCESSES:
-        label = position_label(
-            POSITION_DEPARTMENT[owner], POSITION_BLOCK[owner], normalize_position(owner)
-        )
         values = {
             "number": number + ".",
             "name": name,
             "kind": PROCESS_KINDS[kind],
             "business_unit": BUSINESS_UNIT,
             "responsible_unit": dept,
-            "owner": label,
+            "owner": _label(owner),
         }
-        rows.append([values.get(f) for f in titles])
-    return book_bytes({process_import.SHEET: rows})
+        cells: list[object] = [values.get(f) for f in titles]
+        rows.append(cells if stages is None else [*cells, stages.get(number)])
+    roles = {
+        n: ([_label(p) for p in a], [_label(p) for p in b], [_label(p) for p in c])
+        for n, (a, b, c) in ROLES.items()
+    }
+    return book_bytes({process_import.SHEET: rows, process_role_sets.SHEET: role_rows(roles)})
 
 
 def mc_risk_book() -> bytes:
@@ -206,7 +253,8 @@ def mc_risk_book() -> bytes:
 
 
 async def fill_mc(session: AsyncSession, user: User) -> None:
-    """Заполняет контур УК: оргструктура, процессы, затем книга рисков (51 риск)."""
+    """Заполняет контур УК: оргструктура, этапы и гейты, процессы, артефакты гейтов, затем книга
+    рисков (51 риск)."""
     imp = await org_import.import_org(
         session,
         MC,
@@ -220,15 +268,19 @@ async def fill_mc(session: AsyncSession, user: User) -> None:
         invalid_emails=imp.report["invalid_emails"],
         matrix=len(imp.report["matrix_not_found"]) + len(imp.report["matrix_ambiguous"]),
     )
+    await fill_stages(session, MC, user, artifacts=False)
     out = await process_import.import_processes(
-        session, MC, PROCESSES_FILE, mc_processes_xlsx(), user.id
+        session, MC, PROCESSES_FILE, mc_processes_xlsx(PROCESS_STAGES[MC]), user.id
     )
     report = out["report"]
     check(
         "mc_processes",
         errors=len(report["errors"]),
         roles_text_only=len(report["roles_text_only"]),
+        stages=len(report["stages"]["warnings"]),
+        roles=len(report["roles"]["errors"]),
     )
+    await fill_stages(session, MC, user)
     risks = await risk_import.import_v3(session, MC, BOOK_FILE, mc_risk_book(), user.id)
     unmatched = risks.report["unmatched"]
     check(

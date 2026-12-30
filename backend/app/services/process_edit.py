@@ -15,6 +15,11 @@
 
 ПДн: значения правок могут содержать ФИО (ADR-12) — в логи и change_log пишутся только код
 поля и номер версии.
+
+Спринт 56 (ADR-45): этапы процесса (stages) — та же история версий; значение версии — номера
+этапов на момент правки («2; 4–5»), интервалы хранит services.process_stages. Спринт 57
+(ADR-46): так же — набор ролей (roles, services.process_role_sets); значение версии — строки
+«код роли: подпись должности», без ФИО.
 """
 
 from collections.abc import Mapping
@@ -30,7 +35,7 @@ from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.db.models import ChangeLog, Process, ProcessEdit, User
 from app.domain.process_roles import is_vacant, short_fio
-from app.services import process_flows, process_import
+from app.services import process_flows, process_import, process_role_sets, process_stages
 from app.services.process_codes import is_index
 from app.services.process_roles import ROLES, key_field, merged_positions
 
@@ -183,7 +188,9 @@ async def edit_process(
     """Новая версия — для полей, значение которых меняется, и для роли, выбранной через
     сотрудника (примечание «выбрано через» — даже при той же должности); processes обновляется.
     changes: поля карточки (кроме номера, родителя и типа), *_key (null — очистить роль),
-    via_person {роль: id строки оргструктуры}, trigger_flow_id (вход-триггер, ADR-25). Новый
+    via_person {роль: id строки оргструктуры}, trigger_flow_id (вход-триггер, ADR-25), stages
+    (интервалы этапов — заменяют текущие, ADR-45), roles (набор «роль — должность» —
+    заменяет текущий, ADR-46). Новый
     код по схеме, занятый другим процессом контура, — 409 (ADR-24). Под блокировкой перечня
     контура: параллельные правки, создание, удаление и загрузка файла идут по очереди."""
     await process_import.contour_lock(session, contour)
@@ -197,6 +204,41 @@ async def edit_process(
             session, contour, process.number, changes["trigger_flow_id"], user
         )
         changed = await write_versions(session, contour, process, resolved, user)
+        stages = "stages" in changes and await process_stages.set_process_stages(
+            session, contour, process.number, changes["stages"], user
+        )
+        if stages:
+            old, new = stages
+            version = await _add_version(
+                session,
+                contour,
+                process.number,
+                process_stages.FIELD,
+                (old, None),
+                (new, None),
+                None,
+                user,
+                True,
+            )
+            changed.append((process_stages.FIELD, version))
+        roles = "roles" in changes and await process_role_sets.set_process_roles(
+            session, contour, process.number, changes["roles"], user
+        )
+        if roles:
+            old, new, counts = roles
+            version = await _add_version(
+                session,
+                contour,
+                process.number,
+                process_role_sets.FIELD,
+                (old, None),
+                (new, None),
+                None,
+                user,
+                True,
+                counts,
+            )
+            changed.append((process_role_sets.FIELD, version))
         if not changed and not trigger:
             return process
         process.needs_clarification = process_import.needs_clarification(process)
@@ -234,6 +276,60 @@ def _set(process: Process, fld: str, value: str | None, key: str | None) -> None
         setattr(process, key_field(fld), key)
 
 
+async def _add_version(
+    session: AsyncSession,
+    contour: str,
+    number: str,
+    fld: str,
+    old: tuple[str | None, str | None],
+    new: tuple[str | None, str | None],
+    via: str | None,
+    user: User,
+    journal: bool,
+    detail: str | None = None,
+) -> int:
+    """Следующая версия поля: old и new — (текст, ключ); journal — запись change_log,
+    detail — дополнение к номеру версии в ней (только коды и счётчики)."""
+    last = (
+        await session.execute(
+            select(func.max(ProcessEdit.version)).where(
+                ProcessEdit.contour == contour,
+                ProcessEdit.process_number == number,
+                ProcessEdit.field == fld,
+            )
+        )
+    ).scalar_one()
+    version = (last or 0) + 1
+    session.add(
+        ProcessEdit(
+            contour=contour,
+            process_number=number,
+            field=fld,
+            version=version,
+            old_value=old[0],
+            new_value=new[0],
+            old_key=old[1],
+            new_key=new[1],
+            via_person=via,
+            author_login=user.login,
+        )
+    )
+    if journal:  # в журнале — только факт правки: поле и версия, без значений (ФИО)
+        session.add(
+            ChangeLog(
+                contour=contour,
+                user_id=user.id,
+                entity=ENTITY,
+                entity_key=number,
+                field=fld,
+                old_value=None,
+                new_value=None,
+                comment=f"версия {version}" + (f": {detail}" if detail else ""),
+            )
+        )
+    return version
+
+
 async def write_versions(
     session: AsyncSession,
     contour: str,
@@ -253,43 +349,9 @@ async def write_versions(
         old, old_key = _current(process, fld)
         if (value, key) == (old, old_key) and via is None:
             continue
-        last = (
-            await session.execute(
-                select(func.max(ProcessEdit.version)).where(
-                    ProcessEdit.contour == contour,
-                    ProcessEdit.process_number == process.number,
-                    ProcessEdit.field == fld,
-                )
-            )
-        ).scalar_one()
-        version = (last or 0) + 1
-        session.add(
-            ProcessEdit(
-                contour=contour,
-                process_number=process.number,
-                field=fld,
-                version=version,
-                old_value=old,
-                new_value=value,
-                old_key=old_key,
-                new_key=key,
-                via_person=via,
-                author_login=user.login,
-            )
+        version = await _add_version(
+            session, contour, process.number, fld, (old, old_key), (value, key), via, user, journal
         )
-        if journal:  # в журнале — только факт правки: поле и версия, без значений (ФИО)
-            session.add(
-                ChangeLog(
-                    contour=contour,
-                    user_id=user.id,
-                    entity=ENTITY,
-                    entity_key=process.number,
-                    field=fld,
-                    old_value=None,
-                    new_value=None,
-                    comment=f"версия {version}",
-                )
-            )
         _set(process, fld, value, key)
         changed.append((fld, version))
     return changed

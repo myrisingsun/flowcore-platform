@@ -11,7 +11,7 @@ import {
 } from '../../../api/riskAnalytics'
 import { fetchObjects, RLK } from '../../../api/riskLinking'
 import type { RiskActionStatus } from '../../../api/riskActions'
-import { Card, Chip, Metric, Select, Table, Tabs } from '../../../components'
+import { Card, Chip, ControlPanel, Metric, Select, Table, Tabs } from '../../../components'
 import { useContourPath } from '../../contour/useContour'
 import { ACTION_STATUS_LABELS, ACTION_STATUS_TONES, percentRu } from '../actions/model'
 import { ZoneCounts } from '../linking/shared'
@@ -75,29 +75,38 @@ export function ProfileTab({
       <Card>
         <section className={matrixStyles.section} aria-label="Выбор профиля">
           <h3 className={matrixStyles.sectionTitle}>Профиль юрлица или объекта</h3>
-          <Tabs
-            items={KINDS}
-            value={kind}
-            onChange={(id) => onParams(withValues(params, 'profile', [id]))}
-            label="Профиль"
-          />
-          <div className={styles.controls}>
-            {kind === 'entity' ? (
-              <Select
-                label="Юрлицо"
-                options={[{ value: '', label: 'Выберите юрлицо' }, ...entities.options]}
-                value={entityId === null ? '' : String(entityId)}
-                onChange={(event) => onParams(withValues(params, 'entity', [event.target.value]))}
-              />
-            ) : (
-              <Select
-                label="Объект"
-                options={[{ value: '', label: 'Выберите объект' }, ...objectOptions]}
-                value={objectId === null ? '' : String(objectId)}
-                onChange={(event) => onParams(withValues(params, 'object', [event.target.value]))}
-              />
-            )}
-          </div>
+          <ControlPanel
+            active={0}
+            hint={
+              (kind === 'entity' ? entityId : objectId) === null
+                ? 'Юрлицо или объект выбирают на панели'
+                : undefined
+            }
+          >
+            <Tabs
+              items={KINDS}
+              value={kind}
+              onChange={(id) => onParams(withValues(params, 'profile', [id]))}
+              label="Профиль"
+            />
+            <div className={styles.controls}>
+              {kind === 'entity' ? (
+                <Select
+                  label="Юрлицо"
+                  options={[{ value: '', label: 'Выберите юрлицо' }, ...entities.options]}
+                  value={entityId === null ? '' : String(entityId)}
+                  onChange={(event) => onParams(withValues(params, 'entity', [event.target.value]))}
+                />
+              ) : (
+                <Select
+                  label="Объект"
+                  options={[{ value: '', label: 'Выберите объект' }, ...objectOptions]}
+                  value={objectId === null ? '' : String(objectId)}
+                  onChange={(event) => onParams(withValues(params, 'object', [event.target.value]))}
+                />
+              )}
+            </div>
+          </ControlPanel>
           <p className={matrixStyles.hint}>
             Риски без отметок юрлиц применимы ко всем юрлицам; профиль объекта — профиль его юрлица.
           </p>

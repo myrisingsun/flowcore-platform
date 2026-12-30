@@ -788,16 +788,20 @@ describe('процессная модель: подсветка', () => {
 // ---------- процессы владельца ----------
 
 describe('процессная модель: процессы владельца', () => {
+  const NO_ROLES = { result: [], executor: [], participant: [], informed: [], manager: [] }
   const tree = HIGHLIGHT_TREE()
 
-  it('блоки панели: «Отвечает за результат» и «Участвует»', () => {
+  it('блоки панели: «Отвечает за результат», «Исполняет», «Участвует», «Информируется», менеджеры — отдельно', () => {
     expect(OWNER_GROUPS.map((g) => [g.key, g.title])).toEqual([
       ['result', 'Отвечает за результат'],
+      ['executor', 'Исполняет'],
       ['participant', 'Участвует'],
+      ['informed', 'Информируется'],
+      ['manager', 'Менеджер и методолог'],
     ])
   })
 
-  it('владелец-текст: владелец — в первом блоке, менеджер и методолог — во втором, с подписью роли', () => {
+  it('владелец-текст: владелец — в первом блоке, менеджер и методолог — в своём, процесс один раз', () => {
     const groups = ownerProcesses(tree, { kind: 'text', text: ' СИНТ-руководитель  проекта' })
     // тип «1» не в счёт; у 2.6 указана должность владельца
     expect(groups.result).toEqual([
@@ -819,33 +823,59 @@ describe('процессная модель: процессы владельца
         number: '2.3',
         name: 'Процесс 2.3',
         map_code: null,
-        roles: ['process_owner'],
-        caption: 'Владелец',
+        // и владелец, и методолог: под старшей ролью
+        roles: ['process_owner', 'process_methodologist'],
+        caption: 'Владелец, методолог',
       },
     ])
-    // 2.3 — и владелец, и методолог: в обоих блоках
-    expect(groups.participant.map((item) => [item.number, item.roles, item.caption])).toEqual([
-      ['2.3', ['process_methodologist'], 'Методолог'],
+    expect(groups.participant).toEqual([])
+    expect(groups.manager.map((item) => [item.number, item.roles, item.caption])).toEqual([
       ['2.5.1', ['process_manager'], 'Менеджер'],
     ])
 
     const analyst = ownerProcesses(tree, { kind: 'text', text: 'синт-аналитик' })
     expect(analyst.result).toEqual([])
-    expect(analyst.participant.map((item) => [item.number, item.caption])).toEqual([
+    expect(analyst.manager.map((item) => [item.number, item.caption])).toEqual([
       ['1.2', 'Менеджер'],
       ['3.2', 'Методолог'],
     ])
     // текст поля с указанной должностью (менеджер 2.3) — не текст
     expect(
       ownerProcesses(tree, { kind: 'text', text: 'Синт-Директор — Синт-Иванов И.И.' }),
-    ).toEqual({ result: [], participant: [] })
-    expect(ownerProcesses(tree, { kind: 'text', text: ' ' })).toEqual({
-      result: [],
-      participant: [],
-    })
+    ).toEqual(NO_ROLES)
+    expect(ownerProcesses(tree, { kind: 'text', text: ' ' })).toEqual(NO_ROLES)
   })
 
-  it('владелец-должность: список карточки должности — в те же два блока', () => {
+  it('роли карточки процесса (спринт 57): «исполняет» и «информируется» — свои блоки', () => {
+    const groups = positionProcessGroups([
+      {
+        number: '2.1',
+        name: 'Процесс 2.1',
+        map_code: null,
+        role: 'process_executor',
+        roles: ['process_executor', 'process_participant', 'participant'],
+      },
+      {
+        number: '2.2',
+        name: 'Процесс 2.2',
+        map_code: null,
+        role: 'process_informed',
+        roles: ['process_informed'],
+      },
+    ])
+    expect(groups.result).toEqual([])
+    expect(groups.executor.map((p) => [p.number, p.caption])).toEqual([
+      ['2.1', 'Исполнитель, участник, участник по матрице'],
+    ])
+    expect(groups.participant).toEqual([])
+    expect(groups.informed.map((p) => [p.number, p.caption])).toEqual([
+      ['2.2', 'Получает информацию'],
+    ])
+    expect([...ownerScopeNumbers(groups, 'all')]).toEqual(['2.1', '2.2'])
+    expect(ownerScopeForced(groups)).toBe(true)
+  })
+
+  it('владелец-должность: список карточки должности — в те же блоки', () => {
     const item = (
       number: string,
       roles: PositionProcess['roles'],
@@ -861,16 +891,21 @@ describe('процессная модель: процессы владельца
     // по номеру: «2.9» раньше «2.10»; роли — в порядке блока
     expect(groups.result.map((p) => [p.number, p.roles, p.caption])).toEqual([
       ['1.1', ['owner'], 'Владеет по матрице'],
-      ['2.9', ['process_owner', 'owner'], 'Владелец, владеет по матрице'],
+      [
+        '2.9',
+        ['process_owner', 'owner', 'process_methodologist'],
+        'Владелец, владеет по матрице, методолог',
+      ],
     ])
     expect(groups.participant.map((p) => [p.number, p.roles, p.caption])).toEqual([
-      ['2.4', ['process_manager', 'process_methodologist'], 'Менеджер, методолог'],
-      ['2.9', ['process_methodologist'], 'Методолог'],
-      ['2.10', ['process_manager', 'participant'], 'Менеджер, участник по матрице'],
+      ['2.10', ['participant', 'process_manager'], 'Участник по матрице, менеджер'],
       ['3.1', ['participant'], 'Участник по матрице'],
     ])
+    expect(groups.manager.map((p) => [p.number, p.roles, p.caption])).toEqual([
+      ['2.4', ['process_manager', 'process_methodologist'], 'Менеджер, методолог'],
+    ])
     // процесса нет в перечне — без названия
-    expect(groups.participant[3].name).toBeNull()
+    expect(groups.participant[1].name).toBeNull()
     // область подсветки: «Отвечает за результат» или все процессы
     expect([...ownerScopeNumbers(groups, 'result')]).toEqual(['1.1', '2.9'])
     expect([...ownerScopeNumbers(groups, 'all')].sort()).toEqual([
@@ -880,15 +915,15 @@ describe('процессная модель: процессы владельца
       '2.9',
       '3.1',
     ])
-    expect(positionProcessGroups([])).toEqual({ result: [], participant: [] })
+    expect(positionProcessGroups([])).toEqual(NO_ROLES)
     // нет процессов «Отвечает за результат», а участие есть — подсвечиваются все
-    const onlyParticipant = { result: [], participant: groups.participant }
+    const onlyParticipant = { ...NO_ROLES, participant: groups.participant }
     expect(effectiveOwnerScope(groups, 'result')).toBe('result')
     expect(effectiveOwnerScope(groups, 'all')).toBe('all')
     expect(ownerScopeForced(groups)).toBe(false)
     expect(effectiveOwnerScope(onlyParticipant, 'result')).toBe('all')
     expect(ownerScopeForced(onlyParticipant)).toBe(true)
-    expect(effectiveOwnerScope({ result: [], participant: [] }, 'result')).toBe('result')
+    expect(effectiveOwnerScope(NO_ROLES, 'result')).toBe('result')
   })
 })
 

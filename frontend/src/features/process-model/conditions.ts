@@ -132,9 +132,19 @@ export function sameSelection(a: Selection, b: Selection): boolean {
   return a.size === b.size && [...a].every(([c, v]) => b.get(c) === v)
 }
 
-/** Число мест, где используется значение или условие: «процессов N, связей M, сценариев K». */
-export const usesText = (uses: { processes: number; flows: number; scenarios: number }): string =>
-  `процессов ${uses.processes}, связей ${uses.flows}, сценариев ${uses.scenarios}`
+/**
+ * Число мест, где используется значение или условие: «процессов N, связей M, сценариев K»;
+ * артефакты гейтов (ADR-45) — только если есть.
+ */
+export const usesText = (uses: {
+  processes: number
+  flows: number
+  scenarios: number
+  gate_artifacts?: number
+}): string =>
+  `процессов ${uses.processes}, связей ${uses.flows}, сценариев ${uses.scenarios}${
+    uses.gate_artifacts ? `, артефактов гейтов ${uses.gate_artifacts}` : ''
+  }`
 
 /** Символы-разделители Excel: в названиях условий и значений запрещены. */
 export const SEPARATORS_RE = /[:;|]/

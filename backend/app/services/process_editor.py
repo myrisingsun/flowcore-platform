@@ -6,7 +6,8 @@
 записи остаются по номеру, а предложение номера пропускает номера с любой из них. Введённый
 номер с собственной историей процесса (правки, оценки, ИТ-системы процесса, документы, схема)
 — 409; внешние ссылки на номер (связи рисков, строки ФМ, функции ИТ-систем, связи процессов —
-входы и выходы, ADR-25, привязки контрольных точек, ADR-28, условия процесса, ADR-29) создание
+входы и выходы, ADR-25, привязки контрольных точек, ADR-28, условия процесса, ADR-29, этапы
+процесса и источник артефакта гейта, ADR-45, роли процесса, ADR-46) создание
 не запрещают: так снимается «разрыв». Ветка номера N — сам N и все процессы контура с номером
 «N.…» (по префиксу номера, включая процессы без родителя в перечне); она же — занятость номера
 при предложении следующего и место нового процесса в перечне. Создание и удаление — под
@@ -37,6 +38,7 @@ from app.db.models import (
     FmImport,
     FmRow,
     FmRowProcess,
+    GateArtifact,
     ItSystem,
     ItSystemFunction,
     Process,
@@ -50,6 +52,8 @@ from app.db.models import (
     ProcessItSystem,
     ProcessLink,
     ProcessOutput,
+    ProcessRole,
+    ProcessStage,
     User,
 )
 from app.services import (
@@ -58,6 +62,8 @@ from app.services import (
     process_conditions,
     process_edit,
     process_flows,
+    process_role_sets,
+    process_stages,
     risk_linking,
 )
 from app.services.process_import import (
@@ -105,7 +111,8 @@ async def _history_numbers(
     """Номера под родителем, у которых есть история: собственная (правки, оценки зрелости
     и ИТ, ИТ-системы процесса, документы, схема — ADR-41) и, кроме own_only, внешние ссылки
     на номер (функции ИТ-систем, строки ФМ, связи рисков, связи процессов — входы и выходы,
-    выходы процесса, привязки контрольных точек, условия процесса)."""
+    выходы процесса, привязки контрольных точек, условия процесса, этапы и роли процесса,
+    источник артефакта гейта)."""
     n = "n"
     queries: list[Select[Any]] = [
         select(t.process_number.label(n)).where(
@@ -133,7 +140,20 @@ async def _history_numbers(
             select(t.process_number.label(n)).where(
                 t.contour == contour, _under(t.process_number, parent)
             )
-            for t in (ProcessControlPoint, ProcessApplicability, ProcessOutput)
+            for t in (
+                ProcessControlPoint,
+                ProcessApplicability,
+                ProcessOutput,
+                ProcessStage,
+                ProcessRole,
+            )
+        )
+        queries.append(
+            select(GateArtifact.source_number.label(n)).where(
+                GateArtifact.contour == contour,
+                GateArtifact.source_number.is_not(None),
+                _under(GateArtifact.source_number, parent),
+            )
         )
         queries.append(
             select(ItSystemFunction.process_number.label(n))
@@ -388,6 +408,9 @@ async def impact(session: AsyncSession, contour: str, number: str) -> dict[str, 
         "flows": await process_flows.count_touching(session, contour, branch),
         "control_points": await control_points.count_links(session, contour, branch),
         "conditions": await process_conditions.count_processes(session, contour, branch),
+        "stages": await process_stages.count_processes(session, contour, branch),
+        "gate_artifacts": await process_stages.count_sources(session, contour, branch),
+        "roles": await process_role_sets.count_roles(session, contour, branch),
         "diagrams": await _count(
             session,
             select(func.count()).where(

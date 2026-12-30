@@ -26,11 +26,24 @@ import {
 } from './fixtures/processModel'
 import {
   conditionsReport,
+  rolesReport,
+  stagesReport,
   flowsReport,
   pointsReport,
   positionsTreeFixture,
 } from './fixtures/processes'
-import { json, mockApi, processCard, testUser, type TestRole } from './helpers'
+import {
+  json,
+  mockApi,
+  processCard,
+  testUser,
+  type TestRole,
+  modelCombo,
+  modelField,
+  modelRadio,
+  openModelPanel,
+  openPointsDictionary,
+} from './helpers'
 
 /**
  * Контрольные точки (спринт 38, ADR-28): схема (маркеры, переключатель, панель точек, подсветка,
@@ -136,8 +149,8 @@ const lit = () =>
     .map((el) => el.getAttribute('data-process') as string)
     .sort()
 const panel = (name: string | RegExp) => screen.findByRole('complementary', { name })
-const field = (name: string) => screen.getByRole('checkbox', { name })
-const combo = (name: string) => screen.getByRole('combobox', { name })
+const field = modelField
+const combo = modelCombo
 
 describe('контрольные точки · схема', () => {
   it('маркеры включены по умолчанию и при настройке, сохранённой до спринта 38; переключатель их убирает', async () => {
@@ -145,7 +158,7 @@ describe('контрольные точки · схема', () => {
     // настройка спринта 37: включён только «Владелец» — `points` в ней нет
     api({ shown: ['owner'], puts })
     await open()
-    await userEvent.click(screen.getByRole('radio', { name: 'Расширенный' }))
+    await userEvent.click(modelRadio('Расширенный'))
     await waitFor(() => expect(field('Владелец')).toBeChecked())
     expect(field('Контрольные точки')).toBeChecked()
     // маркер — только у своего процесса: у 2.3 — его решение, веха 2.3.1 и решение 2.3.1.1 — на
@@ -180,8 +193,7 @@ describe('контрольные точки · схема', () => {
   it('панель точек: точка → процессы → ответственный и владелец; «разрыв» без нажатия; процесс выбирается', async () => {
     api()
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    const side = await panel('Контрольные точки')
+    const side = await openModelPanel('Контрольные точки')
     const decision = within(side).getByRole('region', { name: DECISION })
     const rows = within(
       within(decision).getByRole('list', { name: `Процессы точки ${DECISION}` }),
@@ -259,14 +271,14 @@ describe('контрольные точки · схема', () => {
     expect(within(row('2.10')).getByRole('img', { name: 'Контроль' })).toBeInTheDocument()
     expect(rowMarkers('2.11')).toEqual([])
     // подсветка по точке: узел 2.8 и строка 2.10; остальные строки приглушены
-    await userEvent.selectOptions(combo('Подсветка'), 'point')
+    await userEvent.selectOptions(combo('Подсветить по'), 'point')
     await userEvent.selectOptions(combo('Контрольная точка'), '3')
     await waitFor(() => expect(lit()).toEqual(['2.8']))
     const dimmed = (number: string) => row(number).className.includes('unlinkedDim')
     expect(dimmed('2.10')).toBe(false)
     expect(dimmed('2.11')).toBe(true)
     // переключатель «Контрольные точки» убирает и маркеры строк
-    await userEvent.click(screen.getByRole('radio', { name: 'Расширенный' }))
+    await userEvent.click(modelRadio('Расширенный'))
     await userEvent.click(field('Контрольные точки'))
     expect(rowMarkers('2.10')).toEqual([])
   })
@@ -274,14 +286,13 @@ describe('контрольные точки · схема', () => {
   it('подсветка по точке: из панели и из списка; в адресе — только id; «Сбросить» снимает', async () => {
     api()
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    const side = await panel('Контрольные точки')
+    const side = await openModelPanel('Контрольные точки')
     const decision = within(side).getByRole('region', { name: DECISION })
     await userEvent.click(within(decision).getByRole('button', { name: 'Подсветить' }))
     // узлы процессов с точкой — без подъёма: 2.3, 2.3.1.1 и 2.8
     await waitFor(() => expect(lit()).toEqual(['2.3', '2.3.1.1', '2.8']))
     expect(search().get('cp')).toBe('1')
-    expect(combo('Подсветка')).toHaveValue('point')
+    expect(combo('Подсветить по')).toHaveValue('point')
     expect(combo('Контрольная точка')).toHaveValue('1')
     // в списке — точки с привязками к процессам перечня, в скобках — их число без «разрывов»;
     // точки без привязок нет
@@ -302,12 +313,12 @@ describe('контрольные точки · схема', () => {
     await waitFor(() => expect(lit()).toEqual(['2.3.1']))
     expect(search().get('cp')).toBe('2')
     // подсветка одна: владелец заменяет точку
-    await userEvent.selectOptions(combo('Подсветка'), 'owner')
+    await userEvent.selectOptions(combo('Подсветить по'), 'owner')
     expect(search().get('cp')).toBeNull()
-    await userEvent.selectOptions(combo('Подсветка'), 'point')
+    await userEvent.selectOptions(combo('Подсветить по'), 'point')
     await userEvent.selectOptions(combo('Контрольная точка'), '3')
     await waitFor(() => expect(lit()).toEqual(['2.8']))
-    await userEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }))
     await waitFor(() => expect(document.querySelector('g[data-dim]')).toBeNull())
     expect(search().get('cp')).toBeNull()
   })
@@ -350,8 +361,7 @@ describe('контрольные точки · схема', () => {
     const clean = () => {
       for (const text of PRIVATE) expect(stores()).not.toContain(text)
     }
-    await userEvent.click(screen.getByRole('button', { name: 'Панель точек' }))
-    const side = await panel('Контрольные точки')
+    const side = await openModelPanel('Контрольные точки')
     await userEvent.click(
       within(within(side).getByRole('region', { name: DECISION })).getByRole('button', {
         name: 'Подсветить',
@@ -362,12 +372,9 @@ describe('контрольные точки · схема', () => {
     fireEvent.click(node('2.3'))
     await panel('Процесс 2.3')
     clean()
-    await userEvent.click(screen.getByRole('radio', { name: 'Расширенный' }))
+    await userEvent.click(modelRadio('Расширенный'))
     await userEvent.click(field('Контрольные точки'))
-    await userEvent.click(screen.getByRole('button', { name: 'Справочник точек' }))
-    expect(
-      await screen.findByRole('dialog', { name: 'Справочник контрольных точек' }),
-    ).toHaveTextContent('Синт-описание решения')
+    expect(await openPointsDictionary()).toHaveTextContent('Синт-описание решения')
     clean()
     await waitFor(() => expect(calls.mock.calls.some(([, i]) => i?.method === 'PUT')).toBe(true), {
       timeout: 3000,
@@ -435,8 +442,7 @@ describe('контрольные точки · справочник', () => {
       },
     })
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Справочник точек' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Справочник контрольных точек' })
+    const dialog = await openPointsDictionary()
     expect(within(dialog).getByText('Привязана к процессам: 3')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Новая точка' }))
     const form = await screen.findByRole('dialog', { name: 'Новая контрольная точка' })
@@ -465,8 +471,7 @@ describe('контрольные точки · справочник', () => {
       },
     })
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Справочник точек' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Справочник контрольных точек' })
+    const dialog = await openPointsDictionary()
     await userEvent.click(
       within(dialog).getByRole('button', { name: `Удалить точку «${DECISION}»` }),
     )
@@ -493,8 +498,7 @@ describe('контрольные точки · справочник', () => {
       },
     })
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Справочник точек' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Справочник контрольных точек' })
+    const dialog = await openPointsDictionary()
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Удалить точку «Синт-Точка без привязок»' }),
     )
@@ -511,8 +515,7 @@ describe('контрольные точки · справочник', () => {
   it('гость видит справочник без кнопок правки', async () => {
     api({ role: 'viewer' })
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Справочник точек' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Справочник контрольных точек' })
+    const dialog = await openPointsDictionary()
     expect(within(dialog).getByText(DECISION)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Новая точка' })).toBeNull()
     expect(within(dialog).queryByRole('button', { name: /^(Изменить|Удалить) точку/ })).toBeNull()
@@ -678,6 +681,8 @@ describe('контрольные точки · отчёт загрузки ка�
     risk_linking: null,
     flows: flowsReport(),
     conditions: conditionsReport(),
+    stages: stagesReport(),
+    roles: rolesReport(),
   }
   const show = (control_points: ControlPointsReport) => {
     render(

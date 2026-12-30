@@ -163,6 +163,12 @@ export function highlightText(info: HighlightInfo | null): string | null {
   }
 }
 
+/** Метка подсветки в строке состояния (спринт 55): владелец — коротко, без вида подсветки. */
+export function highlightChipText(info: HighlightInfo): string {
+  if (info.kind === 'owner') return `Владелец: ${info.label}`
+  return highlightText(info) ?? ''
+}
+
 /**
  * Сценарий для колонтитула PDF (спринт 39, ADR-29): сохранённый сценарий — по названию, свой
  * выбор — парами «Условие: значение». Свободные тексты: в имя файла и адрес не идут.

@@ -24,6 +24,12 @@ from app.services.orgchart_cache import CacheKey, cache_get, cache_put
 
 ROOT_NAME = "Акционер / руководство"
 
+# Уровни управленческой структуры сверху вниз (ADR-48): «блок» сетки — столбец «Департамент»
+# файла, «направление» — столбец «Блок / направление». Допущение плана от 27.12.2026: другой
+# порядок — ("block", "department"). Схема ответа та же, но пустой `id` окажется на другом уровне,
+# верхние узлы пойдут в другом порядке, описания полей нужно поправить.
+STRUCTURE_LEVELS = ("department", "block")
+
 
 def vacant_sql(fio: ColumnElement[str | None]) -> ColumnElement[bool]:
     """SQL-двойник domain.process_roles.is_vacant: ФИО NULL, из одних пробельных символов
@@ -400,3 +406,19 @@ async def positions_tree(session: AsyncSession, contour: str) -> dict[str, Any]:
         "import": {"id": imp.id, "file_name": imp.file_name, "structure_date": imp.structure_date},
         "departments": list(deps.values()),
     }
+
+
+async def management_tree(session: AsyncSession, contour: str) -> dict[str, Any]:
+    """Дерево структуры для сетки «Этапы и гейты» (ADR-48): блок → направление → должность.
+    Должности, их порядок и слияние — positions_tree, уровни — STRUCTURE_LEVELS. vacant —
+    в должности нет сотрудников (как у ролей процесса). ПДн: ФИО (ADR-07); ответ no-store."""
+    tree = await positions_tree(session, contour)
+    blocks: dict[str, dict[str, Any]] = {}
+    for dep in tree["departments"]:
+        for blk in dep["blocks"]:
+            source = {"department": (dep["name"], dep["name"]), "block": (blk["id"], blk["name"])}
+            (top_id, top_name), (sub_id, sub_name) = (source[level] for level in STRUCTURE_LEVELS)
+            top = blocks.setdefault(top_id, {"id": top_id, "name": top_name, "directions": []})
+            positions = [{**p, "vacant": not p["employees"]} for p in blk["positions"]]
+            top["directions"].append({"id": sub_id, "name": sub_name, "positions": positions})
+    return {"import": tree["import"], "blocks": list(blocks.values())}

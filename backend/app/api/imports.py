@@ -145,7 +145,8 @@ async def upload_processes(
     (report.conditions); столбец «Условия» листов «Бизнес-процессы» и «Входы и выходы»
     задаёт условия процессов и связей (столбца нет — условия сохраняются, conditions
     в kept_columns; ошибка в ячейке процесса — предупреждение, в строке связи — связи
-    не применяются)."""
+    не применяются). Лист «Роли» (ADR-46) заменяет роли процессов карты (report.roles);
+    снимаемые роли входят в removed_fingerprint."""
     data = await _read(file)
     out = await process_import.import_processes(
         session,

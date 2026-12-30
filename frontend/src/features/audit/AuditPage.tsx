@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorText, fetchAudit, QK } from '../../api/reference'
-import { Button, Card, Input, Select } from '../../components'
+import { Button, Card, ControlPanel, Input, Select } from '../../components'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
 import styles from '../drivers/Drivers.module.css'
 
@@ -20,6 +20,8 @@ const ENTITY_LABELS: Record<string, string> = {
   setting: 'Параметр',
   process_artifact: 'Документ / информация',
   external_party: 'Внешняя сторона',
+  project_stage: 'Этап проекта',
+  project_gate: 'Гейт',
 }
 
 const dash = (value: string | null) => (value === null || value === '' ? '—' : value)
@@ -50,36 +52,38 @@ export function AuditPage() {
         <span className="label">Контроль</span>
         <h2 className={styles.title}>Журнал изменений</h2>
       </div>
-      <Card>
-        <div className={styles.filters} role="group" aria-label="Фильтры журнала">
-          <Select
-            label="Сущность"
-            options={ENTITY_OPTIONS}
-            value={entity}
-            onChange={(event) => {
-              setEntity(event.target.value)
-              setOffset(0)
-            }}
-          />
-          <Input
-            label="С даты"
-            type="date"
-            value={from}
-            onChange={(event) => {
-              setFrom(event.target.value)
-              setOffset(0)
-            }}
-          />
-          <Input
-            label="По дату"
-            type="date"
-            value={to}
-            onChange={(event) => {
-              setTo(event.target.value)
-              setOffset(0)
-            }}
-          />
-        </div>
+      <Card className={styles.log}>
+        <ControlPanel active={[entity, from, to].filter(Boolean).length}>
+          <div className={styles.filters} role="group" aria-label="Фильтры журнала">
+            <Select
+              label="Сущность"
+              options={ENTITY_OPTIONS}
+              value={entity}
+              onChange={(event) => {
+                setEntity(event.target.value)
+                setOffset(0)
+              }}
+            />
+            <Input
+              label="С даты"
+              type="date"
+              value={from}
+              onChange={(event) => {
+                setFrom(event.target.value)
+                setOffset(0)
+              }}
+            />
+            <Input
+              label="По дату"
+              type="date"
+              value={to}
+              onChange={(event) => {
+                setTo(event.target.value)
+                setOffset(0)
+              }}
+            />
+          </div>
+        </ControlPanel>
         {error ? (
           <p role="alert" className={styles.error}>
             {errorText(error)}

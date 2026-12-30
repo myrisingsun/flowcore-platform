@@ -66,9 +66,15 @@ export interface TablePlan {
 
 /**
  * Перенос по словам по настоящей ширине текста (`measureText`): строка не шире `width`; слово
- * шире строки режется по знакам. Ничего не отбрасывает.
+ * шире строки режется по знакам, при `hyphens` — сначала после дефиса. Ничего не отбрасывает.
  */
-function wrapWords(text: string, width: number, size: number, bold: boolean): string[] {
+function wrapWords(
+  text: string,
+  width: number,
+  size: number,
+  bold: boolean,
+  hyphens: boolean,
+): string[] {
   const fits = (line: string) => measureText(line, size, bold) <= width
   const lines: string[] = []
   let current = ''
@@ -81,6 +87,7 @@ function wrapWords(text: string, width: number, size: number, bold: boolean): st
       const chars = [...word]
       let n = 1
       while (n < chars.length && fits(chars.slice(0, n + 1).join(''))) n += 1
+      if (hyphens) n = chars.lastIndexOf('-', n - 1) + 1 || n
       lines.push(chars.slice(0, n).join(''))
       word = chars.slice(n).join('')
     }
@@ -96,9 +103,15 @@ function wrapWords(text: string, width: number, size: number, bold: boolean): st
 }
 
 /** Текст ячейки по строкам: явные переносы сохраняются, абзац переносится по словам целиком. */
-export function cellLines(text: string, width: number, size: number, bold = false): string[] {
+export function cellLines(
+  text: string,
+  width: number,
+  size: number,
+  bold = false,
+  hyphens = false,
+): string[] {
   const lines = text.split(/\r?\n/).flatMap((paragraph) => {
-    const wrapped = wrapWords(paragraph, width, size, bold)
+    const wrapped = wrapWords(paragraph, width, size, bold, hyphens)
     return wrapped.length > 0 ? wrapped : ['']
   })
   // пустые строки по краям ячейки высоту не добавляют

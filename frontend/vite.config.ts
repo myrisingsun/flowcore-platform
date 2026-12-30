@@ -19,5 +19,8 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     css: true,
+    // раннер CI делит машину с тестами backend: 5 с по умолчанию под нагрузкой не хватает
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 })

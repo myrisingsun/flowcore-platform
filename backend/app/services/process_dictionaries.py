@@ -15,7 +15,10 @@
 передачи — 422), удаление только неиспользуемой записи (409 со счётчиками), объединение
 «А в Б»: ссылки А переходят к Б, копии получают название Б, совпавшие выходы одного процесса
 и передачи с теми же концами склеиваются (остаются выход и передача Б с условиями
-и примечанием, отметка «запускает получателя» — если была у любой), А удаляется. Изменения —
+и примечанием, отметка «запускает получателя» — если была у любой), А удаляется. Артефакты
+гейтов (ADR-45) ссылаются на запись «Документы и информация» без копии названия: используемая
+ими запись не удаляется, при объединении они переходят к Б (в гейте с Б строка А удаляется).
+Изменения —
 под блокировкой перечня контура (process_import.contour_lock): все проверки (занятое название,
 длина копии, самообъединение) идут под ней до записи, а нарушение ограничения БД, которого эти
 проверки не ждут, — ошибка сервера, а не «Такая запись уже есть».
@@ -28,7 +31,7 @@
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -36,11 +39,15 @@ from app.core.logging import get_logger
 from app.db.models import (
     ChangeLog,
     ExternalParty,
+    GateArtifact,
+    GateArtifactCondition,
     ProcessArtifact,
+    ProcessConditionValue,
     ProcessFlow,
     ProcessOutput,
     User,
 )
+from app.domain import process_stages as rules
 from app.services.process_import import clean_name, clean_text, contour_lock
 
 log = get_logger(__name__)
@@ -341,6 +348,18 @@ async def _flows(session: AsyncSession, contour: str, entry: Entry) -> list[Proc
     return list(rows.scalars())
 
 
+async def _gate_rows(session: AsyncSession, contour: str, entry: Entry) -> list[GateArtifact]:
+    """Артефакты гейтов с записью «Документы и информация» (у внешней стороны их нет)."""
+    if not isinstance(entry, ProcessArtifact):
+        return []
+    rows = await session.execute(
+        select(GateArtifact)
+        .where(GateArtifact.contour == contour, GateArtifact.artifact_id == entry.id)
+        .order_by(GateArtifact.id)
+    )
+    return list(rows.scalars())
+
+
 def _processes(outputs: Iterable[ProcessOutput], flows: Iterable[ProcessFlow]) -> int:
     """Процессов затронуто: у выхода — его процесс, у передачи — источник-процесс, иначе
     получатель (как номер в журнале связей)."""
@@ -452,15 +471,17 @@ async def _update[E: (ProcessArtifact, ExternalParty)](
 async def _delete[E: (ProcessArtifact, ExternalParty)](
     session: AsyncSession, model: type[E], contour: str, entry_id: int, user: User
 ) -> None:
-    """Удаление неиспользуемой записи. Есть выход или передача с ней — 409 «Используется:
-    процессов N, связей M» (процессы — как в _processes)."""
+    """Удаление неиспользуемой записи. Есть выход, передача или артефакт гейта с ней — 409
+    «Используется: процессов N, связей M[, артефактов гейтов K]» (процессы — как
+    в _processes)."""
     await contour_lock(session, contour)
     entry = await _get(session, model, contour, entry_id)
     outputs = await _outputs(session, contour, entry)
     flows = await _flows(session, contour, entry)
-    if outputs or flows:
-        processes = _processes(outputs, flows)
-        raise AppError(409, f"Используется: процессов {processes}, связей {len(flows)}")
+    gates = len(await _gate_rows(session, contour, entry))
+    if outputs or flows or gates:
+        text = f"Используется: процессов {_processes(outputs, flows)}, связей {len(flows)}"
+        raise AppError(409, f"{text}, артефактов гейтов {gates}" if gates else text)
     await session.delete(entry)
     session.add(_journal(contour, user.id, entry, DELETED))
     await session.commit()
@@ -496,6 +517,89 @@ def _merged_values(
     return values
 
 
+async def _gate_conditions(
+    session: AsyncSession, contour: str, rows: Iterable[GateArtifact]
+) -> dict[int, dict[int, set[int]]]:
+    """id артефакта гейта -> условие -> значения."""
+    found = await session.execute(
+        select(
+            GateArtifactCondition.gate_artifact_id,
+            ProcessConditionValue.condition_id,
+            ProcessConditionValue.id,
+        )
+        .join(ProcessConditionValue, ProcessConditionValue.id == GateArtifactCondition.value_id)
+        .where(
+            GateArtifactCondition.contour == contour,
+            GateArtifactCondition.gate_artifact_id.in_([r.id for r in rows]),
+        )
+    )
+    out: dict[int, dict[int, set[int]]] = {}
+    for row_id, condition_id, value_id in found.all():
+        out.setdefault(row_id, {}).setdefault(condition_id, set()).add(value_id)
+    return out
+
+
+def _source_dropped(row: GateArtifact, kept: GateArtifact) -> bool:
+    """Источники обоих артефактов указаны и разные: при склейке источник row снимается."""
+    return None not in (row.source_number, kept.source_number) and (
+        row.source_number != kept.source_number
+    )
+
+
+async def _merge_gate_rows(
+    session: AsyncSession,
+    contour: str,
+    source: Entry,
+    into: Entry,
+    gates: Sequence[GateArtifact],
+    into_rows: Mapping[int, GateArtifact],
+    user: User,
+) -> None:
+    """Артефакты гейтов при объединении документов (без commit): строка source переходит к into,
+    а в гейте, где into уже есть, склеивается с его строкой. Склеенный артефакт обязателен везде,
+    где был обязателен любой из двух (rules.merged_conditions); пустой источник берётся у source,
+    из двух разных остаётся источник into — второй назван в журнале гейта. into_rows — id гейта ->
+    строка into."""
+    conditions = await _gate_conditions(session, contour, [*gates, *into_rows.values()])
+    for row in gates:
+        comment = f"объединение документов: запись {source.id} в {into.id}"
+        kept = into_rows.get(row.gate_id)
+        if kept is None:
+            row.artifact_id = into.id
+        else:
+            old = conditions.get(kept.id, {})
+            new = rules.merged_conditions(old, conditions.get(row.id, {}))
+            had, wanted = (set().union(*c.values()) for c in (old, new))
+            if gone := had - wanted:
+                await session.execute(
+                    delete(GateArtifactCondition).where(
+                        GateArtifactCondition.contour == contour,
+                        GateArtifactCondition.gate_artifact_id == kept.id,
+                        GateArtifactCondition.value_id.in_(gone),
+                    )
+                )
+            session.add_all(
+                GateArtifactCondition(contour=contour, gate_artifact_id=kept.id, value_id=v)
+                for v in sorted(wanted - had)
+            )
+            comment += f", строки склеены, условия: +{len(wanted - had)} −{len(gone)}"
+            if _source_dropped(row, kept):
+                comment += f", источник {kept.source_number}, снят {row.source_number}"
+            kept.source_number = kept.source_number or row.source_number
+            await session.delete(row)
+        session.add(
+            ChangeLog(
+                contour=contour,
+                user_id=user.id,
+                entity="project_gate",
+                entity_key=str(row.gate_id),
+                field="artifacts",
+                comment=comment,
+            )
+        )
+    await session.flush()
+
+
 async def _merge[E: (ProcessArtifact, ExternalParty)](
     session: AsyncSession,
     model: type[E],
@@ -509,9 +613,11 @@ async def _merge[E: (ProcessArtifact, ExternalParty)](
     склеивается с ним (передачи переходят к выходу into); передача, совпавшая после перехода
     с передачей into (концы и name_key), склеивается с ней: условия и примечание — into,
     отметка «запускает получателя» — если была у любой; остальные выходы и передачи
-    ссылаются на into с его названием; запись source удаляется. 422 — запись с самой собой
-    или копия не помещается в ключ передачи; 404 — записи нет в контуре. dry_run — только
-    счётчики (как в ответе), без изменений. Журнал source — merged, id into и счётчики."""
+    ссылаются на into с его названием; артефакты гейтов переходят к into, а в гейте, где into
+    уже есть, остаётся его строка (_merge_gate_rows); запись source удаляется.
+    422 — запись с самой собой или копия не помещается в ключ передачи; 404 — записи нет
+    в контуре. dry_run — только счётчики (как в ответе), без изменений. Журнал source — merged, id
+    into и счётчики."""
     if source_id == into_id:
         raise AppError(422, SELF_MERGE)
     await contour_lock(session, contour)
@@ -522,6 +628,7 @@ async def _merge[E: (ProcessArtifact, ExternalParty)](
     targets = {o.process_number: o for o in await _outputs(session, contour, into)}
     moved = {o.id: targets[o.process_number] for o in outputs if o.process_number in targets}
     existing = {_natural(f, {}): f for f in await _flows(session, contour, into)}
+    gates = await _gate_rows(session, contour, source)
     values = {f.id: _merged_values(f, source, into, moved) for f in flows}
     collapsed: list[tuple[ProcessFlow, ProcessFlow]] = []
     repointed: list[ProcessFlow] = []
@@ -533,10 +640,15 @@ async def _merge[E: (ProcessArtifact, ExternalParty)](
             raise _copy_too_long(model)
         else:
             repointed.append(flow)
+    into_gates = {g.gate_id: g for g in await _gate_rows(session, contour, into)}
+    glued = [(g, into_gates[g.gate_id]) for g in gates if g.gate_id in into_gates]
     counts = {
         "processes": _processes(outputs, flows),
         "outputs_merged": len(moved),
         "flows_merged": len(collapsed),
+        "gate_artifacts": len(gates),
+        "gate_artifacts_merged": len(glued),
+        "gate_sources_dropped": sum(_source_dropped(row, kept) for row, kept in glued),
     }
     if dry_run:
         return counts
@@ -554,12 +666,14 @@ async def _merge[E: (ProcessArtifact, ExternalParty)](
             await session.delete(output)
         else:
             output.artifact_id, output.name, output.name_key = into.id, into.name, into.name_key
-    await session.flush()
+    await _merge_gate_rows(session, contour, source, into, gates, into_gates, user)
     await session.delete(source)
     comment = (
         f"в запись {into.id}: процессов {counts['processes']}, "
         f"выходов {counts['outputs_merged']}, передач {counts['flows_merged']}"
     )
+    if gates:
+        comment += f", артефактов гейтов {len(gates)}"
     session.add(_journal(contour, user.id, source, MERGED, comment))
     await session.commit()
     log.info(

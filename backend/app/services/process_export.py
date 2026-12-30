@@ -10,10 +10,13 @@
 номеров процессов на всех листах — в текстовом формате (столбец целиком). Лист «Контрольные
 точки» (спринт 38, ADR-28) — привязки точек к процессам, есть всегда: «Вид» — строгий список,
 «Ответственная должность» — подпись должности. Лист «Условия» (спринт 39, ADR-29) — справочник
-условий, строка на значение, есть всегда; столбец «Условия» — последний на листах
-«Бизнес-процессы» и «Входы и выходы». Последний лист — «Как заполнять» (template_help).
+условий, строка на значение, есть всегда; столбец «Условия» — на листах «Бизнес-процессы»
+и «Входы и выходы». Столбец «Этапы» (спринт 56, ADR-45) — последний на листе «Бизнес-процессы»:
+номера этапов «2; 4–5» в текстовом формате. Лист «Роли» (спринт 57, ADR-46) — кто исполняет,
+участвует и информируется, строка на должность, есть всегда; владелец — только в своём столбце
+листа «Бизнес-процессы». Последний лист — «Как заполнять» (template_help).
 Сценарии не выгружаются. Файл, загруженный обратно без
-правок, не меняет карту, связи, привязки и условия.
+правок, не меняет карту, связи, привязки, условия, этапы и роли процессов.
 
 Тексты пишутся с защитой от formula injection (export.write_text). Роли и свободные тексты
 могут содержать ФИО (ADR-12): выгрузка — всем ролям, как PDF карты; ответ no-store; в лог —
@@ -27,15 +30,20 @@ from typing import Any
 
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
-from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import today_local
 from app.core.logging import get_logger
 from app.db.models import OrgRow, Process
-from app.services import control_points, process_conditions, process_flows
-from app.services.export import _new_workbook, _table, _workbook_bytes
+from app.services import (
+    control_points,
+    process_conditions,
+    process_flows,
+    process_role_sets,
+    process_stages,
+)
+from app.services.export import _new_workbook, _table, _workbook_bytes, text_column
 from app.services.org_import import LIST_SHEET, LIST_TITLE, latest_import_id
 from app.services.org_template import EXTRA_ROWS, _tree_labels
 from app.services.process_import import SHEET, TITLES, UNITS, list_processes
@@ -53,24 +61,17 @@ def _column(field: str) -> str:
     return str(get_column_letter(list(TITLES).index(field) + 1))
 
 
-def _text_column(ws: Worksheet, column: int, rows: int) -> None:
-    """Столбец номеров процессов — текстом: Excel не превратит введённое 2.10 в число 2.1.
-    Формат — у столбца целиком (новые строки под данными) и у ячеек с данными."""
-    ws.column_dimensions[get_column_letter(column)].number_format = "@"
-    for r in range(2, rows + 2):
-        ws.cell(row=r, column=column).number_format = "@"
-
-
 def _build(
     lines: list[list[Any]],
     labels: list[str],
     flows: list[list[Any]],
     points: list[list[Any]],
     conditions: list[list[Any]],
+    process_roles: list[list[Any]],
 ) -> bytes:
     """Книга (openpyxl, CPU) — из asyncio.to_thread."""
     wb, ws = _new_workbook(SHEET)
-    titles = [*TITLES.values(), process_conditions.COLUMN]
+    titles = [*TITLES.values(), process_conditions.COLUMN, process_stages.COLUMN]
     _table(ws, [(title, None) for title in titles], lines)
     last = len(lines) + 1 + EXTRA_ROWS
     units = DataValidation(
@@ -84,14 +85,15 @@ def _build(
     col = _column("duration_unit")
     units.add(f"{col}2:{col}{last}")
     ws.add_data_validation(units)
-    _text_column(ws, list(TITLES).index("number") + 1, len(lines))
+    text_column(ws, list(TITLES).index("number") + 1, len(lines))
+    text_column(ws, len(titles), len(lines))
     fs = wb.create_sheet(process_flows.SHEET)
     _table(fs, [(title, None) for title in process_flows.TITLES.values()], flows)
     for fld in ("source_number", "target_number"):
-        _text_column(fs, list(process_flows.TITLES).index(fld) + 1, len(flows))
+        text_column(fs, list(process_flows.TITLES).index(fld) + 1, len(flows))
     ps = wb.create_sheet(control_points.SHEET)
     _table(ps, [(title, None) for title in control_points.TITLES.values()], points)
-    _text_column(ps, list(control_points.TITLES).index("process_number") + 1, len(points))
+    text_column(ps, list(control_points.TITLES).index("process_number") + 1, len(points))
     kinds = DataValidation(
         type="list",
         formula1='"' + ",".join(control_points.KINDS.values()) + '"',
@@ -105,6 +107,23 @@ def _build(
     ps.add_data_validation(kinds)
     cs = wb.create_sheet(process_conditions.SHEET)
     _table(cs, [(title, None) for title in process_conditions.TITLES.values()], conditions)
+    rs = wb.create_sheet(process_role_sets.SHEET)
+    _table(rs, [(title, None) for title in process_role_sets.TITLES.values()], process_roles)
+    role_titles = list(process_role_sets.TITLES)
+    text_column(rs, role_titles.index("process_number") + 1, len(process_roles))
+    role_last = len(process_roles) + 1 + EXTRA_ROWS
+    codes = DataValidation(
+        type="list",
+        formula1='"' + ",".join(process_role_sets.LABELS.values()) + '"',
+        allow_blank=True,
+        showErrorMessage=True,
+        errorTitle="Нет в списке",
+        error="Роль — исполняет, участвует или информируется. Владелец — на листе "
+        "«Бизнес-процессы»",
+    )
+    col = get_column_letter(role_titles.index("role") + 1)
+    codes.add(f"{col}2:{col}{role_last}")
+    rs.add_data_validation(codes)
     if labels:
         _table(wb.create_sheet(LIST_SHEET), [(LIST_TITLE, None)], [[label] for label in labels])
         roles = DataValidation(
@@ -120,6 +139,19 @@ def _build(
             col = _column(role)
             roles.add(f"{col}2:{col}{last}")
         ws.add_data_validation(roles)
+        positions = DataValidation(
+            type="list",
+            formula1=f"'{LIST_SHEET}'!$A$2:$A${len(labels) + 1}",
+            allow_blank=True,
+            errorStyle="warning",  # пропавшая из оргструктуры должность в строке допустима
+            showErrorMessage=True,
+            errorTitle="Нет в списке",
+            error="Такой должности нет на листе «Должности». Новую роль с ней загрузка не примет. "
+            "Оставить значение?",
+        )
+        col = get_column_letter(role_titles.index("position") + 1)
+        positions.add(f"{col}2:{col}{role_last}")
+        rs.add_data_validation(positions)
     add_help_sheet(wb, "processes")
     return _workbook_bytes(wb)
 
@@ -143,9 +175,10 @@ async def processes_xlsx(
             **{r: role(p, r) for r in ROLES},
             "duration_unit": UNITS[p.duration_unit] if p.duration_value is not None else None,
         }
-        return [*(values[f] for f in TITLES), cells.get(p.number)]
+        return [*(values[f] for f in TITLES), cells.get(p.number), stages.get(p.number)]
 
     cells = await process_conditions.process_cells(session, contour)
+    stages = await process_stages.process_cells(session, contour)
     import_id = await latest_import_id(session, contour)
     org: list[OrgRow] = []
     if import_id is not None:
@@ -157,8 +190,15 @@ async def processes_xlsx(
     flows = await process_flows.sheet_lines(session, contour, names)
     points = await control_points.sheet_lines(session, contour, names)
     conditions = await process_conditions.sheet_lines(session, contour)
+    process_roles = await process_role_sets.sheet_lines(session, contour, names)
     data = await asyncio.to_thread(
-        _build, [line(p) for p in rows], _tree_labels(org), flows, points, conditions
+        _build,
+        [line(p) for p in rows],
+        _tree_labels(org),
+        flows,
+        points,
+        conditions,
+        process_roles,
     )
     log.info(
         "process_export",
@@ -169,6 +209,7 @@ async def processes_xlsx(
             "flows": len(flows),
             "control_points": len(points),
             "condition_values": len(conditions),
+            "process_roles": len(process_roles),
         },
     )
     return data, file_name(today_local())

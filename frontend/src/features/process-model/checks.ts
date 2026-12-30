@@ -1,7 +1,19 @@
-import type { ControlPoint, Flow, Output, ProcessPoint } from '../../api/processModel'
+import type {
+  ControlPoint,
+  Flow,
+  Gate,
+  Output,
+  OwnerMissing,
+  ProcessPoint,
+  ProcessRoles,
+  ProcessStages,
+  Stage,
+} from '../../api/processModel'
 import type { ProcessNode } from '../../api/processes'
 import { displayCode, flowNameText } from '../processes/model'
+import { ROLE_LABELS } from '../processes/roles'
 import { buildModelGraph, compareNumbers, outputItems } from './graph'
+import { spansOf, stageLookup } from './stages'
 
 /**
  * «Проверка модели» (спринт 40, ADR-30): пробелы процессной модели по текущим данным контура —
@@ -19,7 +31,22 @@ import { buildModelGraph, compareNumbers, outputItems } from './graph'
  * - `isolated` — процесс без связей ни у него, ни у подпроцессов: строка — самый верхний такой
  *   процесс ветки (уровень 2 и глубже; подпроцессы отдельно не перечисляются);
  * - `no-owner` — процесс уровня 2 и глубже без должности владельца и без текста поля «Владелец»;
- * - `broken` — «разрыв»: связь или привязка точки у процесса, которого нет в перечне (без перехода).
+ * - `broken` — «разрыв»: связь или привязка точки у процесса, которого нет в перечне (без перехода);
+ * - `no-stage` — процесс уровня 2 и глубже без этапов (спринт 56, ADR-45): строка открывает карточку
+ *   на «Этапах и ролях». Пока в справочнике нет ни одного этапа, контур этапами не пользуется — не проверяется;
+ * - `no-gate-source` — артефакт гейта без процесса-источника или с источником не из перечня: ссылка
+ *   на этап гейта в справочнике;
+ * - `late-source` — самый ранний интервал источника начинается позже этапа гейта: туда же. Источник
+ *   без этапов уже назван в `no-stage`;
+ * - `back-stage` — связь ведёт на более ранний этап: все интервалы получателя заканчиваются раньше,
+ *   чем начинается самый ранний интервал источника (поздний повтор получателя снимает замечание);
+ *   строка открывает «Этапы и роли» источника.
+ * - `no-executor` — процесс уровня 2 и глубже без роли «исполняет» (спринт 57, ADR-46); владелец
+ *   исполнителем не считается. Строка открывает «Этапы и роли»;
+ * - `role-missing` — должности роли нет в текущей оргструктуре: одна строка на роль, туда же;
+ * - `owner-missing` — владельца нет в текущей оргструктуре или он записан текстом без должности
+ *   (типы тоже): строка открывает «Основное».
+ * Гейт и интервал с этапом не из `stages` (одновременная правка) пропускаются.
  *
  * Сведения (по узлам схемы «по связям», спринт 42, ADR-31: процесс любого уровня — свой узел,
  * концы связей к предкам не поднимаются):
@@ -32,7 +59,20 @@ import { buildModelGraph, compareNumbers, outputItems } from './graph'
  */
 
 export type CheckKind =
-  'unused-output' | 'no-source' | 'isolated' | 'no-owner' | 'broken' | 'back-edge' | 'cycle'
+  | 'unused-output'
+  | 'no-source'
+  | 'isolated'
+  | 'no-owner'
+  | 'broken'
+  | 'no-stage'
+  | 'no-gate-source'
+  | 'late-source'
+  | 'back-stage'
+  | 'no-executor'
+  | 'role-missing'
+  | 'owner-missing'
+  | 'back-edge'
+  | 'cycle'
 
 export const CHECK_LABELS: Record<CheckKind, string> = {
   'unused-output': 'Неиспользуемые выходы',
@@ -40,6 +80,13 @@ export const CHECK_LABELS: Record<CheckKind, string> = {
   isolated: 'Процесс без связей',
   'no-owner': 'Процесс без владельца',
   broken: 'Разрыв',
+  'no-stage': 'Процесс без этапа',
+  'no-gate-source': 'Артефакт гейта без источника',
+  'late-source': 'Источник начинается позже гейта',
+  'back-stage': 'Связь ведёт на более ранний этап',
+  'no-executor': 'Процесс без исполнителя',
+  'role-missing': 'Должности роли нет в оргструктуре',
+  'owner-missing': 'Владельца нет в оргструктуре',
   'back-edge': 'Обратная связь',
   cycle: 'Цикл',
 }
@@ -50,6 +97,13 @@ export const WARNING_KINDS: readonly CheckKind[] = [
   'isolated',
   'no-owner',
   'broken',
+  'no-stage',
+  'no-gate-source',
+  'late-source',
+  'back-stage',
+  'no-executor',
+  'role-missing',
+  'owner-missing',
 ]
 export const INFO_KINDS: readonly CheckKind[] = ['back-edge', 'cycle']
 
@@ -66,7 +120,9 @@ export interface CheckItem {
   /** суть замечания */
   text: string
   /** вкладка карточки процесса, которую строка открывает вместе с переходом; нет — карточка не открывается */
-  tab?: 'flows'
+  tab?: 'main' | 'stages' | 'flows'
+  /** id этапа гейта: строка — ссылка на этап в справочнике «Этапы и гейты» */
+  stage?: number
 }
 
 export interface CheckGroup {
@@ -83,6 +139,10 @@ export interface ModelChecks {
   total: number
 }
 
+/** Строк во всех группах; у замечаний — число ссылки «Проверка модели · N» (спринт 62). */
+export const countOf = (groups: readonly CheckGroup[]) =>
+  groups.reduce((sum, group) => sum + group.items.length, 0)
+
 export interface ChecksInput {
   tree: readonly ProcessNode[]
   flows: readonly Flow[]
@@ -90,6 +150,13 @@ export interface ChecksInput {
   outputs: readonly Output[]
   points: readonly ControlPoint[]
   links: readonly ProcessPoint[]
+  /** этапы, гейты с артефактами и этапы процессов (спринт 56) */
+  stages?: readonly Stage[]
+  gates?: readonly Gate[]
+  processStages?: readonly ProcessStages[]
+  /** роли процессов и процессы с ненайденным владельцем (спринт 57); ролей нет — не проверяются */
+  processRoles?: readonly ProcessRoles[]
+  ownersMissing?: readonly OwnerMissing[]
 }
 
 /** Кодов в строке цикла; остальные — «и ещё N». */
@@ -159,7 +226,34 @@ function components(nodes: readonly string[], next: ReadonlyMap<string, string[]
   return out
 }
 
-export function modelChecks({ tree, flows, outputs, points, links }: ChecksInput): ModelChecks {
+/**
+ * Процессы уровня 2 и глубже без роли «исполняет» (ADR-46): владелец исполнителем не считается. Общая
+ * с нижней строкой сетки «По структуре».
+ */
+export function withoutExecutor(
+  processes: readonly ProcessNode[],
+  processRoles: readonly ProcessRoles[],
+): ProcessNode[] {
+  const executed = new Set(
+    processRoles
+      .filter((row) => !row.process_missing && row.roles.some((r) => r.role === 'executor'))
+      .map((row) => row.process_number),
+  )
+  return processes.filter((p) => depthOf(p.number) >= 2 && !executed.has(p.number))
+}
+
+export function modelChecks({
+  tree,
+  flows,
+  outputs,
+  points,
+  links,
+  stages = [],
+  gates = [],
+  processStages = [],
+  processRoles,
+  ownersMissing = [],
+}: ChecksInput): ModelChecks {
   const all = flatten(tree)
   const index = new Map(all.map((p) => [p.number, p]))
   const items: CheckItem[] = []
@@ -282,6 +376,104 @@ export function modelChecks({ tree, flows, outputs, points, links }: ChecksInput
       text: `Контрольная точка${name ? ` «${name}»` : ''} у удалённого процесса ${l.process_number}`,
     })
   }
+
+  // этапы и гейты: начало самого раннего и конец самого позднего интервала процессов перечня
+  const stageById = stageLookup(stages)
+  const range = new Map<string, { start: number; end: number }>()
+  for (const row of processStages) {
+    if (row.process_missing) continue
+    const spans = spansOf(row.intervals, stageById)
+    if (spans.length > 0)
+      range.set(row.process_number, {
+        start: Math.min(...spans.map((s) => s.from.number)),
+        end: Math.max(...spans.map((s) => s.to.number)),
+      })
+  }
+  if (stages.length > 0)
+    for (const p of all)
+      if (depthOf(p.number) >= 2 && !range.has(p.number))
+        items.push({
+          kind: 'no-stage',
+          key: `no-stage:${p.number}`,
+          ...about(p.number),
+          text: 'Этапы не указаны',
+          tab: 'stages',
+        })
+  for (const gate of gates) {
+    const stage = stageById.get(gate.stage_id)
+    if (!stage) continue
+    for (const a of gate.artifacts) {
+      const place = { number: null, code: gate.code, title: a.name, stage: stage.id }
+      const source = a.source_number
+      if (source === null || a.source_missing) {
+        items.push({
+          kind: 'no-gate-source',
+          key: `no-gate-source:${a.id}`,
+          ...place,
+          text:
+            source === null
+              ? 'Процесс-источник не указан'
+              : `Процесса-источника ${source} нет в перечне`,
+        })
+        continue
+      }
+      const start = range.get(source)?.start ?? 0
+      if (start > stage.number)
+        items.push({
+          kind: 'late-source',
+          key: `late-source:${a.id}`,
+          ...place,
+          text: `Источник ${code(source)} начинается на этапе ${start}, гейт завершает этап ${stage.number}`,
+        })
+    }
+  }
+  for (const f of bySort) {
+    const source = f.source_number === null ? undefined : range.get(f.source_number)
+    const target = f.target_number === null ? undefined : range.get(f.target_number)
+    if (f.source_number === null || f.target_number === null || !source || !target) continue
+    if (target.end >= source.start) continue
+    items.push({
+      kind: 'back-stage',
+      key: `back-stage:${f.id}`,
+      ...about(f.source_number),
+      text: `«${flowNameText(f.name)}» → ${code(f.target_number)}: источник начинается на этапе ${source.start}, получатель заканчивается на этапе ${target.end}`,
+      tab: 'stages',
+    })
+  }
+
+  // роли: у процесса нет исполнителя, должности роли или владельца нет в оргструктуре
+  if (processRoles) {
+    const roles = processRoles.filter((row) => !row.process_missing)
+    for (const p of withoutExecutor(all, processRoles))
+      items.push({
+        kind: 'no-executor',
+        key: `no-executor:${p.number}`,
+        ...about(p.number),
+        text: 'Исполнитель не указан',
+        tab: 'stages',
+      })
+    for (const row of roles)
+      for (const r of row.roles)
+        if (!r.in_orgchart)
+          items.push({
+            kind: 'role-missing',
+            key: `role-missing:${row.process_number}:${r.role}:${r.position_key}`,
+            ...about(row.process_number),
+            text: `${ROLE_LABELS[r.role]}: ${r.label}`,
+            tab: 'stages',
+          })
+  }
+  for (const o of ownersMissing)
+    if (index.has(o.process_number))
+      items.push({
+        kind: 'owner-missing',
+        key: `owner-missing:${o.process_number}`,
+        ...about(o.process_number),
+        text: o.position_key
+          ? `Владелец: ${o.label ?? 'должность не найдена'}`
+          : 'Владелец записан текстом, должность не выбрана',
+        tab: 'main',
+      })
 
   // обратные связи: обратные рёбра ранжирования схемы
   const graph = buildModelGraph(tree, flows)
